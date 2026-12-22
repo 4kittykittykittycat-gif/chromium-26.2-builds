@@ -20,21 +20,38 @@ def get(url):
             time.sleep(3 * (i + 1))
 
 
+def without_bundled(data, want):
+    """The mod without the libraries inside it (another mod already brings the same ones)."""
+    z, out, h = zipfile.ZipFile(io.BytesIO(data)), io.BytesIO(), hashlib.sha256()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as o:
+        for n in sorted(x for x in z.namelist() if not x.endswith("/") and not x.startswith("META-INF/jars/")):
+            b = z.read(n)
+            if n == "fabric.mod.json":
+                j = json.loads(b)
+                j["jars"] = []
+                b = json.dumps(j, indent=2).encode()
+            elif not n.startswith("META-INF/"):
+                h.update(n.encode() + b"\0" + hashlib.sha256(b).digest())
+            o.writestr(n, b)
+    if h.hexdigest() != want:
+        raise ValueError("contents differ from the pinned ones")
+    return out.getvalue()
+
+
 os.makedirs("fabric/mod-library", exist_ok=True)
 jars, bad = {}, []
 for m in lock["mods"]:
     dest = "fabric/mod-library/" + m["file"]
     try:
-        if os.path.exists(dest):
-            data = open(dest, "rb").read()
-        else:
-            v = json.loads(get("https://api.modrinth.com/v2/version_file/%s?algorithm=sha512" % m["sha512"]))
-            url = next(f["url"] for f in v["files"] if f["hashes"]["sha512"] == m["sha512"])
-            if not url.startswith("https://cdn.modrinth.com/"):
-                raise ValueError("unexpected address " + url)
-            data = get(url)
+        v = json.loads(get("https://api.modrinth.com/v2/version_file/%s?algorithm=sha512" % m["sha512"]))
+        url = next(f["url"] for f in v["files"] if f["hashes"]["sha512"] == m["sha512"])
+        if not url.startswith("https://cdn.modrinth.com/"):
+            raise ValueError("unexpected address " + url)
+        data = get(url)
         if len(data) != m["size"] or hashlib.sha512(data).hexdigest() != m["sha512"]:
             raise ValueError("hash mismatch")
+        if m.get("without_bundled"):
+            data = without_bundled(data, m["content_sha256"])
         open(dest, "wb").write(data)
         jars[m["file"]] = data
         print("ok  ", m["file"])

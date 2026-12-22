@@ -52,8 +52,10 @@
   },
   {
    "file": "skinlayers3d-fabric-1.11.4-mc26.2.jar",
-   "size": 472357,
-   "sha512": "9a01e51f13f2afad60b62f95edbf51dc62d06fa11383801a86bca0bcf8766bd7f288b96201a78da110a9bb92acda50829fe5556c9d49395468cb774554d9a78a"
+   "size": 1892420,
+   "sha512": "5af43c15abf07fb9792a86908ee213d388b611763ec2ec5c15bda695800fae3b07bba68cfe95abb360d427e0f2553d31a338057e8d76d15e6ee3ccf10bd92428",
+   "without_bundled": true,
+   "content_sha256": "b3e225914053229917f72d70119372af832ebf8508b10a8ef85fb8d6a52375b1"
   },
   {
    "file": "mace3d-fabric-mc26.1.2-1.2.0.jar",

@@ -31,7 +31,7 @@ public final class Png {
 			}
 		}
 		ByteArrayOutputStream out = new ByteArrayOutputStream(raw.length + raw.length / 100 + 200);
-		out.writeBytes(new byte[] { (byte)0x89, 'P', 'N', 'G', 13, 10, 26, 10 });
+		put(out, new byte[] { (byte)0x89, 'P', 'N', 'G', 13, 10, 26, 10 });
 		byte[] head = new byte[13];
 		int32(head, 0, w);
 		int32(head, 4, h);
@@ -66,23 +66,27 @@ public final class Png {
 		}
 		byte[] sum = new byte[4];
 		int32(sum, 0, b << 16 | a);
-		z.writeBytes(sum);
+		put(z, sum);
 		return z.toByteArray();
 	}
 
 	private static void chunk(ByteArrayOutputStream out, String name, byte[] d) {
 		byte[] n = new byte[4];
 		int32(n, 0, d.length);
-		out.writeBytes(n);
+		put(out, n);
 		int c = -1;
 		for (int i = 0; i < 4; i++) {
 			out.write(name.charAt(i));
 			c = CRC[(c ^ name.charAt(i)) & 255] ^ c >>> 8;
 		}
 		for (byte x : d) c = CRC[(c ^ x) & 255] ^ c >>> 8;
-		out.writeBytes(d);
+		put(out, d);
 		int32(n, 0, ~c);
-		out.writeBytes(n);
+		put(out, n);
+	}
+
+	private static void put(ByteArrayOutputStream out, byte[] b) {
+		out.write(b, 0, b.length); // writeBytes is missing in the browser's Java library
 	}
 
 	private static void int32(byte[] b, int at, int v) {

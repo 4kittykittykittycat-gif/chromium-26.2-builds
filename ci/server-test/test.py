@@ -10,6 +10,7 @@ UID = "069a79f444e94726a5befca90e38aaf5"[::-1]
 class Session(http.server.BaseHTTPRequestHandler):
     def log_message(s, *a): pass
     def do_GET(s):
+        print("api", s.command, s.path[:200], flush=True)
         u = urllib.parse.urlparse(s.path); q = dict(urllib.parse.parse_qsl(u.query)); body = b"{}"; code = 200
         if u.path.endswith("/hasJoined"):
             for i in range(100): # the page's answer is read a moment later
@@ -31,7 +32,7 @@ class Server:
     def __init__(s, name, port, online):
         d = s.d = f"{W}/{name}"; os.makedirs(d, exist_ok=True); s.log = d + "/out.log"
         open(d + "/eula.txt", "w").write("eula=true\n")
-        open(d + "/server.properties", "w").write(f"server-port={port}\nserver-ip=127.0.0.1\nonline-mode={'true' if online else 'false'}\nlevel-type=minecraft\\:flat\nview-distance=5\nsimulation-distance=4\nmotd=Test {name}\nspawn-protection=0\nenforce-secure-profile=false\ngamemode=creative\ndifficulty=peaceful\n")
+        open(d + "/server.properties", "w").write(f"server-port={port}\nserver-ip=127.0.0.1\nonline-mode={'true' if online else 'false'}\nlevel-type=minecraft\\:flat\nview-distance=5\nsimulation-distance=4\nmotd=Test {name}\nspawn-protection=0\nenforce-secure-profile=false\nwhite-list=false\nenforce-whitelist=false\npause-when-empty-seconds=0\ngamemode=creative\ndifficulty=peaceful\n")
         api = "http://127.0.0.1:9901"
         props = [f"-Dminecraft.api.{k}.host={api}" for k in ("auth", "account", "session", "services", "profiles", "discovery")] + ["-Dminecraft.api.env=custom"] if online else []
         s.p = subprocess.Popen(["java", "-Xmx1500m", *props, "-jar", W + "/server.jar", "nogui"], cwd=d, stdin=subprocess.PIPE, stdout=open(s.log, "w"), stderr=subprocess.STDOUT, text=True)
@@ -44,8 +45,7 @@ class Server:
         return False
     def say(s, c): s.p.stdin.write(c + "\n"); s.p.stdin.flush()
 
-off, on = Server("offline", 25570, False), Server("online", 25571, True)
-for s in (off, on): print(s.d, "started:", s.wait("Done (", 240), flush=True)
+off = Server("offline", 25570, False); print(off.d, "started:", off.wait("Done (", 240), flush=True)
 
 P = sync_playwright().start()
 b = P.chromium.launch(headless=True, executable_path="/usr/bin/google-chrome", args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
@@ -91,6 +91,7 @@ for n in (1, 2):
 join("offline.test", off, "13-offline"); off.say("kick maz_35 Testing the kick message"); wait(5); shot("13-kicked"); key("Escape", 3)
 
 # the encrypted login: a pretend account in this page only
+off.p.terminate(); on = Server("online", 25571, True); print(on.d, "started:", on.wait("Done (", 240), flush=True)
 pg.evaluate("""(id)=>{const w=globalThis.wispcraft; w.authstore.yggToken='test-token'; w.authstore.user=w.authstore.user||{name:'maz_35'};
  const f=globalThis.fetch; globalThis.fetch=function(u,o){u=String(u&&u.url||u);
   if(u.includes('api.minecraftservices.com/minecraft/profile'))return Promise.resolve(new Response(JSON.stringify({id:id,name:'maz_35'}),{status:200}));

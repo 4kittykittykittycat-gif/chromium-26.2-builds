@@ -89,6 +89,7 @@ public class ServerSelectionList extends ObjectSelectionList<ServerSelectionList
         String key = k.toString();
         if (key.equals(this.chromiumTopKey)) return;
         this.chromiumTopKey = key;
+        this.chromiumTopServers.forEach(ServerSelectionList.OnlineServerEntry::close);
         this.chromiumTopServers.clear();
         for (String[] s : list) {
             this.chromiumTopServers.add(new OnlineServerEntry(this.screen,
@@ -204,11 +205,17 @@ public class ServerSelectionList extends ObjectSelectionList<ServerSelectionList
    }
 
    public void added() {
-      this.onlineServers.forEach(ServerSelectionList.OnlineServerEntry::reopen);
+      this.withTopServers().forEach(ServerSelectionList.OnlineServerEntry::reopen);
+   }
+
+   private java.util.List<ServerSelectionList.OnlineServerEntry> withTopServers() {
+      java.util.List<ServerSelectionList.OnlineServerEntry> all = new ArrayList<>(this.chromiumTopServers);
+      all.addAll(this.onlineServers);
+      return all;
    }
 
    public void pingVisibleServers() {
-      for (ServerSelectionList.OnlineServerEntry entry : this.onlineServers) {
+      for (ServerSelectionList.OnlineServerEntry entry : this.withTopServers()) {
          boolean isVisible = entry.getY() + entry.getHeight() >= this.getY() && entry.getY() <= this.getBottom();
          if (isVisible) {
             entry.pingIfNeeded();
@@ -217,7 +224,7 @@ public class ServerSelectionList extends ObjectSelectionList<ServerSelectionList
    }
 
    public void removed() {
-      this.onlineServers.forEach(ServerSelectionList.OnlineServerEntry::close);
+      this.withTopServers().forEach(ServerSelectionList.OnlineServerEntry::close);
    }
 
    public abstract static class Entry extends ObjectSelectionList.Entry<ServerSelectionList.Entry> implements AutoCloseable {

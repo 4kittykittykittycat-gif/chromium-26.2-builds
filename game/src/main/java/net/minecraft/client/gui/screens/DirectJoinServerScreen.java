@@ -138,7 +138,7 @@ public class DirectJoinServerScreen extends Screen {
          }
          this.updateSelectButtonStatus();
       });
-      this.addWidget(this.joinCodeEdit);
+      if (this.lanOnly || lanRelay != null) this.addWidget(this.joinCodeEdit); // only useful with a relay
       this.selectButton = this.addRenderableWidget(
          Button.builder(Component.translatable("selectServer.select"), button -> this.onSelect())
             .bounds(this.width / 2 - 100, this.lanOnly ? 104 : 144, 200, 20)
@@ -463,16 +463,17 @@ public class DirectJoinServerScreen extends Screen {
                : relay == null ? Component.translatableWithFallback("multiplayer.connection.none", "No multiplayer relay configured")
                : Component.translatableWithFallback("multiplayer.connection.selected", "Multiplayer relay: %s", relay.displayName()),
          this.width / 2 - 99, 91, 0xFFAAAAAA);
-      graphics.text(this.font, lanRelay == null
-         ? Component.translatableWithFallback("multiplayer.lan.noneConfigured", "No LAN relay configured")
-         : Component.translatableWithFallback("multiplayer.lan.viaCode", "LAN code via: %s", lanRelay.displayName()),
+      if (lanRelay != null) {
+      graphics.text(this.font, 
+         Component.translatableWithFallback("multiplayer.lan.viaCode", "LAN code via: %s", lanRelay.displayName()),
          this.width / 2 - 100 + 1, 100, -6250336);
+      }
       if (this.connectionMode != ServerData.ConnectionMode.DIRECT_TCP
          && net.lax1dude.eaglercraft.v1_8.EagRuntime.requireSSL()) {
          graphics.centeredText(this.font, SSL_WARN_1, this.width / 2, 200, 0xFFCCCCFF);
          graphics.centeredText(this.font, SSL_WARN_2, this.width / 2, 210, 0xFFCCCCFF);
       }
       this.ipEdit.extractRenderState(graphics);
-      this.joinCodeEdit.extractRenderState(graphics);
+      if (lanRelay != null) this.joinCodeEdit.extractRenderState(graphics);
    }
 }

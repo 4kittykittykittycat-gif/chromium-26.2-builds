@@ -25,3 +25,14 @@ Each one: what happens, how to make it happen, the cause, the fix, and the build
 **What:** "Join LAN World" needs an outside relay.
 **Fix:** the button is "Join a Realm" now.
 **Checked again in:** -
+
+## 264-05 | fixed, not checked yet | servers
+**What:** Top servers never got their status (players, ping).
+**Cause:** 26.4 asks servers from a separate list, and ours weren't in it.
+**Fix:** they are now.
+**Checked again in:** -
+
+## 264-06 | fixed, not checked yet | menu
+**What:** Direct Connection showed "No LAN relay configured" and an empty box.
+**Fix:** only there when a relay is set.
+**Checked again in:** -

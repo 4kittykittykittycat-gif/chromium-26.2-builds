@@ -428,6 +428,7 @@ public class EaglerIntegratedServerWorker26 {
 			}
 			if(!bridge.isOpen()) {
 				if(entry.getKey().startsWith(ServerWorkerProtocol.REALM_PEER_PREFIX)) {
+					for(byte[] rest; (rest = bridge.drainOutboundRaw()) != null;) ServerPlatformSingleplayer.sendDataBatch(ServerWorkerProtocol.LAN_DATA_PREFIX + entry.getKey(), rest);
 					// nothing in it: tells the page that the server closed this realm player's connection
 					ServerPlatformSingleplayer.sendDataBatch(ServerWorkerProtocol.LAN_DATA_PREFIX + entry.getKey(), new byte[0]);
 				}

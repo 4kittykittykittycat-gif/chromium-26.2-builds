@@ -75,6 +75,17 @@ edit(PT + "internal/webgl2/WebGL2CommandEncoder.java",
      "		this.gl.framebufferTexture2D(target, WebGL2Const.GL_DEPTH_ATTACHMENT, WebGL2Const.GL_TEXTURE_2D, depth == null ? null : depth.id, depthMipLevel);\n	}\n\n"
      "	private int eoColorsAttached;\n"))
 
+# ---- a kicked player's connection was closed with its goodbye still queued: they never saw the reason
+import glob
+wpb = [f for f in glob.glob(A.root + "/*/src/main/java/net/lax1dude/eaglercraft/v1_8/**/WorkerPacketBridge.java", recursive=True)]
+edit(wpb[0] if wpb else A.root + "/WorkerPacketBridge.java",
+    (re.compile(r"(	public byte\[\] drainOutboundRaw\(\) \{\n)		if \(!channel\.isOpen\(\)\) \{\n			return null;\n		\}\n		try \{\n			channel\.flushOutbound\(\);\n"),
+     r"\1" + "		try {\n			if (channel.isOpen()) channel.flushOutbound(); // closed: what is queued (the kick message) still goes out\n"))
+
+# ---- closing a realm (or LAN) threw the host out too: the owner's id this compares with is never set in the browser
+edit(MC + "client/server/IntegratedServer.java",
+    ("         if (!player.getUUID().equals(this.uuid)) {\n", "         if (!player.getUUID().equals(this.uuid) && !this.isSingleplayerOwner(player.nameAndId())) {\n"))
+
 # ---- Escape comes straight from the browser's key event. A screen that reads or writes a file while it closes can't wait
 #      for it in there: the game froze for good (Options > Language, Escape). Only screens that go straight back into the
 #      game close inside the event (locking the mouse needs that), everything else closes on the next frame.
@@ -114,7 +125,7 @@ edit(PT + "sp/internal/ClientPlatformSingleplayer.java",
      "	private static native void eoRealmOut(String peer, ArrayBuffer buf);\n\n	private static class WorkerBinaryPacketHandlerImpl "))
 edit(EA + "sp/server/EaglerIntegratedServerWorker26.java",
     ("			if(pkt.gamemode == 255) {\n", "			String eoRealm = pkt.iceServers.isEmpty() ? \"\" : pkt.iceServers.get(0);\n			eaglercraftonline.RealmGuard.setOpen(pkt.gamemode != 255 && eoRealm.startsWith(\"realm:\"), eoRealm.equals(\"realm:1\"));\n			if(pkt.gamemode == 255) {\n"),
-    ("			if(!bridge.isOpen()) {\n				bridge.close();\n", "			if(!bridge.isOpen()) {\n				if(entry.getKey().startsWith(ServerWorkerProtocol.REALM_PEER_PREFIX)) {\n					// nothing in it: tells the page that the server closed this realm player's connection\n					ServerPlatformSingleplayer.sendDataBatch(ServerWorkerProtocol.LAN_DATA_PREFIX + entry.getKey(), new byte[0]);\n				}\n				bridge.close();\n"))
+    ("			if(!bridge.isOpen()) {\n				bridge.close();\n", "			if(!bridge.isOpen()) {\n				if(entry.getKey().startsWith(ServerWorkerProtocol.REALM_PEER_PREFIX)) {\n					for(byte[] rest; (rest = bridge.drainOutboundRaw()) != null;) ServerPlatformSingleplayer.sendDataBatch(ServerWorkerProtocol.LAN_DATA_PREFIX + entry.getKey(), rest);\n					// nothing in it: tells the page that the server closed this realm player's connection\n					ServerPlatformSingleplayer.sendDataBatch(ServerWorkerProtocol.LAN_DATA_PREFIX + entry.getKey(), new byte[0]);\n				}\n				bridge.close();\n"))
 edit(EA + "sp/SingleplayerServerController26.java",
     ("	private static void sendIPCPacket(IPCPacketBase packet) {", "	/** For Realms (eaglercraftonline.RealmHost). */\n	public static void eoSend(IPCPacketBase packet) {\n		sendIPCPacket(packet);\n	}\n\n	private static void sendIPCPacket(IPCPacketBase packet) {"),
     ("		float entityScale = mc.options.entityDistanceScaling().get().floatValue();\n", "		if(eaglercraftonline.RealmHost.isHosting()) {\n			render = Math.min(render, 6); // an open realm sends chunks to every player\n			simulation = Math.min(simulation, 6);\n		}\n		float entityScale = mc.options.entityDistanceScaling().get().floatValue();\n"),

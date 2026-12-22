@@ -1,0 +1,72 @@
+name: Dawn build (Eaglercraft Online)
+
+# compile  every push to dawn: checks the Java code
+# html     a push whose commit message contains [html], or "Run workflow": the playable HTML on the `builds-dawn` branch.
+#          Its own file name and branch, so it can never overwrite another version's build.
+
+on:
+  push:
+    branches: [dawn]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dawn-${{ github.ref }}-${{ contains(github.event.head_commit.message, '[html]') }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash ci/swap.sh
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "25" }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Compile
+        run: |
+          chmod +x gradlew
+          ./gradlew :game:compileJava :platform-teavm:compileJava --console=plain --no-daemon "-Dorg.gradle.jvmargs=-Xmx6g -Xss8m -XX:MaxMetaspaceSize=768m"
+
+  html:
+    needs: compile
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[html]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash ci/swap.sh
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "25" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci || npm install
+      - name: Cache game audio
+        uses: actions/cache@v4
+        with:
+          path: build/audio
+          key: game-audio-26.2-v1
+      - name: Fetch and encode game audio
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg jq >/dev/null
+          chmod +x gradlew
+          bash wasm-toolchain/fetch-game-audio.sh
+      - name: Build
+        env:
+          EAGLER_BUILD_CAP_MIB: "10240"
+          EAGLER_BUILD_XMX_MIB: "8192"
+        run: |
+          mkdir -p out
+          name="Eaglercraft-Online-26.2-Dawn-U$(cat eaglercraftonline/VERSION)"
+          node wasm-toolchain/build-single-html.js --output "out/$name.html" --music-pack-output "out/$name-music.zip"
+          python3 eaglercraftonline/finish_html.py "out/$name.html"
+          ls -la out
+      - name: Publish on builds-dawn
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bash ci/publish.sh builds-dawn dawn

@@ -1,0 +1,6 @@
+# Gradle and build outputs
+build/
+*/build/
+.gradle/
+*/.gradle/
+node_modules/

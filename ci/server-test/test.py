@@ -1,0 +1,116 @@
+"""Joins a real Minecraft 26.4 server (Mojang's own server.jar) with the finished HTML, in Chrome.
+Twice without login (offline mode), and once with encryption: a pretend session service on this machine
+checks that the browser and the server worked out the same key. No real accounts, tokens or servers."""
+import glob, http.server, functools, json, os, subprocess, sys, threading, time, urllib.parse
+from playwright.sync_api import sync_playwright
+W = os.path.abspath("work"); OUT = os.path.abspath("result"); os.makedirs(OUT, exist_ok=True)
+joins = {}; results = []
+UID = "069a79f444e94726a5befca90e38aaf5"[::-1]
+
+class Session(http.server.BaseHTTPRequestHandler):
+    def log_message(s, *a): pass
+    def do_GET(s):
+        u = urllib.parse.urlparse(s.path); q = dict(urllib.parse.parse_qsl(u.query)); body = b"{}"; code = 200
+        if u.path.endswith("/hasJoined"):
+            for i in range(100): # the page's answer is read a moment later
+                if joins.get("digest"): break
+                time.sleep(.1)
+            ok = joins.get("digest") and q.get("serverId") == joins["digest"]
+            joins["server"] = q.get("serverId"); print("hasJoined", q.get("username"), "same key:", bool(ok), flush=True)
+            if ok: body = json.dumps({"id": UID, "name": q["username"], "properties": []}).encode()
+            else: code, body = 204, b""
+        s.send_response(code); s.send_header("Content-Type", "application/json"); s.send_header("Content-Length", str(len(body))); s.end_headers(); s.wfile.write(body)
+    do_POST = do_GET
+threading.Thread(target=http.server.ThreadingHTTPServer(("127.0.0.1", 9901), Session).serve_forever, daemon=True).start()
+
+class Files(http.server.SimpleHTTPRequestHandler):
+    def log_message(s, *a): pass
+threading.Thread(target=http.server.ThreadingHTTPServer(("127.0.0.1", 8123), functools.partial(Files, directory=W + "/page")).serve_forever, daemon=True).start()
+
+class Server:
+    def __init__(s, name, port, online):
+        d = s.d = f"{W}/{name}"; os.makedirs(d, exist_ok=True); s.log = d + "/out.log"
+        open(d + "/eula.txt", "w").write("eula=true\n")
+        open(d + "/server.properties", "w").write(f"server-port={port}\nserver-ip=127.0.0.1\nonline-mode={'true' if online else 'false'}\nlevel-type=minecraft\\:flat\nview-distance=5\nsimulation-distance=4\nmotd=Test {name}\nspawn-protection=0\nenforce-secure-profile=false\ngamemode=creative\ndifficulty=peaceful\n")
+        api = "http://127.0.0.1:9901"
+        props = [f"-Dminecraft.api.{k}.host={api}" for k in ("auth", "account", "session", "services", "profiles", "discovery")] + ["-Dminecraft.api.env=custom"] if online else []
+        s.p = subprocess.Popen(["java", "-Xmx1500m", *props, "-jar", W + "/server.jar", "nogui"], cwd=d, stdin=subprocess.PIPE, stdout=open(s.log, "w"), stderr=subprocess.STDOUT, text=True)
+    def text(s): return open(s.log, errors="replace").read()
+    def wait(s, t, secs=60, at=0):
+        e = time.time() + secs
+        while time.time() < e:
+            if t in s.text()[at:]: return True
+            pg.wait_for_timeout(500) if "pg" in globals() else time.sleep(.5)
+        return False
+    def say(s, c): s.p.stdin.write(c + "\n"); s.p.stdin.flush()
+
+off, on = Server("offline", 25570, False), Server("online", 25571, True)
+for s in (off, on): print(s.d, "started:", s.wait("Done (", 240), flush=True)
+
+P = sync_playwright().start()
+b = P.chromium.launch(headless=True, executable_path="/usr/bin/google-chrome", args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
+c = b.new_context(viewport={"width": 1280, "height": 720}); logs = []
+c.add_init_script(r"""(()=>{const R=window.WebSocket;function F(u,p){u=String(u);if(/sslip\.io/.test(u))u='ws://127.0.0.1:5001/';return p?new R(u,p):new R(u)}
+F.prototype=R.prototype;F.CONNECTING=0;F.OPEN=1;F.CLOSING=2;F.CLOSED=3;R.prototype.constructor=F;window.WebSocket=F;window.__errs=[];addEventListener('error',e=>window.__errs.push(String(e.error&&e.error.stack||e.message)))})()""")
+for site in ("eaglercraft.online", "chromiumclient.com"): c.route(f"https://{site}/**", lambda r: r.fulfill(status=404, body=""))
+pg = c.new_page(); pg.set_default_timeout(150000)
+pg.on("console", lambda m: logs.append(m.text[:400])); pg.on("pageerror", lambda e: logs.append("PAGEERR " + str(e)[:400]))
+def wait(s): pg.wait_for_timeout(int(s * 1000))
+def shot(n): pg.screenshot(path=f"{OUT}/{n}.png")
+def click(x, y, w=1.5): pg.mouse.move(x, y); wait(.25); pg.mouse.down(); wait(.15); pg.mouse.up(); wait(w)
+def key(k, w=.6): pg.keyboard.down(k); wait(.15); pg.keyboard.up(k); wait(w)
+def typ(s):
+    for ch in s: pg.keyboard.press(ch, delay=50); wait(.05)
+def check(name, ok): results.append((name, bool(ok))); print("RESULT", "PASS" if ok else "FAIL", name, flush=True)
+
+pg.goto("http://127.0.0.1:8123/" + os.path.basename(glob.glob(W + "/page/*.html")[0]))
+e = time.time() + 240
+while time.time() < e and not any("gui.png-atlas" in l for l in logs): wait(2)
+wait(25); shot("00-start")
+click(790, 221, 1); key("End", .3)
+for i in range(18): key("Backspace", .05)
+typ("maz_35"); click(640, 605, 9)
+click(640, 425, 4); click(403, 484, .6); click(403, 564, 6); shot("01-servers")
+
+def join(addr, srv, tag):
+    at = len(srv.text()); click(640, 593, 2)
+    for i in range(30): key("Backspace", .03)
+    typ(addr); shot(tag + "-address"); key("Enter", 1)
+    ok = srv.wait("joined the game", 60, at); wait(12); shot(tag + "-world"); return ok
+def leave(srv, tag):
+    at = len(srv.text())
+    pg.evaluate("()=>document.exitPointerLock()"); wait(3); shot(tag + "-pause"); click(640, 449, 5); shot(tag + "-left")
+    return srv.wait("left the game", 20, at)
+
+for n in (1, 2):
+    check(f"offline server, join {n}", join("offline.test", off, f"1{n}-offline"))
+    at = len(off.text()); key("t", 1); typ("hello server"); key("Enter", 2); check(f"chat reaches the server, join {n}", off.wait("<maz_35> hello server", 10, at))
+    if n == 1:
+        off.say("say hello player"); wait(2); shot("11-offline-chat")
+    check(f"leave {n}", leave(off, f"1{n}-offline"))
+join("offline.test", off, "13-offline"); off.say("kick maz_35 Testing the kick message"); wait(5); shot("13-kicked"); key("Escape", 3)
+
+# the encrypted login: a pretend account in this page only
+pg.evaluate("""(id)=>{const w=globalThis.wispcraft; w.authstore.yggToken='test-token'; w.authstore.user=w.authstore.user||{name:'maz_35'};
+ const f=globalThis.fetch; globalThis.fetch=function(u,o){u=String(u&&u.url||u);
+  if(u.includes('api.minecraftservices.com/minecraft/profile'))return Promise.resolve(new Response(JSON.stringify({id:id,name:'maz_35'}),{status:200}));
+  if(u.includes('sessionserver.mojang.com/session/minecraft/join')){window.__digest=JSON.parse(o.body).serverId;return Promise.resolve(new Response(null,{status:204}))}
+  return f.apply(this,arguments)}}""", UID)
+at = len(on.text()); click(640, 593, 2); shot("20-before")
+for i in range(30): key("Backspace", .03)
+typ("online.test"); key("Enter", .1)
+e = time.time() + 60
+while time.time() < e and "joined the game" not in on.text()[at:]:
+    d = pg.evaluate("window.__digest")
+    if d: joins["digest"] = d
+    wait(.1)
+wait(12); shot("21-online-world")
+check("online server: encrypted login, same key on both sides", joins.get("server") and joins.get("server") == joins.get("digest"))
+check("online server: joined", "joined the game" in on.text()[at:])
+at = len(on.text()); key("t", 1); typ("hello encrypted"); key("Enter", 2); check("online server: chat over the encrypted connection", on.wait("<maz_35> hello encrypted", 10, at))
+check("online server: leave", leave(on, "22-online"))
+check("no page errors", not pg.evaluate("window.__errs") and not any(l.startswith("PAGEERR") for l in logs))
+open(OUT + "/console.txt", "w").write("\n".join(logs)); open(OUT + "/offline.log", "w").write(off.text()); open(OUT + "/online.log", "w").write(on.text())
+print("\n".join(logs[-40:])); print("---- offline server\n" + off.text()[-2500:]); print("---- online server\n" + on.text()[-4000:])
+for s in (off, on): s.p.kill()
+sys.stdout.flush(); os._exit(0 if all(r[1] for r in results) else 1)

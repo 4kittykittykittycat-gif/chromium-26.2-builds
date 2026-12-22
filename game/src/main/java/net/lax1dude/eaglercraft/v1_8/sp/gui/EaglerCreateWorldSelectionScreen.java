@@ -21,7 +21,7 @@ public class EaglerCreateWorldSelectionScreen extends Screen {
 	private static final Component CREATE = Component.translatableWithFallback("singleplayer.create.create", "Create New World");
 	private static final Component IMPORT_EPK = Component.translatableWithFallback("singleplayer.create.import.epk", "Import EPK World");
 	private static final Component IMPORT_MCA = Component.translatableWithFallback("singleplayer.create.import.vanilla", "Import Vanilla World");
-	private static final Component JOIN_LAN = Component.translatableWithFallback("singleplayer.create.joinLan", "Join LAN World");
+	private static final Component JOIN_LAN = Component.literal("Join a Realm");
 	private static final Component INVALID_FILE = Component.translatableWithFallback("singleplayer.import.invalidFile", "Invalid world file");
 
 	private final Screen parent;
@@ -63,14 +63,7 @@ public class EaglerCreateWorldSelectionScreen extends Screen {
 	}
 
 	private void openLANJoin() {
-		ServerData target = new ServerData("LAN World", "", ServerData.Type.OTHER);
-		this.minecraft.gui.setScreen(new DirectJoinServerScreen(this, accepted -> {
-			if(accepted) {
-				ConnectScreen.startConnecting(this, this.minecraft, ServerAddress.parseString(target.ip), target, false, null);
-			}else {
-				this.minecraft.gui.setScreen(this);
-			}
-		}, target, true));
+		this.minecraft.gui.setScreen(new eaglercraftonline.RealmsScreen(this));
 	}
 
 	@Override

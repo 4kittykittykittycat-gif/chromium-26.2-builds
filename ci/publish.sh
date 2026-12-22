@@ -16,4 +16,4 @@ done
 basename out/*.html > "$work/b/$engine/latest.txt"
 cd "$work/b"; git init -q -b "$branch"; git add -A; git commit -q -m "Build of ${GITHUB_SHA::8} (run ${GITHUB_RUN_NUMBER})"
 git push -q -f "$url" "$branch"
-ls -laR . | grep -v "^\./\.git" | head -30
+find . -path ./.git -prune -o -type f -print

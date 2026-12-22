@@ -429,7 +429,7 @@ public class IntegratedServer extends MinecraftServer {
       Component reason = Component.translatable("multiplayer.disconnect.server_shutdown");
 
       for (ServerPlayer player : Lists.newArrayList(this.getPlayerList().getPlayers())) {
-         if (!player.getUUID().equals(this.uuid)) {
+         if (!player.getUUID().equals(this.uuid) && !this.isSingleplayerOwner(player.nameAndId())) {
             player.connection.disconnect(reason);
          }
       }

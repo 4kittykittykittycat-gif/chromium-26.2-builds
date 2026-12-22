@@ -1,0 +1,123 @@
+name: 26.4 build (Eaglercraft Online)
+
+# compile  every push to 26.4: checks the Java code
+# html     a push whose commit message contains [html], or "Run workflow": the playable HTML on the `builds-26.4` branch.
+#          Its own file name and branch, so it can never overwrite another version's build.
+
+on:
+  push:
+    branches: ["26.4"]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: v264-${{ github.ref }}-${{ contains(github.event.head_commit.message, '[html]') }}
+  cancel-in-progress: true
+
+env:
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false -Xmx1g"
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash ci/swap.sh
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "25" }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Compile
+        run: |
+          chmod +x gradlew
+          ./gradlew :game:compileJava :platform-teavm:compileJava --console=plain --no-daemon "-Dorg.gradle.jvmargs=-Xmx6g -Xss8m -XX:MaxMetaspaceSize=768m"
+
+  link:
+    needs: compile
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[html]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: client, dir: target_teavm_wasm_gc }
+          - { target: mesh, dir: target_teavm_wasm_gc_mesh }
+          - { target: server, dir: target_teavm_wasm_gc_server }
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash ci/swap.sh
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            25
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Link ${{ matrix.target }}
+        env:
+          EAGLER_LINK_HEAP_MIB: "9216"
+          EAGLER_SERVER_LINK_HEAP_MIB: "8192"
+        run: |
+          chmod +x gradlew
+          npm install --no-audit --no-fund
+          if [ "${{ matrix.target }}" = "server" ]; then
+            nice -n 5 node wasm-toolchain/link-server-standalone.js
+          else
+            nice -n 5 node wasm-toolchain/link-web-target-standalone.js ${{ matrix.target }}
+          fi
+          ls -la ${{ matrix.dir }}/build/generated/teavm/wasm-gc/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: link-${{ matrix.target }}
+          path: ${{ matrix.dir }}/build/generated/teavm/wasm-gc
+          retention-days: 3
+          compression-level: 1
+
+  package:
+    needs: link
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            25
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - uses: actions/download-artifact@v4
+        with: { name: link-client, path: target_teavm_wasm_gc/build/generated/teavm/wasm-gc }
+      - uses: actions/download-artifact@v4
+        with: { name: link-mesh, path: target_teavm_wasm_gc_mesh/build/generated/teavm/wasm-gc }
+      - uses: actions/download-artifact@v4
+        with: { name: link-server, path: target_teavm_wasm_gc_server/build/generated/teavm/wasm-gc }
+      - name: Game sounds from Mojang
+        run: |
+          chmod +x gradlew
+          npm install --no-audit --no-fund
+          python3 tools/fetch_sounds.py 26.4 build/sounds build/music
+          python3 tools/fetch_asset_overlay.py 26.4 game/src/main/resources
+          mkdir -p target_teavm/build/web
+          ./gradlew --no-daemon --console=plain -I ci/epk.init.gradle :target_lwjgl_desktop:betaPack_sounds :target_lwjgl_desktop:betaPack_music
+          ls -la target_teavm/build/web/
+      - name: Package the standalone HTML
+        env:
+          EAGLER_BUILD_CAP_MIB: "6144"
+        run: |
+          find target_teavm_wasm_gc*/build/generated -type f -exec touch {} +
+          mkdir -p out
+          if [ -f eaglercraftonline/VERSION ]; then name="Eaglercraft-Online-26.4-U$(cat eaglercraftonline/VERSION)"; else name="Eaglercraft-26.4-unchanged"; fi
+          node wasm-toolchain/build-single-html.js --reuse-client --reuse-mesh --reuse-server --fast-package --output "out/$name.html"
+          if [ -f eaglercraftonline/finish_html.py ]; then python3 eaglercraftonline/finish_html.py "out/$name.html"; fi
+          ls -la out
+      - name: Publish on builds-26.4
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bash ci/publish.sh builds-26.4 "$([ -f eaglercraftonline/VERSION ] && echo 26.4 || echo unchanged)"

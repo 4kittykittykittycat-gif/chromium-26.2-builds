@@ -1,0 +1,14 @@
+allprojects {
+  afterEvaluate { p ->
+    if (p.path != ":target_lwjgl_desktop") return
+    ["sounds", "music"].each { n ->
+      p.tasks.register("betaPack_" + n, JavaExec) {
+        classpath = p.sourceSets.main.runtimeClasspath
+        mainClass = "net.lax1dude.eaglercraft.v1_8.sp.server.export.EPKPackagerMain"
+        args(new File(p.rootDir, "build/" + n).absolutePath,
+             new File(p.rootDir, "target_teavm/build/web/" + n + ".epk").absolutePath,
+             n + ".epk", "--include-web-unreachable")
+      }
+    }
+  }
+}

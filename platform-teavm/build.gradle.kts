@@ -28,6 +28,8 @@ dependencies {
 	// :target_teavm excludes group org.lwjgl entirely for the same reason.
 	compileOnly("org.joml:joml:1.10.8")           // Vector4fc (CommandEncoderBackend clears)
 	compileOnly("org.jspecify:jspecify:1.0.0")    // @Nullable on interface signatures
+	compileOnly("io.netty:netty-common:4.2.15.Final") // EventLoopGroupHolder
+	compileOnly("io.netty:netty-transport:4.2.15.Final")
 	// Mesh-worker plan Phase B: MeshWorkerCompileTest references LocalPlayer, whose
 	// superclass LivingEntity carries a @Nullable type annotation on a fastutil-typed
 	// field — javac must load Object2LongMap to attach it. compileOnly only (same

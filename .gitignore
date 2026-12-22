@@ -1,0 +1,19 @@
+# Gradle and build outputs
+build/
+*/build/
+.gradle/
+*/.gradle/
+node_modules/
+
+# Lunar assets: menu icons/ui/logo + lang + Chromium capes are tracked; other imports stay local
+game/src/main/resources/assets/lunar/*
+!game/src/main/resources/assets/lunar/lang/
+!game/src/main/resources/assets/lunar/icons/
+!game/src/main/resources/assets/lunar/ui/
+!game/src/main/resources/assets/lunar/logo/
+!game/src/main/resources/assets/lunar/backgrounds/
+!game/src/main/resources/assets/lunar/font/
+!game/src/main/resources/assets/lunar/textures/
+game/src/main/resources/assets/lunar/textures/*
+!game/src/main/resources/assets/lunar/textures/cape/
+!game/src/main/resources/assets/lunar/textures/font/

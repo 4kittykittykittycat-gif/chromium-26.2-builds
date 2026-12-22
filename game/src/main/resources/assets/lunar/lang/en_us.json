@@ -1,0 +1,17 @@
+{
+  "key.category.lunar.lunar": "Lunar Client",
+  "key.lunar.menu": "Open Lunar Menu",
+  "key.lunar.zoom": "Zoom",
+  "key.lunar.hud_editor": "Edit HUD Layout",
+  "key.lunar.freelook": "Freelook",
+  "key.lunar.stopwatch": "Start/Stop Stopwatch",
+  "key.lunar.snaplook": "Snaplook",
+  "key.lunar.autotext1": "Auto Text 1",
+  "key.lunar.autotext2": "Auto Text 2",
+  "key.lunar.autotext3": "Auto Text 3",
+  "key.lunar.lock_slot": "Lock Slot",
+  "key.lunar.add_waypoint": "Add/Remove Waypoint",
+  "key.lunar.place_marker": "Place Marker",
+  "key.lunar.speclook": "Speclook (Freecam)",
+  "key.lunar.bind_slot": "Bind Slot"
+}

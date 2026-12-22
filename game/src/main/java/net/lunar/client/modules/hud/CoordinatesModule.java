@@ -19,7 +19,7 @@ public final class CoordinatesModule extends HudModule {
 	private final ColorSetting valueColor = add(new ColorSetting("valueColor", "Value Color", 0xFFFFFFFF));
 
 	public CoordinatesModule() {
-		super("COORDINATES", "Coordinates", "Displays your coordinates, facing and biome.", true, 0.005f, 0.17f);
+		super("COORDINATES", "Coordinates", "Displays your coordinates, facing and biome.", true, 0.005f, 0.19f);
 	}
 
 	private List<String[]> lines(boolean editing) {

@@ -49,7 +49,7 @@ public final class InfoHudModules {
 
 	public static final class ToggleSneak extends TextHudModule {
 		public ToggleSneak() {
-			super("TOGGLE_SNEAK", "Toggle Sneak", "Shows your sprint and sneak state (uses the game's toggle options).", true, 0.005f, 0.22f);
+			super("TOGGLE_SNEAK", "Toggle Sneak", "Shows your sprint and sneak state (uses the game's toggle options).", true, 0.005f, 0.135f);
 		}
 
 		@Override

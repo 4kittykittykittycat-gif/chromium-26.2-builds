@@ -85,7 +85,7 @@ public class ManageServerScreen extends Screen {
       this.nameEdit.setResponder(v -> this.updateAddButtonStatus());
       this.addWidget(this.nameEdit);
       this.ipEdit = this.createAddressEdit(target);
-      this.relayButton = this.addRenderableWidget(
+      this.relayButton = relay == null ? null : this.addRenderableWidget(
          Button.builder(ServerData.ConnectionMode.RELAY.displayName(), button ->
             this.selectConnectionMode(ServerData.ConnectionMode.RELAY)).bounds(0, 108, 50, 20).build());
       this.wispButton = this.addRenderableWidget(

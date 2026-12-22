@@ -63,14 +63,7 @@ public class EaglerCreateWorldSelectionScreen extends Screen {
 	}
 
 	private void openLANJoin() {
-		ServerData target = new ServerData("LAN World", "", ServerData.Type.OTHER);
-		this.minecraft.gui.setScreen(new DirectJoinServerScreen(this, accepted -> {
-			if(accepted) {
-				ConnectScreen.startConnecting(this, this.minecraft, ServerAddress.parseString(target.ip), target, false, null);
-			}else {
-				this.minecraft.gui.setScreen(this);
-			}
-		}, target, true));
+		this.minecraft.gui.setScreen(new eaglercraftonline.RealmsScreen(this));
 	}
 
 	@Override

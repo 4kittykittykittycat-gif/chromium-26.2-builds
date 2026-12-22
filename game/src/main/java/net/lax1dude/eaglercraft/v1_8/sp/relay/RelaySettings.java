@@ -489,26 +489,8 @@ public final class RelaySettings {
 				replacedLegacyDefault = true;
 			}
 		}
-		// Ship a working WSS relay only for a genuinely new browser profile. An
-		// explicitly saved empty list means the user removed every relay and must
-		// stay empty on the next launch.
-		if(profiles.isEmpty() && stored == null && legacy == null) {
-			profiles.add(new Profile("Eagler P2P relay", DEFAULT_SINGLEPLAYER_RELAY, false, "",
-					Capability.AUTO, Capability.SINGLEPLAYER));
-			profiles.add(new Profile("Heroku public relay", DEFAULT_MULTIPLAYER_RELAY, false, "",
-					Capability.AUTO, Capability.BOTH));
-			save();
-		}else if(migrating && !profiles.isEmpty()) {
-			boolean hasDedicatedP2P = false;
-			for(Profile profile : profiles) {
-				hasDedicatedP2P |= probeCapability(profile.address) == Capability.SINGLEPLAYER;
-			}
-			if(!hasDedicatedP2P) {
-				profiles.add(0, new Profile("Eagler P2P relay", DEFAULT_SINGLEPLAYER_RELAY, false, "",
-						Capability.AUTO, Capability.SINGLEPLAYER));
-			}
-			save();
-		}else if(replacedLegacyDefault) {
+		// No outside relays by default: Java servers go through our Wisp regions, sharing a world goes through Realms.
+		if(migrating || replacedLegacyDefault) {
 			save();
 		}
 	}

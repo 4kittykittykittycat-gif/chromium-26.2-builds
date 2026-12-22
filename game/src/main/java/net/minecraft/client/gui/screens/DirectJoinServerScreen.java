@@ -104,7 +104,7 @@ public class DirectJoinServerScreen extends Screen {
 
       if (!this.lanOnly) {
          this.ipEdit = this.createAddressEdit(saved);
-         this.relayButton = this.addRenderableWidget(
+         this.relayButton = relay == null && lanRelay == null ? null : this.addRenderableWidget(
             Button.builder(ServerData.ConnectionMode.RELAY.displayName(), button ->
                this.selectConnectionMode(ServerData.ConnectionMode.RELAY)).bounds(0, 66, 50, 20).build());
          this.wispButton = this.addRenderableWidget(

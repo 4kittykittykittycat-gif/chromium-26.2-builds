@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Chromium compiler fixes for the 26.2 kits: java numbers and errors like real Java (chromium-1.20, BUGS.md).
+"""Chromium compiler fixes for the 26.x kits: java numbers, errors and library like real Java
+(chromium-1.20, BUGS.md: B-056, B-057, B-058, B-060, B-061).
 
   python3 apply_compiler.py <workspace>
 
@@ -38,4 +39,17 @@ for t in ("target_teavm_wasm_gc", "target_teavm_wasm_gc_mesh", "target_teavm_was
     if n != 1:
         sys.exit(f"{f}: place for the library fixes found {n} times")
     f.write_bytes(s2.encode())
+# the kit's own patches of java classes: Duration.toSeconds works, suppressed errors are kept (TThrowable does that now)
+COMPAT = ROOT / "teavm-compat/src/main/java/net/lax1dude/eaglercraft/v1_8/teavmcompat"
+shutil.copyfile(HERE / "DurationInject.java", COMPAT / "inject/DurationInject.java")
+f = COMPAT / "plugin/JdkMethodInjector.java"
+s = f.read_bytes().decode(); nl = "\r\n" if "\r\n" in s else "\n"; s = s.replace("\r\n", "\n")
+if "DurationInject" not in s:
+    for old, put in ((r'(\t\t\{ "MathInject", "java\.lang\.Math", false \},\n)', r'\1\t\t{ "DurationInject", "java.time.Duration", false },\n'),
+                     (r'(?:\t\t//[^\n]*\n)*\t\t\{ "ThrowableInject", "java\.lang\.Throwable" \},\n', ''),
+                     (r'\t\tMap\.entry\("java\.time\.Duration", List\.of\(\n\t\t\t"toSeconds\(\)J"\n\t\t\)\),\n', '')):
+        s, n = re.subn(old, put, s)
+        if n != 1:
+            sys.exit(f"{f}: {old} found {n} times")
+    f.write_bytes(s.replace("\n", nl).encode())
 print("compiler fixes in:", ", ".join(sorted({n.split("/")[-1].split("$")[0].split(".")[0] for n in new.namelist() if n.endswith(".class")})))

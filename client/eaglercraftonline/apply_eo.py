@@ -347,4 +347,7 @@ if problems:
     for x in problems:
         print("  - " + x)
     sys.exit(1)
+import subprocess
+if subprocess.run([sys.executable, "-I", os.path.join(HERE, "relay_fix.py"), A.root]).returncode:
+    sys.exit(1)
 print("Eaglercraft Online: all hooks in, U" + A.update)

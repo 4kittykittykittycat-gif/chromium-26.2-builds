@@ -40,6 +40,7 @@ public class ServerData {
       this.name = name;
       this.ip = ip;
       this.type = type;
+      this.connectionMode = ServerData.ConnectionMode.browserDefault(ip, this.connectionMode);
    }
 
    public CompoundTag write() {
@@ -193,6 +194,13 @@ public class ServerData {
          return this.displayName;
       }
 
+      /** In the browser: wss:// addresses are Eaglercraft servers, everything else goes through the Wisp region. */
+      private static ServerData.ConnectionMode browserDefault(final String address, final ServerData.ConnectionMode otherwise) {
+         if (!net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) return otherwise;
+         if (AddressResolver.looksLikeEaglerXAddress(address)) return EAGLERX;
+         return AddressResolver.isLegacyLANJoinURI(address) || net.lax1dude.eaglercraft.v1_8.sp.relay.RelaySettings.wispcraft() == null ? otherwise : WISP;
+      }
+
       private static ServerData.ConnectionMode fromSerializedName(final String name) {
          for (ServerData.ConnectionMode mode : values()) {
             if (mode.serializedName.equalsIgnoreCase(name)) {
@@ -214,7 +222,9 @@ public class ServerData {
                && net.lax1dude.eaglercraft.v1_8.socket.AddressResolver.looksLikeEaglerXAddress(address)) {
             return EAGLERX;
          }
-         return fromSerializedName(name == null || name.isEmpty() ? "relay" : name);
+         ServerData.ConnectionMode mode = fromSerializedName(name == null || name.isEmpty() ? "relay" : name);
+         // saved as Relay, but there is no relay: through the Wisp region
+         return mode == RELAY && net.lax1dude.eaglercraft.v1_8.sp.relay.RelaySettings.isEmpty() ? browserDefault(address, mode) : mode;
       }
    }
 

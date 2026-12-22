@@ -87,11 +87,6 @@ public class SelectWorldScreen extends Screen {
          );
       this.createFooterButtons(joinWorld, this.list);
       this.layout.visitWidgets(x$0 -> this.addRenderableWidget(x$0));
-      if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
-         Component eoJoin = Component.literal("Join a Realm").withStyle(net.minecraft.ChatFormatting.UNDERLINE);
-         this.addRenderableWidget(new net.minecraft.client.gui.components.PlainTextButton(5, 5, this.font.width(eoJoin), 10, eoJoin,
-            b -> this.minecraft.gui.setScreen(new eaglercraftonline.RealmsScreen(this)), this.font));
-      }
       this.repositionElements();
       this.updateButtonStatus(null);
    }
@@ -102,7 +97,7 @@ public class SelectWorldScreen extends Screen {
       GridLayout.RowHelper rowHelper = footer.createRowHelper(4);
       if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
          rowHelper.addChild(
-            Button.builder(Component.translatableWithFallback("singleplayer.create.joinLan", "Join LAN World"), button -> this.openLANJoin()).build(), 4
+            Button.builder(Component.literal("Join a Realm"), button -> this.openLANJoin()).build(), 4
          );
       }
       this.playWorldButton = rowHelper.addChild(Button.builder(LevelSummary.PLAY_WORLD, button -> list.getSelectedOpt().ifPresent(joinWorld)).build(), 2);
@@ -149,16 +144,7 @@ public class SelectWorldScreen extends Screen {
    }
 
    private void openLANJoin() {
-      ServerData target = new ServerData("LAN World", "", ServerData.Type.OTHER);
-      this.minecraft.gui.setScreen(new DirectJoinServerScreen(this, accepted -> {
-         if (accepted) {
-            ConnectScreen.startConnecting(
-               this, this.minecraft, ServerAddress.parseString(target.ip), target, false, null
-            );
-         } else {
-            this.minecraft.gui.setScreen(this);
-         }
-      }, target, true));
+      this.minecraft.gui.setScreen(new eaglercraftonline.RealmsScreen(this));
    }
 
    private Button createDebugWorldRecreateButton() {

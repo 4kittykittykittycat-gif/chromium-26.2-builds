@@ -202,10 +202,7 @@ public class TeaVMClientConfigAdapter implements IClientConfigAdapter {
 		
 		boolean officialUpdates = !demoMode && EaglercraftVersion.updateBundlePackageName.equals("net.lax1dude.eaglercraft.v1_8.client");
 		if (relays.size() <= 0) {
-			int choice = (int)(Math.random() * 3.0); // TODO(3.2): upstream uses eagler ThreadLocalRandom
-			relays.add(new RelayEntry("wss://relay.deev.is/", "lax1dude relay #1", choice == 0));
-			relays.add(new RelayEntry("wss://relay.lax1dude.net/", "lax1dude relay #2", choice == 1));
-			relays.add(new RelayEntry("wss://relay.shhnowisnottheti.me/", "ayunami relay #1", choice == 2));
+			// no outside relays by default
 			checkRelaysForUpdates = !demoMode && eaglercraftXOpts.getCheckRelaysForUpdates(officialUpdates);
 		}else {
 			if(officialUpdates) {
@@ -311,10 +308,7 @@ public class TeaVMClientConfigAdapter implements IClientConfigAdapter {
 
 		boolean officialUpdates = !demoMode && EaglercraftVersion.updateBundlePackageName.equals("net.lax1dude.eaglercraft.v1_8.client");
 		if (relays.size() <= 0) {
-			int choice = (int)(Math.random() * 3.0); // TODO(3.2): upstream uses eagler ThreadLocalRandom
-			relays.add(new RelayEntry("wss://relay.deev.is/", "lax1dude relay #1", choice == 0));
-			relays.add(new RelayEntry("wss://relay.lax1dude.net/", "lax1dude relay #2", choice == 1));
-			relays.add(new RelayEntry("wss://relay.shhnowisnottheti.me/", "ayunami relay #1", choice == 2));
+			// no outside relays by default
 			checkRelaysForUpdates = !demoMode && eaglercraftOpts.optBoolean("checkRelaysForUpdates", officialUpdates);
 		}else {
 			if(officialUpdates) {

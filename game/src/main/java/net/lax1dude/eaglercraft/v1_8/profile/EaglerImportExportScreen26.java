@@ -62,7 +62,8 @@ public class EaglerImportExportScreen26 extends Screen {
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		this.extractMenuBackground(graphics);
+		if(this.minecraft.level == null) this.extractPanorama(graphics, a);
+		else this.extractMenuBackground(graphics);
 	}
 
 	@Override

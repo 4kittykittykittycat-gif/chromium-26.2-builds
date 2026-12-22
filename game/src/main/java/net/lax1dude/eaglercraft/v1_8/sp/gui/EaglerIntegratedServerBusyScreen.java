@@ -45,7 +45,8 @@ public class EaglerIntegratedServerBusyScreen extends Screen {
 	public void extractBackground(final net.minecraft.client.gui.GuiGraphicsExtractor graphics,
 			final int mouseX, final int mouseY, final float a) {
 		// upstream busy screen uses the classic tiled menu background
-		this.extractMenuBackground(graphics);
+		if(this.minecraft.level == null) this.extractPanorama(graphics, a);
+		else this.extractMenuBackground(graphics);
 	}
 
 	@Override

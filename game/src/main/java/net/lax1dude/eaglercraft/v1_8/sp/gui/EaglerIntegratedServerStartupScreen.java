@@ -97,6 +97,7 @@ public class EaglerIntegratedServerStartupScreen extends Screen {
 	@Override
 	public void extractBackground(final net.minecraft.client.gui.GuiGraphicsExtractor graphics,
 			final int mouseX, final int mouseY, final float a) {
-		this.extractMenuBackground(graphics);
+		if(this.minecraft.level == null) this.extractPanorama(graphics, a);
+		else this.extractMenuBackground(graphics);
 	}
 }

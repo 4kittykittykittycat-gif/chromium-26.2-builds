@@ -298,6 +298,38 @@ edit(EA + "profile/EaglerCapedSkinWidget26.java",
     ("		float scale = FIT_SCALE * this.getHeight() / MODEL_HEIGHT;\n", "		if(!this.dragged) {\n			this.rotationY = Mth.clamp((mouseX - (this.getX() + this.getWidth() / 2.0F)) * -0.4F, -70.0F, 70.0F);\n			this.rotationX = Mth.clamp((mouseY - (this.getY() + this.getHeight() / 4.0F)) * -0.15F, -25.0F, 25.0F);\n		}\n		float scale = FIT_SCALE * this.getHeight() / MODEL_HEIGHT;\n"),
     ("	protected void onDrag(MouseButtonEvent event, double dx, double dy) {\n", "	protected void onDrag(MouseButtonEvent event, double dx, double dy) {\n		this.dragged = true;\n"))
 
+# ---- small windows: nothing runs off the screen
+edit(EA + "profile/EaglerDefaultUsernameNoteScreen.java",
+    ("		int y = this.height / 6;\n", "		int y = this.height / 6;\n		this.shift = 0;\n"),
+    ("	private void addCenteredLine(Component text, int y) {\n		int w = this.font.width(text);\n		this.addRenderableWidget(new StringWidget(this.width / 2 - w / 2, y, w, 9, text, this.font));\n",
+     "	private int shift; // how far the lines moved down because one above them needed two rows\n\n"
+     "	private void addCenteredLine(Component text, int y) {\n"
+     "		boolean first = true;\n"
+     "		for(net.minecraft.network.chat.FormattedText row : this.font.getSplitter().splitLines(text, this.width - 16, net.minecraft.network.chat.Style.EMPTY)) {\n"
+     "			if(!first) this.shift += 10;\n"
+     "			first = false;\n"
+     "			Component line = Component.literal(row.getString().trim()).withStyle(text.getStyle());\n"
+     "			int w = this.font.width(line);\n"
+     "			this.addRenderableWidget(new StringWidget(this.width / 2 - w / 2, y + this.shift, w, 9, line, this.font));\n"
+     "		}\n"))
+edit(MC + "client/gui/components/SplashRenderer.java",
+    ("      float textScale = textPhase * 100.0F / (textWidth + 32);\n",
+     "      // a narrow window: a bit smaller, and moved in from the right edge, so long ones aren't cut off\n"
+     "      float narrow = Mth.clamp((screenWidth - 320) / 110.0F, 0.0F, 1.0F);\n"
+     "      float shrink = 0.7F + 0.3F * narrow;\n"
+     "      float maxScale = 180.0F * shrink / (textWidth + 32);\n"
+     "      float reach = (textWidth / 2.0F * 0.94F + 9.0F * 0.35F) * maxScale + 3.0F; // from its middle to its right end\n"
+     "      float middle = Math.min(screenWidth / 2.0F + 123.0F, screenWidth - reach);\n"
+     "      float textScale = textPhase * 100.0F * shrink / (textWidth + 32);\n"),
+    ("         .translate(screenWidth / 2.0F + 123.0F, 69.0F)\n", "         .translate(middle, 69.0F + 5.0F * (1.0F - narrow))\n"))
+
+# ---- Eaglercraft's own screens were plain black outside a world (Premade Fabric's compat mixin already draws the panorama)
+if not os.path.isdir(G + "chromium/fabric"):
+    for f in ("profile/EaglerProfileScreen26", "profile/EaglerCapeScreen26", "profile/EaglerImportExportScreen26",
+              "sp/gui/EaglerLocalProgressScreen", "sp/gui/EaglerIntegratedServerBusyScreen", "sp/gui/EaglerIntegratedServerStartupScreen"):
+        edit(EA + f + ".java", (re.compile(r"(public void extractBackground\([^)]*float (\w+)\) \{\n(?:\s*//[^\n]*\n)*)(\t\t)this\.extractMenuBackground\(graphics\);\n"),
+            r"\1\3if(this.minecraft.level == null) this.extractPanorama(graphics, \2);" + "\n" + r"\3else this.extractMenuBackground(graphics);" + "\n"))
+
 # ---- only Premade Fabric has other mods' buttons to tidy away; elsewhere the version's own buttons are added after ours
 if not os.path.isdir(G + "chromium/fabric"):
     for f in ("TitleScreen.java", "PauseScreen.java"):

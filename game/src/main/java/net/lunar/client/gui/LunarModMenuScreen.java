@@ -141,7 +141,9 @@ public final class LunarModMenuScreen extends Screen {
 		LunarTheme.roundRect(g, px, py, pw, ph, 8, LunarTheme.PANEL);
 
 		// header: wordmark, search field, category tabs
-		LunarIcons.draw(g, LunarIcons.LOGO, px + 16, py + 12, 130, 20);
+		int logoW = Math.min(130, pw - 32 - SEARCH_W - 6); // smaller beside the search field in a narrow panel
+		int logoH = logoW * 20 / 130;
+		LunarIcons.draw(g, LunarIcons.LOGO, px + 16, py + 12 + (20 - logoH) / 2, logoW, logoH);
 		int sx = px + pw - 16 - SEARCH_W;
 		int sy = py + 13;
 		if (search.isFocused()) {

@@ -46,6 +46,9 @@ public final class LunarModMenuScreen extends Screen {
 	private int pw;
 	private int ph;
 	private int cols;
+	private int headerH = HEADER_H;
+	private int[] tabX = new int[0];
+	private int[] tabY = new int[0];
 
 	public LunarModMenuScreen(@Nullable Screen parent) {
 		super(Component.literal("Lunar Client"));
@@ -57,10 +60,27 @@ public final class LunarModMenuScreen extends Screen {
 		pw = Math.min(this.width - 40, 5 * CARD_W + 4 * GAP + 32);
 		cols = Math.max(1, (pw - 32 + GAP) / (CARD_W + GAP));
 		pw = cols * CARD_W + (cols - 1) * GAP + 32;
+		// category tabs, on more than one line when the panel is narrow
+		ModuleCategory[] cats = ModuleCategory.values();
+		tabX = new int[cats.length + 1];
+		tabY = new int[cats.length + 1];
+		int tx = 0;
+		int ty = 0;
+		for (int i = 0; i < tabX.length; i++) {
+			int w = tabWidth(i);
+			if (tx > 0 && tx + w > pw - 32) {
+				tx = 0;
+				ty += 18;
+			}
+			tabX[i] = tx;
+			tabY[i] = ty;
+			tx += w + 4;
+		}
+		headerH = HEADER_H + ty;
 		// size the panel so the grid shows whole rows only (nothing half cut off)
-		int room = this.height - 24 - HEADER_H - FOOTER_H;
+		int room = this.height - 24 - headerH - FOOTER_H;
 		rows = Math.max(1, Math.min(3, (room + GAP) / (CARD_H + GAP)));
-		ph = HEADER_H + rows * (CARD_H + GAP) - GAP + FOOTER_H;
+		ph = headerH + rows * (CARD_H + GAP) - GAP + FOOTER_H;
 		px = (this.width - pw) / 2;
 		py = (this.height - ph) / 2;
 		int sx = px + pw - 16 - SEARCH_W;
@@ -74,6 +94,15 @@ public final class LunarModMenuScreen extends Screen {
 			scroll = 0;
 		});
 		this.addRenderableWidget(search);
+	}
+
+	/** Tab 0 is ALL, then the categories in order. */
+	private static String tabLabel(int i) {
+		return i == 0 ? "ALL" : ModuleCategory.values()[i - 1].displayName().toUpperCase(Locale.ROOT);
+	}
+
+	private int tabWidth(int i) {
+		return LunarTheme.width(this.font, tabLabel(i)) + 16;
 	}
 
 	private List<Module> visible() {
@@ -92,7 +121,7 @@ public final class LunarModMenuScreen extends Screen {
 	}
 
 	private int gridTop() {
-		return py + HEADER_H;
+		return py + headerH;
 	}
 
 	private int gridBottom() {
@@ -122,11 +151,8 @@ public final class LunarModMenuScreen extends Screen {
 		if (search.getValue().isEmpty() && !search.isFocused()) {
 			LunarTheme.text(g, this.font, "Search mods...", sx + 7, LunarTheme.textY(sy, SEARCH_H), LunarTheme.TEXT_DIM);
 		}
-		int tx = px + 16;
-		int ty = py + 40;
-		tx = tab(g, tx, ty, "ALL", filter == null, mouseX, mouseY);
-		for (ModuleCategory c : ModuleCategory.values()) {
-			tx = tab(g, tx, ty, c.displayName().toUpperCase(Locale.ROOT), filter == c, mouseX, mouseY);
+		for (int i = 0; i < tabX.length; i++) {
+			tab(g, px + 16 + tabX[i], py + 40 + tabY[i], tabLabel(i), i == 0 ? filter == null : filter == ModuleCategory.values()[i - 1], mouseX, mouseY);
 		}
 
 		List<Module> mods = visible();
@@ -232,23 +258,12 @@ public final class LunarModMenuScreen extends Screen {
 		double my = event.y();
 
 		// tabs
-		int tx = px + 16;
-		int ty = py + 40;
-		int w = LunarTheme.width(this.font, "ALL") + 16;
-		if (LunarTheme.inside(mx, my, tx, ty, w, 14)) {
-			filter = null;
-			scroll = 0;
-			return true;
-		}
-		tx += w + 4;
-		for (ModuleCategory c : ModuleCategory.values()) {
-			w = LunarTheme.width(this.font, c.displayName().toUpperCase(Locale.ROOT)) + 16;
-			if (LunarTheme.inside(mx, my, tx, ty, w, 14)) {
-				filter = c;
+		for (int i = 0; i < tabX.length; i++) {
+			if (LunarTheme.inside(mx, my, px + 16 + tabX[i], py + 40 + tabY[i], tabWidth(i), 14)) {
+				filter = i == 0 ? null : ModuleCategory.values()[i - 1];
 				scroll = 0;
 				return true;
 			}
-			tx += w + 4;
 		}
 
 		// footer

@@ -65,7 +65,8 @@ public final class ChromiumTag {
 
 	/** A name in the tab list or over a head, with the logo in front when they play on Chromium Client. */
 	public static Component name(String player, Component shown) {
-		if (EaglercraftOnlineBuild.TAG_BUILT_IN || shown == null) return shown;
+		// Chromium Social draws it on servers, but takes a realm's host for someone who is not on a server
+		if (EaglercraftOnlineBuild.TAG_BUILT_IN && !RealmHost.isHosting() || shown == null) return shown;
 		Character l = logo(player);
 		return l == null ? shown : with(l, shown);
 	}

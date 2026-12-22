@@ -358,11 +358,12 @@ public class TitleScreen extends Screen {
       String eoPort = eaglercraftonline.EaglercraftOnlineBuild.PORT_LABEL;
       boolean eoNarrow = this.font.width(eoVersion) + this.font.width(COPYRIGHT_TEXT) > this.width - 8; // both lines don't fit side by side
       int eoY = this.height - (eoNarrow ? 20 : 10);
-      if (!eoPort.isEmpty()) graphics.text(this.font, eoPort, 2, eoY - 10, 0xA0A0A0 | (int)(widgetFade * 255.0F) << 24);
       graphics.text(this.font, eoVersion, 2, eoY, ARGB.white(widgetFade));
       String eoName = net.lax1dude.eaglercraft.v1_8.profile.EaglerProfile.getName();
       int eoAcc = this.height / 4 + 48 + 72 + 12 + 23;
-      if (eoAcc + 9 > eoY - (eoPort.isEmpty() ? 0 : 10)) eoAcc = 14; // a low window: above the logo
+      if (eoAcc + 9 > eoY) eoAcc = 14; // a low window: above the logo
+      // the port line goes to the top left when the account needs its place
+      if (!eoPort.isEmpty()) graphics.text(this.font, eoPort, 2, eoAcc + 9 > eoY - 10 ? 12 : eoY - 10, 0xA0A0A0 | (int)(widgetFade * 255.0F) << 24);
       graphics.centeredText(this.font, "Current Account: " + eoName, this.width / 2, eoAcc, 0xB070C0 | (int)(widgetFade * 255.0F) << 24);
    }
 

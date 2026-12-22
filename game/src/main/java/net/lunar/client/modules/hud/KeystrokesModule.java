@@ -23,7 +23,7 @@ public final class KeystrokesModule extends HudModule {
 	private long lastFrame;
 
 	public KeystrokesModule() {
-		super("KEYSTROKES", "Key Strokes", "Displays when your movement, mouse or space bar is pressed.", true, 0.005f, 0.45f);
+		super("KEYSTROKES", "Key Strokes", "Displays when your movement, mouse or space bar is pressed.", true, 0.005f, 0.52f);
 	}
 
 	@Override

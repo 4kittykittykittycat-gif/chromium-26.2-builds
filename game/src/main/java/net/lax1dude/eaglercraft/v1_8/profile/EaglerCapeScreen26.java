@@ -126,7 +126,8 @@ public class EaglerCapeScreen26 extends Screen {
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		// upstream edit cape screen uses the classic tiled dirt background
-		this.extractMenuBackground(graphics);
+		if(this.minecraft.level == null) this.extractPanorama(graphics, a);
+		else this.extractMenuBackground(graphics);
 	}
 
 	@Override

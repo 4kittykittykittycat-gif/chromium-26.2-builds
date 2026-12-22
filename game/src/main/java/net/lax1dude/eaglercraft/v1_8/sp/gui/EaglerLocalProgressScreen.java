@@ -45,7 +45,8 @@ public class EaglerLocalProgressScreen extends Screen implements EaglerConvertPr
 	public void extractBackground(final net.minecraft.client.gui.GuiGraphicsExtractor graphics,
 			final int mouseX, final int mouseY, final float a) {
 		// same classic tiled menu background as the integrated-server busy screen
-		this.extractMenuBackground(graphics);
+		if(this.minecraft.level == null) this.extractPanorama(graphics, a);
+		else this.extractMenuBackground(graphics);
 	}
 
 	@Override

@@ -89,8 +89,11 @@ public class RealmPlayersScreen extends Screen {
 	public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
 		super.extractRenderState(g, mx, my, pt);
 		int cx = this.width / 2, x = cx - 158, y = 52, by = this.banY(), shown = this.banRows();
-		g.centeredText(this.font, this.title, cx, 12, 0xFFFFFFFF);
-		g.centeredText(this.font, "Reset login lets a guest who forgot their password /register again.", cx, 25, 0xFFA0A0A0);
+		String hint = "Reset login lets a guest who forgot their password /register again.";
+		boolean narrow = this.font.width(hint) > this.width - 8; // on two lines then
+		g.centeredText(this.font, this.title, cx, narrow ? 7 : 12, 0xFFFFFFFF);
+		g.centeredText(this.font, narrow ? "Reset login lets a guest who forgot" : hint, cx, narrow ? 19 : 25, 0xFFA0A0A0);
+		if (narrow) g.centeredText(this.font, "their password /register again.", cx, 29, 0xFFA0A0A0);
 		g.text(this.font, "\u00a7lIn your realm", x, y - 12, 0xFFFFFFFF);
 		if (this.lastGuests.isEmpty()) g.text(this.font, "Nobody has joined yet.", x, y + 6, 0xFFA0A0A0);
 		for (int k = 0; k < this.rows(); k++) g.text(this.font, this.lastGuests.get(k), x, y + k * 22 + 6, 0xFFFFFFFF);

@@ -93,7 +93,8 @@ public class DebugScreenOverlay {
       Options options = this.minecraft.options;
       if (this.minecraft.isGameLoadFinished() && (!this.minecraft.gui.hud.isHidden() || this.minecraft.gui.screen() != null)) {
          Collection<Identifier> visibleEntries = this.minecraft.debugEntries.getCurrentlyEnabled();
-		 if (options.showPerformanceCounters().get() && visibleEntries.isEmpty() && !this.minecraft.debugEntries.isOverlayVisible()
+		 // Dawn's own FPS box and keystrokes sit in the same corners
+		 if (!(gg.dawn.eagler.DawnClient.fps != null && gg.dawn.eagler.DawnClient.fps.isEnabled()) && options.showPerformanceCounters().get() && visibleEntries.isEmpty() && !this.minecraft.debugEntries.isOverlayVisible()
 				 && this.minecraft.level != null && this.minecraft.gui.screen() == null) {
 			 graphics.nextStratum();
 			 this.extractCompactPerformance(graphics);

@@ -88,7 +88,9 @@ public class SelectWorldScreen extends Screen {
       this.createFooterButtons(joinWorld, this.list);
       this.layout.visitWidgets(x$0 -> this.addRenderableWidget(x$0));
       if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
-         this.addRenderableWidget(new RelaySettingsLink(this));
+         Component eoJoin = Component.literal("Join a Realm").withStyle(net.minecraft.ChatFormatting.UNDERLINE);
+         this.addRenderableWidget(new net.minecraft.client.gui.components.PlainTextButton(5, 5, this.font.width(eoJoin), 10, eoJoin,
+            b -> this.minecraft.gui.setScreen(new eaglercraftonline.RealmsScreen(this)), this.font));
       }
       this.repositionElements();
       this.updateButtonStatus(null);

@@ -1005,6 +1005,7 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
       if (packet.overlay()) {
          this.minecraft.gui.chatListener().handleOverlay(packet.content());
       } else {
+         if (eaglercraftonline.RealmHost.onSystemChat(packet.content())) return; // data for Players & Bans
          this.minecraft.gui.chatListener().handleSystemMessage(packet.content(), true);
       }
    }

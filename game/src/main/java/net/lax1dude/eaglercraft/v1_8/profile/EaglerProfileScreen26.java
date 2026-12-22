@@ -134,7 +134,7 @@ public class EaglerProfileScreen26 extends Screen {
 
 	/** Done tracks the content column, clamped at least 24px above the bottom edge */
 	static int doneButtonY(int screenHeight) {
-		return Math.min(screenHeight / 6 + 168, screenHeight - 44);
+		return Math.min(screenHeight / 6 + 152, screenHeight - 46);
 	}
 
 	@Override
@@ -187,7 +187,9 @@ public class EaglerProfileScreen26 extends Screen {
 				USERNAME_LABEL.copy().withStyle(s -> s.withColor(0xA0A0A0)), this.font));
 		this.usernameField = this.addRenderableWidget(new EditBox(this.font, x, y + 24, 140, 20, USERNAME_LABEL));
 		this.usernameField.setMaxLength(16);
+		if(!eaglercraftonline.EaglercraftOnlineAccounts.isDefault()) this.usernameValue = EaglerProfile.getName(); // the account's name
 		this.usernameField.setValue(usernameValue);
+		this.usernameField.setEditable(eaglercraftonline.EaglercraftOnlineAccounts.isDefault());
 		this.usernameField.setResponder(str -> {
 			String sanitized = str.replaceAll("[^A-Za-z0-9]", "_");
 			if(!sanitized.equals(str)) {
@@ -210,6 +212,16 @@ public class EaglerProfileScreen26 extends Screen {
 		this.addRenderableWidget(new StringWidget(x, y + 66, 140, 9,
 				SKIN_LABEL.copy().withStyle(s -> s.withColor(0xA0A0A0)), this.font));
 
+		Component javaSkin = Component.literal("Java Skin").withStyle(ChatFormatting.UNDERLINE).withStyle(s -> s.withColor(0xA0A0A0));
+		int javaSkinWidth = this.font.width(javaSkin);
+		this.addRenderableWidget(new PlainTextButton(x + 141 - javaSkinWidth, y + 66, javaSkinWidth, 10, javaSkin, btn -> {
+			safeProfile();
+			this.minecraft.gui.setScreen(new eaglercraftonline.JavaSkinScreen(this, slot -> {
+				this.selectedSlot = slot;
+				safeProfile();
+				EaglerProfile.save();
+			}));
+		}, this.font)).setVisible(!eaglercraftonline.EaglercraftOnlineAccounts.skinLocked());
 		this.addRenderableWidget(Button.builder(ADD_SKIN, btn -> EagRuntime.displayFileChooser("image/png", "png"))
 				.bounds(x - 1, y + 110, 71, 20).build());
 		this.addRenderableWidget(Button.builder(CLEAR_SKINS, btn -> {
@@ -222,7 +234,19 @@ public class EaglerProfileScreen26 extends Screen {
 
 		this.addRenderableWidget(Button.builder(Component.translatable("gui.done"), btn -> this.onDone())
 				.bounds(this.width / 2 - 100, doneButtonY(this.height), 200, 20).build());
+		this.addRenderableWidget(Button.builder(Component.literal("Sign in with Microsoft"), btn -> {
+			safeProfile();
+			EaglerProfile.save();
+			this.minecraft.gui.setScreen(new eaglercraftonline.AccountsScreen(this));
+		}).bounds(this.width / 2 - 100, doneButtonY(this.height) + 24, 200, 20).build());
 
+		if(eaglercraftonline.EaglercraftOnlineAccounts.skinLocked()) {
+			// the account in use brings its own skin
+			this.modelButton.setVisible(false);
+			this.skinDropdown = null;
+			this.addRenderableWidget(new StringWidget(x, y + 88, 140, 9, Component.literal("Uses your account's skin"), this.font));
+			return;
+		}
 		// added last so the open overlay list renders above every other widget
 		this.skinDropdown = this.addRenderableWidget(new EaglerDropdownWidget26(x, y + 82, this.font,
 				buildOptions(), selectedSlot, this.height - 10, idx -> {

@@ -558,6 +558,9 @@ public class ClientPlatformSingleplayer {
 	@JSBody(params = { "w", "workerArgs" }, script = "w.postMessage({ msg : workerArgs });")
 	private static native void sendWorkerStartPacket(Worker w, String workerArgs);
 
+	@JSBody(params = { "peer", "buf" }, script = "if(window.__eaglercraftOnlineRealmOut) window.__eaglercraftOnlineRealmOut(peer, buf);")
+	private static native void eoRealmOut(String peer, ArrayBuffer buf);
+
 	private static class WorkerBinaryPacketHandlerImpl implements WorkerBinaryPacketHandler {
 
 		public void onMessage(String channel, ArrayBuffer buf) {
@@ -571,6 +574,10 @@ public class ClientPlatformSingleplayer {
 				return;
 			}
 
+			if(channel.startsWith(ServerWorkerProtocol.LAN_DATA_PREFIX + ServerWorkerProtocol.REALM_PEER_PREFIX)) {
+				eoRealmOut(channel.substring(ServerWorkerProtocol.LAN_DATA_PREFIX.length()), buf); // Realms: straight to the hub
+				return;
+			}
 			if(channel.startsWith(ServerWorkerProtocol.LAN_DATA_PREFIX)) {
 				sendLANRelayPeer(channel.substring(ServerWorkerProtocol.LAN_DATA_PREFIX.length()),
 						new Int8Array(buf).copyToJavaArray());

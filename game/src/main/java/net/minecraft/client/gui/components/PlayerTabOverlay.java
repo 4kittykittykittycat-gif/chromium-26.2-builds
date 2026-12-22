@@ -70,6 +70,10 @@ public class PlayerTabOverlay implements Renderable {
    }
 
    public Component getNameForDisplay(final PlayerInfo info) {
+      return eaglercraftonline.ChromiumTag.name(info.getProfile().name(), this.eoNameForDisplay(info));
+   }
+
+   private Component eoNameForDisplay(final PlayerInfo info) {
       return info.getTabListDisplayName() != null
          ? this.decorateName(info, info.getTabListDisplayName().copy())
          : this.decorateName(info, PlayerTeam.formatNameForTeam(info.getTeam(), Component.literal(info.getProfile().name())));

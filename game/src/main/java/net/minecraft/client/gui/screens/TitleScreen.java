@@ -100,45 +100,17 @@ public class TitleScreen extends Screen {
          topPos = this.createNormalMenuOptions(topPos, 24);
       }
 
-      int numberOfButtons = this.minecraft.isDemo() ? 2 : 3;
-      int currentButton = 0;
-      topPos += 24;
-      if (!this.minecraft.isDemo()) {
-         SpriteIconButton profile = this.addRenderableWidget(
-            CommonButtons.profile(
-               20,
-               var1x -> this.minecraft.gui.setScreen(new net.lax1dude.eaglercraft.v1_8.profile.EaglerProfileScreen26(this)),
-               true
-            )
-         );
-         profile.setPosition(this.getHorizontalPosition(++currentButton, numberOfButtons, 20), topPos);
-      }
-      SpriteIconButton language = this.addRenderableWidget(
-         CommonButtons.language(
-            20, var1x -> this.minecraft.gui.setScreen(new LanguageSelectScreen(this, this.minecraft.options, this.minecraft.getLanguageManager())), true
-         )
-      );
-      language.setPosition(this.getHorizontalPosition(++currentButton, numberOfButtons, 20), topPos);
-      SpriteIconButton accessibility = this.addRenderableWidget(
-         CommonButtons.accessibility(20, var1x -> this.minecraft.gui.setScreen(new AccessibilityOptionsScreen(this, this.minecraft.options)), true)
-      );
-      accessibility.setPosition(this.getHorizontalPosition(++currentButton, numberOfButtons, 20), topPos);
-      Button.Builder var10001 = Button.builder(
-         Component.translatable("menu.options"), var1x -> this.minecraft.gui.setScreen(new OptionsScreen(this, this.minecraft.options))
-      );
-      int var10002 = this.width / 2 - 100;
-      topPos += 24;
-      this.addRenderableWidget(var10001.bounds(var10002, topPos, 98, 20).build());
-      boolean eaglerHosted = net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive();
-      this.addRenderableWidget(
-         Button.builder(eaglerHosted ? Component.translatableWithFallback("menu.credits", "Credits") : Component.translatable("menu.quit"), var1x -> {
-            if (eaglerHosted) {
-               this.minecraft.gui.setScreen(new EaglerCreditsScreen(this));
-            } else {
-               this.minecraft.stop();
-            }
-         }).bounds(this.width / 2 + 2, topPos, 98, 20).build()
-      );
+      // the same menu as every Eaglercraft Online version: Options... and Edit Profile, language and accessibility beside them
+      int eoRow = this.height / 4 + 48 + 72 + 12;
+      SpriteIconButton language = this.addRenderableWidget(CommonButtons.language(
+         20, b -> this.minecraft.gui.setScreen(new LanguageSelectScreen(this, this.minecraft.options, this.minecraft.getLanguageManager())), true));
+      language.setPosition(this.width / 2 - 124, eoRow);
+      this.addRenderableWidget(Button.builder(Component.translatable("menu.options"), b -> this.minecraft.gui.setScreen(new OptionsScreen(this, this.minecraft.options)))
+         .bounds(this.width / 2 - 100, eoRow, 98, 20).build());
+      this.addRenderableWidget(Button.builder(Component.literal("Edit Profile"), b -> this.minecraft.gui.setScreen(new net.lax1dude.eaglercraft.v1_8.profile.EaglerProfileScreen26(this)))
+         .bounds(this.width / 2 + 2, eoRow, 98, 20).build());
+      SpriteIconButton accessibility = this.addRenderableWidget(CommonButtons.accessibility(20, b -> this.minecraft.gui.setScreen(new AccessibilityOptionsScreen(this, this.minecraft.options)), true));
+      accessibility.setPosition(this.width / 2 + 104, eoRow);
       this.addRenderableWidget(
          new PlainTextButton(
             copyrightX,
@@ -244,7 +216,9 @@ public class TitleScreen extends Screen {
          Screen screen = this.minecraft.options.skipMultiplayerWarning ? new JoinMultiplayerScreen(this) : new SafetyScreen(this);
          this.minecraft.gui.setScreen(screen);
       }).bounds(this.width / 2 - 100, var7 = topPos + spacing, 200, 20).tooltip(tooltip).build()).active = multiplayerAllowed;
-      return var7;
+      this.addRenderableWidget(Button.builder(Component.literal("Realms"), b -> this.minecraft.gui.setScreen(new eaglercraftonline.RealmsScreen(this)))
+         .bounds(this.width / 2 - 100, topPos + spacing * 2, 200, 20).build()).active = multiplayerAllowed;
+      return var7 + spacing;
    }
 
    private @Nullable Component getMultiplayerDisabledReason() {
@@ -386,17 +360,18 @@ public class TitleScreen extends Screen {
          versionString = versionString + I18n.get("menu.modded");
       }
 
-      if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
-         // Eagler branding (kept minimal per Matej)
-         graphics.text(this.font, Component.translatableWithFallback("eagler.menu.brand", "Eaglercraft %s",
-                  net.lax1dude.eaglercraft.v1_8.EaglercraftVersion.projectForkVersion),
-            2, this.height - 20, ARGB.white(widgetFade));
-         graphics.text(this.font, Component.translatableWithFallback("eagler.menu.portBy", "Port made by %s",
-                  net.lax1dude.eaglercraft.v1_8.EaglercraftVersion.projectForkVendor),
-            2, this.height - 10, ARGB.white(widgetFade));
-      } else {
-         graphics.text(this.font, versionString, 2, this.height - 10, ARGB.white(widgetFade));
-      }
+      String eoVersion = eaglercraftonline.EaglercraftOnlineBuild.versionLine();
+      String eoPort = eaglercraftonline.EaglercraftOnlineBuild.PORT_LABEL;
+      boolean eoNarrow = this.font.width(eoVersion) + this.font.width(COPYRIGHT_TEXT) > this.width - 8; // both lines don't fit side by side
+      int eoY = this.height - (eoNarrow ? 20 : 10);
+      graphics.text(this.font, eoVersion, 2, eoY, ARGB.white(widgetFade));
+      String eoName = net.lax1dude.eaglercraft.v1_8.profile.EaglerProfile.getName();
+      int eoAcc = this.height / 4 + 48 + 72 + 12 + 23;
+      boolean eoLow = eoAcc + 9 > eoY; // a low window: the account goes above the logo
+      int eoPortY = eoAcc + 9 > eoY - 10 ? 12 : eoY - 10; // the port line goes to the top left when it would be in the way
+      if (eoLow) eoAcc = eoPort.isEmpty() ? 14 : 21;
+      if (!eoPort.isEmpty()) graphics.text(this.font, eoPort, 2, eoPortY, 0xA0A0A0 | (int)(widgetFade * 255.0F) << 24);
+      graphics.centeredText(this.font, "Current Account: " + eoName, this.width / 2, eoAcc, 0xB070C0 | (int)(widgetFade * 255.0F) << 24);
    }
 
    @Override

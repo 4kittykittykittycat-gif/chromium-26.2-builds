@@ -243,11 +243,11 @@ public class ChatComponent {
    }
 
    public void addServerSystemMessage(final Component message) {
-      this.addMessage(message, null, GuiMessageSource.SYSTEM_SERVER, GuiMessageTag.systemSinglePlayer());
+      this.addMessage(eaglercraftonline.ChromiumTag.chat(message), null, GuiMessageSource.SYSTEM_SERVER, GuiMessageTag.systemSinglePlayer());
    }
 
    public void addPlayerMessage(final Component message, final @Nullable MessageSignature signature, final @Nullable GuiMessageTag tag) {
-      this.addMessage(message, signature, GuiMessageSource.PLAYER, tag);
+      this.addMessage(eaglercraftonline.ChromiumTag.chat(message), signature, GuiMessageSource.PLAYER, tag);
    }
 
    private void addMessage(

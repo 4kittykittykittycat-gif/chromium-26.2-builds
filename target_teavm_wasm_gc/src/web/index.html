@@ -3,7 +3,7 @@
 <head>
 	<meta charset="UTF-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0" />
-	<title>Eaglercraft 26.4 U4</title>
+	<title>Eaglercraft 26.4 U5</title>
 	<link rel="icon" type="image/png" href="favicon.png" />
 		<link rel="preload" href="classes.wasm?v=__EAGLER_BUILD_ID__" as="fetch" type="application/wasm" crossorigin="anonymous" />
 		<link rel="preload" href="mesh-worker.wasm?v=__EAGLER_BUILD_ID__" as="fetch" type="application/wasm" crossorigin="anonymous" />
@@ -246,9 +246,9 @@
 			})();
 			// Crash recovery.
 			(function () {
-				var JOURNAL_KEY = "eaglercraft26.crashJournal.v2";
-				var REPORT_KEY = "eaglercraft26.lastCrashReport.v2";
-				var ACK_KEY = "eaglercraft26.dismissedCrash.v2";
+				var JOURNAL_KEY = "eaglercraft264.crashJournal.v2";
+				var REPORT_KEY = "eaglercraft264.lastCrashReport.v2";
+				var ACK_KEY = "eaglercraft264.dismissedCrash.v2";
 				function read(key) {
 					try { var value = localStorage.getItem(key); return value ? JSON.parse(value) : null; }
 					catch (e) { return null; }
@@ -551,8 +551,9 @@
 				{ url: "sounds.epk?v=__EAGLER_BUILD_ID__", path: "" }
 			],
 			localesURI: "lang/",
-			worldsDB: "worlds",
-			resourcePacksDB: "resourcePacks",
+			worldsDB: "v264_worlds",
+			resourcePacksDB: "v264_resourcePacks",
+			localStorageNamespace: "_eaglercraftX_264",
 			crashOnUncaughtExceptions: true,
 			enableEPKVersionCheck: false,
 			allowBootMenu: false,

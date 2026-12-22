@@ -220,6 +220,7 @@ public abstract class PlayerList {
       player.initInventoryMenu();
       this.server.notificationManager().playerJoined(player);
       playerConnection.resumeFlushing();
+      eaglercraftonline.RealmGuard.joined(player); // Realms Secure Mode
    }
 
    protected void updateEntireScoreboard(final ServerScoreboard scoreboard, final ServerPlayer player) {

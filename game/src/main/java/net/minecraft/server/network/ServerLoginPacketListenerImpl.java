@@ -132,6 +132,15 @@ public class ServerLoginPacketListenerImpl implements ServerLoginPacketListener,
       Validate.validState(StringUtil.isValidPlayerName(packet.name()), "Invalid characters in username", new Object[0]);
       this.requestedUsername = packet.name();
       GameProfile singleplayerProfile = this.server.getSingleplayerProfile();
+      if (this.connection.isRelayedLANConnection() && eaglercraftonline.RealmGuard.isOpen()) { // Realms
+         Component eoRefused = singleplayerProfile != null && this.requestedUsername.equalsIgnoreCase(singleplayerProfile.name())
+            ? Component.literal("That's the host's name. Pick another name to join.")
+            : eaglercraftonline.RealmGuard.refuse(this.server, this.requestedUsername);
+         if (eoRefused != null) {
+            this.disconnect(eoRefused);
+            return;
+         }
+      }
       if (singleplayerProfile != null && this.requestedUsername.equalsIgnoreCase(singleplayerProfile.name())
          && this.connection.isRelayedLANConnection()) {
          this.disconnect(PlayerList.DUPLICATE_LOGIN_DISCONNECT_MESSAGE);

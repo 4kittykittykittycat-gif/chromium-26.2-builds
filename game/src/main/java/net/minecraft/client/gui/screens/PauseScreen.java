@@ -106,51 +106,18 @@ public class PauseScreen extends Screen {
       }).width(204).build(), 2, gridLayout.newCellSettings().paddingTop(50));
       helper.addChild(this.openScreenButton(ADVANCEMENTS, () -> new AdvancementsScreen(this.minecraft.player.connection.getAdvancements(), this)));
       helper.addChild(this.openScreenButton(STATS, () -> new StatsScreen(this, this.minecraft.player.getStats())));
-      LinearLayout iconButtonRow = LinearLayout.horizontal().spacing(4);
-      this.friends = CommonButtons.friends(
-         20,
-         var1x -> OnlineOptionsScreen.confirmFriendsListEnabled(
-            this.minecraft, () -> this.minecraft.gui.setScreen(new FriendsOverlayScreen(this.minecraft, this, this.friendsListActions)), this
-         ),
-         !this.minecraft.isDemo() && !this.minecraft.isOfflineDeveloperMode()
-      );
-      iconButtonRow.addChild(this.friends);
-      SpriteIconButton playerReportingButton = SpriteIconButton.builder(
-            OTHER_PLAYERS, var1x -> this.minecraft.gui.setScreen(new SocialInteractionsScreen(this)), true
-         )
-         .width(20)
-         .sprite(OTHER_PLAYERS_SPRITE, 16, 16)
-         .withTootip()
-         .build();
-      iconButtonRow.addChild(playerReportingButton);
-      if (!this.minecraft.isMultiplayerServer()) {
-         playerReportingButton.active = false;
-         playerReportingButton.setTooltip(NO_OTHER_PLAYERS_TOOLTIP);
-      }
-
-      SpriteIconButton reportBugsButton = SpriteIconButton.builder(REPORT_BUGS, ConfirmLinkScreen.confirmLink(this, CommonLinks.SNAPSHOT_BUGS_FEEDBACK), true)
-         .width(20)
-         .sprite(REPORT_BUGS_SPRITE, 13, 13)
-         .withTootip()
-         .build();
-      reportBugsButton.active = !SharedConstants.getCurrentVersion().dataVersion().isSideSeries();
-      iconButtonRow.addChild(reportBugsButton);
-      SpriteIconButton feedbackButton = SpriteIconButton.builder(
-            SEND_FEEDBACK,
-            ConfirmLinkScreen.confirmLink(this, SharedConstants.getCurrentVersion().stable() ? CommonLinks.RELEASE_FEEDBACK : CommonLinks.SNAPSHOT_FEEDBACK),
-            true
-         )
-         .width(20)
-         .sprite(SEND_FEEDBACK_SPRITE, 20, 20)
-         .withTootip()
-         .build();
-      iconButtonRow.addChild(feedbackButton);
-      helper.addChild(iconButtonRow, 2, gridLayout.newCellSettings().alignHorizontallyCenter());
       Optional<? extends Holder<Dialog>> additions = this.getCustomAdditions();
       additions.ifPresent(dialogHolder -> this.addCustomDialogButtons(this.minecraft, (Holder<Dialog>)dialogHolder, helper));
       if (this.minecraft.level != null) {
          helper.addChild(this.openScreenButton(OPTIONS, () -> new OptionsScreen(this, this.minecraft.options)));
-         helper.addChild(this.openScreenButton(WORLD_OPTIONS, () -> new WorldOptionsScreen(this, this.minecraft.level)));
+         if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()
+            && net.lax1dude.eaglercraft.v1_8.sp.SingleplayerServerController26.isWorldReady()) {
+            // the same menu as every Eaglercraft Online version: Options... and Realms side by side
+            helper.addChild(this.openScreenButton(Component.literal("Realms"), () -> new eaglercraftonline.RealmHostScreen(this)));
+            helper.addChild(Button.builder(WORLD_OPTIONS, var1x -> this.minecraft.gui.setScreen(new WorldOptionsScreen(this, this.minecraft.level))).width(204).build(), 2);
+         } else {
+            helper.addChild(this.openScreenButton(WORLD_OPTIONS, () -> new WorldOptionsScreen(this, this.minecraft.level)));
+         }
       }
 
       helper.addChild(

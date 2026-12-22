@@ -78,11 +78,11 @@ function valueAfter(flag, fallback) {
 
 const output = path.resolve(repo, valueAfter(
   "--output",
-  diagnosticBuild ? "eaglercraft-26.2-0.5-diagnostic.html" : "eaglercraft-26.2-single.html"
+  diagnosticBuild ? "eaglercraft-26.4-0.5-diagnostic.html" : "eaglercraft-26.2-single.html"
 ));
 const musicPackOutput = path.resolve(repo, valueAfter(
   "--music-pack-output",
-  "eaglercraft-26.2-optional-music.zip"
+  "eaglercraft-26.4-optional-music.zip"
 ));
 
 function fail(message) {

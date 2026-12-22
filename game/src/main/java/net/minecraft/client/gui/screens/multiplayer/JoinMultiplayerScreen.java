@@ -53,7 +53,8 @@ public class JoinMultiplayerScreen extends Screen {
 
    @Override
    protected void init() {
-      this.layout.addTitleHeader(this.title, this.font);
+      // on a narrow window the title would run into the Regions button, so it is left out there
+      if (this.width >= 300 + this.font.width(this.title)) this.layout.addTitleHeader(this.title, this.font);
       this.servers = new ServerList(this.minecraft);
       this.servers.load();
       this.lanServerList = new LanServerDetection.LanServerList();
@@ -131,14 +132,10 @@ public class JoinMultiplayerScreen extends Screen {
          }
       }).width(74).build());
       bottomFooterButtons.addChild(Button.builder(Component.translatable("selectServer.refresh"), var1x -> this.refreshServerList()).width(74).build());
-      bottomFooterButtons.addChild(Button.builder(CommonComponents.GUI_BACK, var1x -> this.onClose()).width(74).build());
+      bottomFooterButtons.addChild(Button.builder(CommonComponents.GUI_CANCEL, var1x -> this.onClose()).width(74).build());
       JoinMultiplayerScreen var4 = this;
       this.layout.visitWidgets(x$0 -> var4.addRenderableWidget(x$0));
-      this.addRenderableWidget(new RelaySettingsLink(this, true));
-      if (EagRuntime.getPlatformAgent() == EnumPlatformAgent.CHROME
-         && !PlatformNetworking.isIsolatedWebApp()) {
-         this.addRenderableWidget(new IsolatedAppLink(this));
-      }
+      this.addRenderableWidget(new eaglercraftonline.RegionsScreen.Chip(this));
       this.repositionElements();
       this.serverSelectionList.pingVisibleServers();
       this.onSelectedChange();
@@ -161,6 +158,7 @@ public class JoinMultiplayerScreen extends Screen {
    public void tick() {
       super.tick();
       if (this.serverSelectionList != null) {
+         this.serverSelectionList.eoTick(); // Top Servers show up as soon as the site answers
          List<LanServer> lanServers = this.lanServerList.takeDirtyServers();
          if (lanServers != null) {
             this.serverSelectionList.updateNetworkServers(lanServers);
@@ -278,9 +276,9 @@ public class JoinMultiplayerScreen extends Screen {
       this.editButton.active = false;
       this.deleteButton.active = false;
       ServerSelectionList.Entry entry = Objects.requireNonNull(this.serverSelectionList).getSelected();
-      if (entry != null && !(entry instanceof ServerSelectionList.LANHeader)) {
+      if (entry != null && !(entry instanceof ServerSelectionList.LANHeader) && !(entry instanceof ServerSelectionList.TextHeader) && !(entry instanceof ServerSelectionList.EoHeader)) {
          this.joinButton.active = true;
-         if (entry instanceof ServerSelectionList.OnlineServerEntry) {
+         if (entry instanceof ServerSelectionList.OnlineServerEntry online && !online.isPinned()) {
             this.editButton.active = true;
             this.deleteButton.active = true;
          }

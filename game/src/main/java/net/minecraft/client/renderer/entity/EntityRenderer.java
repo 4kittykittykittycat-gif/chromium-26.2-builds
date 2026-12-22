@@ -252,6 +252,7 @@ public abstract class EntityRenderer<T extends Entity, S extends EntityRenderSta
          if (this.shouldShowName(entity, state.distanceToCameraSq)) {
             if (state.distanceToCameraSq < Mth.square(nameTagDistance)) {
                state.nameTag = this.getNameTag(entity);
+            if (entity instanceof net.minecraft.world.entity.player.Player eoPlayer) state.nameTag = eaglercraftonline.ChromiumTag.name(eoPlayer.getGameProfile().name(), state.nameTag);
                this.setNameTagAttachment(entity, state, partialTicks);
             } else {
                state.nameTag = null;

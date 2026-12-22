@@ -27,9 +27,15 @@ public class SplashRenderer {
       int textWidth = font.width(this.splash);
       ActiveTextCollector textRenderer = graphics.textRenderer();
       float textPhase = 1.8F - Mth.abs(Mth.sin((float)(Util.getMillis() % 1000L) / 1000.0F * (float) (Math.PI * 2)) * 0.1F);
-      float textScale = textPhase * 100.0F / (textWidth + 32);
+      // a narrow window: a bit smaller, and moved in from the right edge, so long ones aren't cut off
+      float narrow = Math.clamp((screenWidth - 320) / 110.0F, 0.0F, 1.0F);
+      float shrink = 0.7F + 0.3F * narrow;
+      float maxScale = 180.0F * shrink / (textWidth + 32);
+      float reach = (textWidth / 2.0F * 0.94F + 9.0F * 0.35F) * maxScale + 3.0F; // from its middle to its right end
+      float middle = Math.min(screenWidth / 2.0F + 123.0F, screenWidth - reach);
+      float textScale = textPhase * 100.0F * shrink / (textWidth + 32);
       Matrix3x2f transform = new Matrix3x2f(textRenderer.defaultParameters().pose())
-         .translate(screenWidth / 2.0F + 123.0F, 69.0F)
+         .translate(middle, 69.0F + 5.0F * (1.0F - narrow))
          .rotate((float) (-Math.PI / 9))
          .scale(textScale);
       ActiveTextCollector.Parameters renderParameters = textRenderer.defaultParameters().withOpacity(alpha).withPose(transform);

@@ -10,7 +10,7 @@ public class EaglercraftVersion {
 	/// Customize these to fit your fork:
 	
 	public static final String projectForkName = "EaglercraftX";
-	public static final String projectForkVersion = "26.4 U4"; // Minecraft 26.4 port, update 2
+	public static final String projectForkVersion = "26.4 U5"; // Minecraft 26.4 port
 	public static final String projectForkVendor = "maz_35"; // 26.4 port by maz_35 / Eaglercraft Online
 	
 	public static final String projectForkURL = "https://gitlab.com/lax1dude/eaglercraftx-1.8";

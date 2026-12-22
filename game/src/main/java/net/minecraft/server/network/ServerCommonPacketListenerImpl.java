@@ -173,6 +173,11 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
       }
    }
 
+   /** Joined from somewhere else (Realms or LAN), not the host playing in this browser. */
+   public boolean eoIsGuest() {
+      return this.connection.isRelayedLANConnection();
+   }
+
    public void suspendFlushing() {
       this.suspendFlushingOnServerThread = true;
    }

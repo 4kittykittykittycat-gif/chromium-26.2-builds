@@ -205,11 +205,8 @@ public class WorkerPacketBridge {
 	 * packet meaning.
 	 */
 	public byte[] drainOutboundRaw() {
-		if (!channel.isOpen()) {
-			return null;
-		}
 		try {
-			channel.flushOutbound();
+			if (channel.isOpen()) channel.flushOutbound(); // closed: what is queued (the kick message) still goes out
 			List<byte[]> chunks = null;
 			int total = 0;
 			Object msg;

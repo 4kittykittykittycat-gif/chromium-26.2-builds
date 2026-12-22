@@ -40,6 +40,8 @@ public class ServerWorkerProtocol {
 	public static final String DATA_CHANNEL = "~!SVDATA";
 	/** Raw TCP byte chunks for a relay-backed LAN peer; the peer id follows this prefix. */
 	public static final String LAN_DATA_PREFIX = "~!LAN:";
+	/** LAN peers that are Realms players: "realm" + 11 digits (the hub's stream number). */
+	public static final String REALM_PEER_PREFIX = "realm";
 	/** UTF-8 lifecycle commands for relay peers ({@code close:<id>} or {@code close-all}). */
 	public static final String LAN_CONTROL_CHANNEL = "~!LANCTRL";
 

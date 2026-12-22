@@ -307,6 +307,7 @@ public class ServerGamePacketListenerImpl
 
    @Override
    public void tick() {
+      eaglercraftonline.RealmGuard.tick(this);
 	  boolean eaglerPerfEnabled = net.lax1dude.eaglercraft.v1_8.sp.server.EaglerServerPerf.isEnabled();
 	  long eaglerTickStarted = eaglerPerfEnabled
 		 ? net.lax1dude.eaglercraft.v1_8.EagRuntime.steadyTimeMillis() : 0L;
@@ -460,6 +461,7 @@ public class ServerGamePacketListenerImpl
    @Override
    public void handlePlayerInput(final ServerboundPlayerInputPacket packet) {
       PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+      if (eaglercraftonline.RealmGuard.blocked(this.player)) return; // Realms Secure Mode: log in first
       this.player.setLastClientInput(packet.input());
       if (this.hasClientLoaded()) {
          this.player.resetLastActionTime();
@@ -482,6 +484,7 @@ public class ServerGamePacketListenerImpl
    @Override
    public void handleMoveVehicle(final ServerboundMoveVehiclePacket packet) {
       PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+      if (eaglercraftonline.RealmGuard.blocked(this.player)) return; // Realms Secure Mode: log in first
       PositionAndRotation movingTo = packet.movingTo();
       Vec3 movingToPos = movingTo.position();
       if (containsInvalidValues(movingToPos.x(), movingToPos.y(), movingToPos.z(), movingTo.yRot(), movingTo.xRot())) {
@@ -658,6 +661,7 @@ public class ServerGamePacketListenerImpl
 
    @Override
    public void handleCustomCommandSuggestions(final ServerboundCommandSuggestionPacket packet) {
+      if (eaglercraftonline.RealmGuard.blocked(this.player)) return; // Realms Secure Mode: log in first
       int clientId = packet.id();
       this.commandSuggestionsProvider
          .request(packet.command())
@@ -755,6 +759,7 @@ public class ServerGamePacketListenerImpl
    public void handlePickItemFromBlock(final ServerboundPickItemFromBlockPacket packet) {
       ServerLevel level = this.player.level();
       PacketUtils.ensureRunningOnSameThread(packet, this, level);
+      if (eaglercraftonline.RealmGuard.blocked(this.player)) return; // Realms Secure Mode: log in first
       BlockPos pos = packet.pos();
       if (this.player.isWithinBlockInteractionRange(pos, 1.0)) {
          if (level.isLoaded(pos)) {
@@ -789,6 +794,7 @@ public class ServerGamePacketListenerImpl
    public void handlePickItemFromEntity(final ServerboundPickItemFromEntityPacket packet) {
       ServerLevel level = this.player.level();
       PacketUtils.ensureRunningOnSameThread(packet, this, level);
+      if (eaglercraftonline.RealmGuard.blocked(this.player)) return; // Realms Secure Mode: log in first
       Entity entity = level.getEntityOrPart(packet.id());
       if (entity != null && this.player.isWithinEntityInteractionRange(entity, 3.0)) {
          ItemStack itemStack = entity.getPickResult();
@@ -824,6 +830,7 @@ public class ServerGamePacketListenerImpl
    @Override
    public void handleRenameItem(final ServerboundRenameItemPacket packet) {
       PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+      if (eaglercraftonline.RealmGuard.blocked(this.player)) return; // Realms Secure Mode: log in first
       if (this.player.containerMenu instanceof AnvilMenu menu) {
          if (!menu.stillValid(this.player)) {
             LOGGER.debug("Player {} interacted with invalid menu {}", this.player, menu);
@@ -837,6 +844,7 @@ public class ServerGamePacketListenerImpl
    @Override
    public void handleSetBeaconPacket(final ServerboundSetBeaconPacket packet) {
       PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+      if (eaglercraftonline.RealmGuard.blocked(this.player)) return; // Realms Secure Mode: log in first
       if (this.player.containerMenu instanceof BeaconMenu menu) {
          if (!this.player.containerMenu.stillValid(this.player)) {
             LOGGER.debug("Player {} interacted with invalid menu {}", this.player, this.player.containerMenu);
@@ -1028,6 +1036,7 @@ public class ServerGamePacketListenerImpl
    @Override
    public void handleSelectTrade(final ServerboundSelectTradePacket packet) {
       PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+      if (eaglercraftonline.RealmGuard.blocked(this.player)) return; // Realms Secure Mode: log in first
       int selection = packet.getItem();
       if (this.player.containerMenu instanceof MerchantMenu menu) {
          if (!menu.stillValid(this.player)) {
@@ -1042,6 +1051,7 @@ public class ServerGamePacketListenerImpl
 
    @Override
    public void handleEditBook(final ServerboundEditBookPacket packet) {
+      if (eaglercraftonline.RealmGuard.blocked(this.player)) return; // Realms Secure Mode: log in first
       int slot = packet.slot();
       if (Inventory.isHotbarSlot(slot) || slot == 40) {
          List<String> contents = new ArrayList<>();
@@ -1099,6 +1109,7 @@ public class ServerGamePacketListenerImpl
    @Override
    public void handleContainerSlotStateChanged(final ServerboundContainerSlotStateChangedPacket packet) {
       PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+      if (eaglercraftonline.RealmGuard.blocked(this.player)) return; // Realms Secure Mode: log in first
       if (!this.player.isSpectator() && packet.containerId() == this.player.containerMenu.containerId) {
          if (this.player.containerMenu instanceof CrafterMenu crafterMenu && crafterMenu.getContainer() instanceof CrafterBlockEntity crafterBlockEntity) {
             crafterBlockEntity.setSlotState(packet.slotId(), packet.newState());
@@ -1119,6 +1130,7 @@ public class ServerGamePacketListenerImpl
    @Override
    public void handleMovePlayer(final ServerboundMovePlayerPacket packet) {
       PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+      if (eaglercraftonline.RealmGuard.holdStill(this)) return; // Realms Secure Mode: stay put until logged in
       if (containsInvalidValues(packet.getX(0.0), packet.getY(0.0), packet.getZ(0.0), packet.getYRot(0.0F), packet.getXRot(0.0F))) {
          this.disconnect(Component.translatable("multiplayer.disconnect.invalid_player_movement"));
       } else {
@@ -1410,6 +1422,7 @@ public class ServerGamePacketListenerImpl
    @Override
    public void handlePlayerAction(final ServerboundPlayerActionPacket packet) {
       PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+      if (eaglercraftonline.RealmGuard.blocked(this.player)) return; // Realms Secure Mode: log in first
       if (this.hasClientLoaded()) {
          BlockPos pos = packet.getPos();
          this.player.resetLastActionTime();
@@ -1485,6 +1498,7 @@ public class ServerGamePacketListenerImpl
    @Override
    public void handleUseItemOn(final ServerboundUseItemOnPacket packet) {
       PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+      if (eaglercraftonline.RealmGuard.blocked(this.player)) return; // Realms Secure Mode: log in first
       boolean eaglerActionTrace = net.lax1dude.eaglercraft.v1_8.sp.server.EaglerServerPerf.isEnabled();
       if (eaglerActionTrace) {
          BlockPos tracePos = packet.hitResult().getBlockPos();
@@ -1584,6 +1598,7 @@ public class ServerGamePacketListenerImpl
    @Override
    public void handleUseItem(final ServerboundUseItemPacket packet) {
       PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+      if (eaglercraftonline.RealmGuard.blocked(this.player)) return; // Realms Secure Mode: log in first
       if (this.hasClientLoaded()) {
          this.ackBlockChangesUpTo(packet.sequence());
          ServerLevel level = this.player.level();
@@ -1608,6 +1623,7 @@ public class ServerGamePacketListenerImpl
    @Override
    public void handleTeleportToEntityPacket(final ServerboundTeleportToEntityPacket packet) {
       PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+      if (eaglercraftonline.RealmGuard.blocked(this.player)) return; // Realms Secure Mode: log in first
       if (this.player.isSpectator()) {
          for (ServerLevel level : this.server.getAllLevels()) {
             Entity entity = packet.getEntity(level);
@@ -1622,6 +1638,7 @@ public class ServerGamePacketListenerImpl
    @Override
    public void handlePaddleBoat(final ServerboundPaddleBoatPacket packet) {
       PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+      if (eaglercraftonline.RealmGuard.blocked(this.player)) return; // Realms Secure Mode: log in first
       if (this.player.getControlledVehicle() instanceof AbstractBoat boat) {
          boat.setPaddleState(packet.getLeft(), packet.getRight());
       }
@@ -1629,6 +1646,7 @@ public class ServerGamePacketListenerImpl
 
    @Override
    public void onDisconnect(final DisconnectionDetails details) {
+      eaglercraftonline.RealmGuard.left(this.player);
       LOGGER.info("{} lost connection: {}", this.player.getPlainTextName(), details.reason().getString());
       this.removePlayerFromWorld();
       super.onDisconnect(details);
@@ -1656,6 +1674,7 @@ public class ServerGamePacketListenerImpl
    @Override
    public void handleSetCarriedItem(final ServerboundSetCarriedItemPacket packet) {
       PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+      if (eaglercraftonline.RealmGuard.blocked(this.player)) return; // Realms Secure Mode: log in first
       if (packet.getSlot() >= 0 && packet.getSlot() < Inventory.getSelectionSize()) {
          if (this.player.getInventory().getSelectedSlot() != packet.getSlot() && this.player.getUsedItemHand() == InteractionHand.MAIN_HAND) {
             this.player.stopUsingItem();
@@ -1805,7 +1824,11 @@ public class ServerGamePacketListenerImpl
          this.send(new ClientboundSystemChatPacket(Component.translatable("chat.disabled.options").withStyle(ChatFormatting.RED), false));
       } else {
          this.player.resetLastActionTime();
-         this.server.execute(chatHandler);
+         this.server.execute(() -> {
+            // Realms Secure Mode: /register and /login are handled here, never logged
+            if (isCommand ? eaglercraftonline.RealmGuard.onCommand(this, message) : eaglercraftonline.RealmGuard.onChat(this)) return;
+            chatHandler.run();
+         });
       }
    }
 
@@ -1877,6 +1900,7 @@ public class ServerGamePacketListenerImpl
    @Override
    public void handlePunch(final ServerboundPunchPacket packet) {
       PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+      if (eaglercraftonline.RealmGuard.blocked(this.player)) return; // Realms Secure Mode: log in first
       this.player.resetLastActionTime();
       SwingAnimation swingAnimation = this.player.getItemInHand(InteractionHand.MAIN_HAND).getAttackAnimation();
       this.player.swing(InteractionHand.MAIN_HAND, swingAnimation, false);
@@ -1886,6 +1910,7 @@ public class ServerGamePacketListenerImpl
    @Override
    public void handlePlayerCommand(final ServerboundPlayerCommandPacket packet) {
       PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+      if (eaglercraftonline.RealmGuard.blocked(this.player)) return; // Realms Secure Mode: log in first
       if (this.hasClientLoaded()) {
          this.player.resetLastActionTime();
          switch (packet.getAction()) {
@@ -1981,6 +2006,7 @@ public class ServerGamePacketListenerImpl
    @Override
    public void handleAttack(final ServerboundAttackPacket packet) {
       PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+      if (eaglercraftonline.RealmGuard.blocked(this.player)) return; // Realms Secure Mode: log in first
       boolean eaglerActionTrace = net.lax1dude.eaglercraft.v1_8.sp.server.EaglerServerPerf.isEnabled();
       boolean eaglerAttackAccepted = false;
       float eaglerHealthBefore = Float.NaN;
@@ -2034,6 +2060,7 @@ public class ServerGamePacketListenerImpl
    @Override
    public void handleInteract(final ServerboundInteractPacket packet) {
       PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+      if (eaglercraftonline.RealmGuard.blocked(this.player)) return; // Realms Secure Mode: log in first
       if (this.hasClientLoaded()) {
          ServerLevel level = this.player.level();
          Entity target = level.getEntityOrPart(packet.entityId());
@@ -2064,6 +2091,7 @@ public class ServerGamePacketListenerImpl
    @Override
    public void handleSpectatorAction(final ServerboundSpectatorActionPacket packet) {
       PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+      if (eaglercraftonline.RealmGuard.blocked(this.player)) return; // Realms Secure Mode: log in first
       if (this.hasClientLoaded() && this.player.isSpectator()) {
          this.player.resetLastActionTime();
          if (packet.spectateEntityId().isPresent()) {
@@ -2083,6 +2111,7 @@ public class ServerGamePacketListenerImpl
    @Override
    public void handleClientCommand(final ServerboundClientCommandPacket packet) {
       PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+      if (eaglercraftonline.RealmGuard.blocked(this.player)) return; // Realms Secure Mode: log in first
       this.player.resetLastActionTime();
       ServerboundClientCommandPacket.Action action = packet.getAction();
       switch (action) {
@@ -2138,6 +2167,7 @@ public class ServerGamePacketListenerImpl
    @Override
    public void handleContainerClick(final ServerboundContainerClickPacket packet) {
       PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+      if (eaglercraftonline.RealmGuard.blocked(this.player)) return; // Realms Secure Mode: log in first
       this.player.resetLastActionTime();
       if (this.player.containerMenu.containerId == packet.containerId()) {
          if (this.player.isSpectator() || this.player.isDeadOrDying()) {
@@ -2177,6 +2207,7 @@ public class ServerGamePacketListenerImpl
    @Override
    public void handlePlaceRecipe(final ServerboundPlaceRecipePacket packet) {
       PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+      if (eaglercraftonline.RealmGuard.blocked(this.player)) return; // Realms Secure Mode: log in first
       this.player.resetLastActionTime();
       if (!this.player.isSpectator() && this.player.containerMenu.containerId == packet.containerId()) {
          if (!this.player.containerMenu.stillValid(this.player)) {
@@ -2208,6 +2239,7 @@ public class ServerGamePacketListenerImpl
    @Override
    public void handleContainerButtonClick(final ServerboundContainerButtonClickPacket packet) {
       PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+      if (eaglercraftonline.RealmGuard.blocked(this.player)) return; // Realms Secure Mode: log in first
       this.player.resetLastActionTime();
       if (this.player.containerMenu.containerId == packet.containerId() && !this.player.isSpectator()) {
          if (!this.player.containerMenu.stillValid(this.player)) {
@@ -2224,6 +2256,7 @@ public class ServerGamePacketListenerImpl
    @Override
    public void handleSetCreativeModeSlot(final ServerboundSetCreativeModeSlotPacket packet) {
       PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+      if (eaglercraftonline.RealmGuard.blocked(this.player)) return; // Realms Secure Mode: log in first
       if (this.player.hasInfiniteMaterials()) {
          boolean drop = packet.slotNum() < 0;
          ItemStack itemStack = packet.itemStack();
@@ -2250,6 +2283,7 @@ public class ServerGamePacketListenerImpl
 
    @Override
    public void handleSignUpdate(final ServerboundSignUpdatePacket packet) {
+      if (eaglercraftonline.RealmGuard.blocked(this.player)) return; // Realms Secure Mode: log in first
       List<String> lines = packet.lines().stream().map(ChatFormatting::stripFormatting).collect(Collectors.toList());
       this.filterTextPacket(lines).thenAcceptAsync(filteredLines -> this.updateSignText(packet, (List<FilteredText>)filteredLines), this.server);
    }
@@ -2270,6 +2304,7 @@ public class ServerGamePacketListenerImpl
    @Override
    public void handlePlayerAbilities(final ServerboundPlayerAbilitiesPacket packet) {
       PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+      if (eaglercraftonline.RealmGuard.blocked(this.player)) return; // Realms Secure Mode: log in first
       this.player.getAbilities().flying = packet.isFlying() && this.player.getAbilities().mayfly;
    }
 

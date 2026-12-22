@@ -114,7 +114,7 @@ jobs:
           find target_teavm_wasm_gc*/build/generated -type f -exec touch {} +
           mkdir -p out
           if [ -f eaglercraftonline/VERSION ]; then name="Eaglercraft-Online-26.4-U$(cat eaglercraftonline/VERSION)"; else name="Eaglercraft-26.4-unchanged"; fi
-          node wasm-toolchain/build-single-html.js --reuse-client --reuse-mesh --reuse-server --fast-package --output "out/$name.html"
+          node wasm-toolchain/build-single-html.js --reuse-client --reuse-mesh --reuse-server --fast-package --output "out/$name.html" --music-pack-output "out/$name-music.zip"
           if [ -f eaglercraftonline/finish_html.py ]; then python3 eaglercraftonline/finish_html.py "out/$name.html"; fi
           ls -la out
       - name: Publish on builds-26.4

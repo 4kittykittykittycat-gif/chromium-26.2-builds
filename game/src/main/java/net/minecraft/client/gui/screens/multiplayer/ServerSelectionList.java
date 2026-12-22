@@ -75,6 +75,26 @@ public class ServerSelectionList extends ObjectSelectionList<ServerSelectionList
    private final List<ServerSelectionList.OnlineServerEntry> onlineServers = new ArrayList<>();
    private final ServerSelectionList.Entry lanHeader = new ServerSelectionList.LANHeader();
    private final List<ServerSelectionList.NetworkServerEntry> networkServers = new ArrayList<>();
+   // Chromium Client: pinned "Top Servers" section that can't be edited, moved or removed
+   private final ServerSelectionList.Entry topServersHeader = new ServerSelectionList.EoHeader("Top servers", 0xFFFFC54A, "Picked by Eaglercraft Online");
+   private final ServerSelectionList.Entry yourServersHeader = new ServerSelectionList.EoHeader("Your servers", 0xFFE6E6E6, null);
+    private final java.util.List<OnlineServerEntry> chromiumTopServers = new java.util.ArrayList<>();
+    private String chromiumTopKey = null;
+
+    // Chromium Client: Top Servers come from the account server; rebuilt only when the list changes
+    private void chromium$loadTopServers() {
+        java.util.List<String[]> list = eaglercraftonline.EaglercraftOnlineNet.topServers();
+        StringBuilder k = new StringBuilder();
+        for (String[] s : list) k.append(s[0]).append('\u0001').append(s[1]).append('\u0002');
+        String key = k.toString();
+        if (key.equals(this.chromiumTopKey)) return;
+        this.chromiumTopKey = key;
+        this.chromiumTopServers.clear();
+        for (String[] s : list) {
+            this.chromiumTopServers.add(new OnlineServerEntry(this.screen,
+                new net.minecraft.client.multiplayer.ServerData(s[0], s[1], net.minecraft.client.multiplayer.ServerData.Type.OTHER), true));
+        }
+    }
 
    public ServerSelectionList(
       final JoinMultiplayerScreen screen, final Minecraft minecraft, final int width, final int height, final int y, final int itemHeight
@@ -83,9 +103,24 @@ public class ServerSelectionList extends ObjectSelectionList<ServerSelectionList
       this.screen = screen;
    }
 
+   /** Every tick: picks up a changed Top Servers list. */
+   public void eoTick() {
+      String before = this.chromiumTopKey;
+      this.chromium$loadTopServers();
+      if (!java.util.Objects.equals(before, this.chromiumTopKey)) this.refreshEntries();
+   }
+
    private void refreshEntries() {
       ServerSelectionList.Entry previouslySelected = this.getSelected();
-      List<ServerSelectionList.Entry> entriesToAdd = new ArrayList<>(this.onlineServers);
+      List<ServerSelectionList.Entry> entriesToAdd = new ArrayList<>();
+      this.chromium$loadTopServers();
+      if (!this.chromiumTopServers.isEmpty()) entriesToAdd.add(this.topServersHeader);
+      entriesToAdd.addAll(this.chromiumTopServers);
+      if (!this.chromiumTopServers.isEmpty()) {
+         ((ServerSelectionList.EoHeader)this.yourServersHeader).empty = this.onlineServers.isEmpty();
+         entriesToAdd.add(this.yourServersHeader);
+      }
+      entriesToAdd.addAll(this.onlineServers);
       entriesToAdd.add(this.lanHeader);
       entriesToAdd.addAll(this.networkServers);
       this.replaceEntries(entriesToAdd);
@@ -129,6 +164,17 @@ public class ServerSelectionList extends ObjectSelectionList<ServerSelectionList
          entry.schedulePing(now + i * 75L);
          entry.refreshStatus();
       }
+      for (OnlineServerEntry chromiumTop : this.chromiumTopServers) {
+            net.minecraft.client.multiplayer.ServerData chromiumData = chromiumTop.serverData;
+            chromiumData.setState(net.minecraft.client.multiplayer.ServerData.State.INITIAL);
+            chromiumData.motd = net.minecraft.network.chat.CommonComponents.EMPTY;
+            chromiumData.status = net.minecraft.network.chat.CommonComponents.EMPTY;
+            chromiumData.players = null;
+            chromiumData.ping = 0L;
+            chromiumData.playerList = java.util.List.of();
+            chromiumTop.schedulePing(net.minecraft.util.Util.getMillis());
+            chromiumTop.refreshStatus();
+        }
    }
 
    public void updateNetworkServers(final List<LanServer> servers) {
@@ -202,6 +248,87 @@ public class ServerSelectionList extends ObjectSelectionList<ServerSelectionList
       @Override
       protected boolean matches(final ServerSelectionList.Entry other) {
          return other instanceof ServerSelectionList.LANHeader;
+      }
+
+      @Override
+      public void join() {
+      }
+   }
+
+   /** Chromium Client: a section title row (not selectable). */
+   /** A section title with a thin line after it, as in 1.14.4 (and "Servers you add show up here." when it is empty). */
+   public static class EoHeader extends ServerSelectionList.Entry {
+      private final Minecraft minecraft = Minecraft.getInstance();
+      private final String text;
+      private final int color;
+      private final @Nullable String note;
+      boolean empty;
+
+      public EoHeader(final String text, final int color, final @Nullable String note) {
+         this.text = text;
+         this.color = color;
+         this.note = note;
+      }
+
+      @Override
+      public void extractContent(final GuiGraphicsExtractor graphics, final boolean hovered) {
+         int x = this.getContentX() + 2;
+         int right = this.getContentRight() - 4;
+         int y = this.empty ? this.getContentY() + 4 : this.getContentBottom() - 14;
+         graphics.text(this.minecraft.font, this.text, x, y, this.color);
+         int lineEnd = right;
+         if (this.note != null) {
+            int noteX = right - this.minecraft.font.width(this.note);
+            graphics.text(this.minecraft.font, this.note, noteX, y, 0xFF7F7F86);
+            lineEnd = noteX - 6;
+         }
+         int lineStart = x + this.minecraft.font.width(this.text) + 6;
+         if (lineEnd > lineStart) graphics.fill(lineStart, y + 4, lineEnd, y + 5, 0x40FFFFFF);
+         if (this.empty) graphics.text(this.minecraft.font, "Servers you add show up here.", x, y + 13, 0xFF8A8A92);
+      }
+
+      @Override
+      public boolean mouseClicked(final MouseButtonEvent event, final boolean doubleClick) {
+         return false;
+      }
+
+      @Override
+      public Component getNarration() {
+         return Component.literal(this.text);
+      }
+
+      @Override
+      protected boolean matches(final ServerSelectionList.Entry other) {
+         return other == this;
+      }
+
+      @Override
+      public void join() {
+      }
+   }
+
+   public static class TextHeader extends ServerSelectionList.Entry {
+      private final Minecraft minecraft = Minecraft.getInstance();
+      private final Component text;
+
+      public TextHeader(final Component text) {
+         this.text = text;
+      }
+
+      @Override
+      public void extractContent(final GuiGraphicsExtractor graphics, final boolean hovered) {
+         int y = this.getContentY() + (this.getContentHeight() - 9) / 2;
+         graphics.text(this.minecraft.font, this.text, this.getContentXMiddle() - this.minecraft.font.width(this.text) / 2, y, -1);
+      }
+
+      @Override
+      public Component getNarration() {
+         return this.text;
+      }
+
+      @Override
+      protected boolean matches(final ServerSelectionList.Entry other) {
+         return other == this;
       }
 
       @Override
@@ -292,7 +419,14 @@ public class ServerSelectionList extends ObjectSelectionList<ServerSelectionList
       private @Nullable Component statusIconTooltip;
       private long nextPingTimeMs;
 
+      private final boolean pinned;
+
       protected OnlineServerEntry(final JoinMultiplayerScreen screen, final ServerData serverData) {
+         this(screen, serverData, false);
+      }
+
+      protected OnlineServerEntry(final JoinMultiplayerScreen screen, final ServerData serverData, final boolean pinned) {
+         this.pinned = pinned;
          this.screen = screen;
          this.serverData = serverData;
          this.minecraft = Minecraft.getInstance();
@@ -362,7 +496,7 @@ public class ServerSelectionList extends ObjectSelectionList<ServerSelectionList
          }
 
          this.extractIcon(graphics, this.getContentX(), this.getContentY(), this.icon.textureLocation());
-         int index = ServerSelectionList.this.children().indexOf(this);
+         int index = this.serverIndex();
          if (this.serverData.state() == ServerData.State.PINGING) {
             int iconIndex = (int)(Util.getMillis() / 100L + index * 2 & 7L);
             if (iconIndex > 4) {
@@ -415,7 +549,7 @@ public class ServerSelectionList extends ObjectSelectionList<ServerSelectionList
                graphics.blitSprite(GuiPipeline.TEXTURED, ServerSelectionList.JOIN_SPRITE, this.getContentX(), this.getContentY(), 32, 32);
             }
 
-            if (index > 0) {
+            if (!this.pinned && index > 0) {
                if (this.mouseOverTopLeftQuarter(relX, relY, 32)) {
                   graphics.blitSprite(GuiPipeline.TEXTURED, ServerSelectionList.MOVE_UP_HIGHLIGHTED_SPRITE, this.getContentX(), this.getContentY(), 32, 32);
                   ServerSelectionList.this.handleCursor(graphics);
@@ -424,7 +558,7 @@ public class ServerSelectionList extends ObjectSelectionList<ServerSelectionList
                }
             }
 
-            if (index < this.screen.getServers().size() - 1) {
+            if (!this.pinned && index < this.screen.getServers().size() - 1) {
                if (this.mouseOverBottomLeftQuarter(relX, relY, 32)) {
                   graphics.blitSprite(GuiPipeline.TEXTURED, ServerSelectionList.MOVE_DOWN_HIGHLIGHTED_SPRITE, this.getContentX(), this.getContentY(), 32, 32);
                   ServerSelectionList.this.handleCursor(graphics);
@@ -535,8 +669,7 @@ public class ServerSelectionList extends ObjectSelectionList<ServerSelectionList
          }
 
          if (event.hasShiftDown()) {
-            ServerSelectionList list = Objects.requireNonNull(this.screen.serverSelectionList);
-            int currentIndex = list.children().indexOf(this);
+            int currentIndex = this.serverIndex();
             if (currentIndex == -1) {
                return true;
             }
@@ -556,8 +689,20 @@ public class ServerSelectionList extends ObjectSelectionList<ServerSelectionList
       }
 
       private void swap(final int currentIndex, final int newIndex) {
+         // list rows start below the pinned section, so shift server-list indexes to row indexes
+         ServerSelectionList list = Objects.requireNonNull(this.screen.serverSelectionList);
+         int offset = list.children().indexOf(this) - currentIndex;
          this.screen.getServers().swap(currentIndex, newIndex);
-         Objects.requireNonNull(this.screen.serverSelectionList).swap(currentIndex, newIndex);
+         list.swap(currentIndex + offset, newIndex + offset);
+      }
+
+      /** Index in the saved server list, or -1 for the pinned server. */
+      private int serverIndex() {
+         return this.pinned ? -1 : ServerSelectionList.this.onlineServers.indexOf(this);
+      }
+
+      public boolean isPinned() {
+         return this.pinned;
       }
 
       @Override
@@ -570,13 +715,13 @@ public class ServerSelectionList extends ObjectSelectionList<ServerSelectionList
                return true;
             }
 
-            int currentIndex = Objects.requireNonNull(this.screen.serverSelectionList).children().indexOf(this);
+            int currentIndex = this.serverIndex();
             if (currentIndex > 0 && this.mouseOverTopLeftQuarter(relX, relY, 32)) {
                this.swap(currentIndex, currentIndex - 1);
                return true;
             }
 
-            if (currentIndex < this.screen.getServers().size() - 1 && this.mouseOverBottomLeftQuarter(relX, relY, 32)) {
+            if (currentIndex >= 0 && currentIndex < this.screen.getServers().size() - 1 && this.mouseOverBottomLeftQuarter(relX, relY, 32)) {
                this.swap(currentIndex, currentIndex + 1);
                return true;
             }

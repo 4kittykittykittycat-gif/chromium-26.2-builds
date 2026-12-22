@@ -60,6 +60,7 @@ configurations.configureEach {
 }
 
 dependencies {
+	implementation(files(rootProject.file("wasm-toolchain/teavm-eagler-patch/runtime-fixes.jar")))
 	implementation(files(rootProject.file("wasm-toolchain/teavm-eagler-patch/uri-classlib-override.jar")))
 	implementation(files(rootProject.file("wasm-toolchain/teavm-eagler-patch/fiber-override.jar")))
 	implementation(files(rootProject.file("wasm-toolchain/teavm-eagler-patch/classlib-override.jar")))

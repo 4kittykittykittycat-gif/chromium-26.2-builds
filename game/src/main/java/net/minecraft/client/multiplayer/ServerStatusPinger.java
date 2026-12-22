@@ -152,7 +152,7 @@ public class ServerStatusPinger {
                bridge = WebSocketPacketBridge.connectDirectTCP(rawAddress.getHost(), rawAddress.getPort(), 10000);
             } else {
                List<String> candidates = RelaySettings.connectionCandidates(
-                  AddressResolver.resolveURI(data.ip), rawAddress.getHost() + ":" + rawAddress.getPort()
+                  AddressResolver.resolveURI(data.ip), rawAddress.getHost() + ":" + rawAddress.getPort(), data.connectionMode()
                );
                int attemptTimeout = Math.max(2500, 10000 / Math.max(1, candidates.size()));
                RuntimeException lastFailure = null;

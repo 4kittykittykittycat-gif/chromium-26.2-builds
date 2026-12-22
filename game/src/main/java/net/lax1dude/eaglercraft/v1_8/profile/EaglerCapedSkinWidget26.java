@@ -46,6 +46,7 @@ public class EaglerCapedSkinWidget26 extends AbstractWidget {
 	private final Supplier<Identifier> capeTexture;
 	private float rotationX = -5.0F;
 	private float rotationY = 30.0F;
+	private boolean dragged; // follows the mouse until the player turns it by hand
 
 	public EaglerCapedSkinWidget26(int width, int height, EntityModelSet models, Supplier<PlayerSkin> skin,
 			Supplier<Identifier> capeTexture) {
@@ -68,6 +69,10 @@ public class EaglerCapedSkinWidget26 extends AbstractWidget {
       int mouseX = graphics.mouseX();
       int mouseY = graphics.mouseY();
       float a = graphics.partialTicks();
+		if(!this.dragged) {
+			this.rotationY = Math.clamp((mouseX - (this.getX() + this.getWidth() / 2.0F)) * -0.4F, -70.0F, 70.0F);
+			this.rotationX = Math.clamp((mouseY - (this.getY() + this.getHeight() / 4.0F)) * -0.15F, -25.0F, 25.0F);
+		}
 		float scale = FIT_SCALE * this.getHeight() / MODEL_HEIGHT;
 		PlayerSkin playerSkin = this.skin.get();
 		Model.Simple model = playerSkin.model() == PlayerModelType.SLIM ? this.slimModel : this.wideModel;
@@ -79,6 +84,7 @@ public class EaglerCapedSkinWidget26 extends AbstractWidget {
 
 	@Override
 	protected void onDrag(MouseButtonEvent event, double dx, double dy) {
+		this.dragged = true;
 		this.rotationX = Math.clamp(this.rotationX - (float) dy * ROTATION_SENSITIVITY, -ROTATION_X_LIMIT,
 				ROTATION_X_LIMIT);
 		this.rotationY += (float) dx * ROTATION_SENSITIVITY;

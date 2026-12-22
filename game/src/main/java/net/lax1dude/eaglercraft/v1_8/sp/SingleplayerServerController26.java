@@ -347,6 +347,7 @@ public class SingleplayerServerController26 {
 	}
 
 	public static void shutdownServer() {
+		eaglercraftonline.RealmHost.stop();
 		if(state == STATE_STARTING || state == STATE_READY) {
 			if(serverPublished) {
 				logger.error("Active LAN host shutdown requested; tracing the caller");
@@ -739,6 +740,10 @@ public class SingleplayerServerController26 {
 			render = Math.min(requestedRender, distanceRamp);
 			simulation = Math.min(requestedSimulation, distanceRamp);
 		}
+		if(eaglercraftonline.RealmHost.isHosting()) {
+			render = Math.min(render, 6); // an open realm sends chunks to every player
+			simulation = Math.min(simulation, 6);
+		}
 		float entityScale = mc.options.entityDistanceScaling().get().floatValue();
 		/*
 		 * Minecraft.pause is updated at the end of the render tick, after this
@@ -767,6 +772,11 @@ public class SingleplayerServerController26 {
 			lastRenderDistance = -1;
 			lastSimulationDistance = -1;
 		}
+	}
+
+	/** For Realms (eaglercraftonline.RealmHost). */
+	public static void eoSend(IPCPacketBase packet) {
+		sendIPCPacket(packet);
 	}
 
 	private static void sendIPCPacket(IPCPacketBase packet) {

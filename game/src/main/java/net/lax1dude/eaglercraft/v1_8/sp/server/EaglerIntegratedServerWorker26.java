@@ -391,6 +391,8 @@ public class EaglerIntegratedServerWorker26 {
 			if(server == null) {
 				break;
 			}
+			String eoRealm = pkt.iceServers.isEmpty() ? "" : pkt.iceServers.get(0);
+			eaglercraftonline.RealmGuard.setOpen(pkt.gamemode != 255 && eoRealm.startsWith("realm:"), eoRealm.equals("realm:1"));
 			if(pkt.gamemode == 255) {
 				lanRelayPublished = false;
 				closeAllLANBridges();
@@ -426,6 +428,11 @@ public class EaglerIntegratedServerWorker26 {
 				ServerPlatformSingleplayer.sendDataBatch(ServerWorkerProtocol.LAN_DATA_PREFIX + entry.getKey(), out);
 			}
 			if(!bridge.isOpen()) {
+				if(entry.getKey().startsWith(ServerWorkerProtocol.REALM_PEER_PREFIX)) {
+					for(byte[] rest; (rest = bridge.drainOutboundRaw()) != null;) ServerPlatformSingleplayer.sendDataBatch(ServerWorkerProtocol.LAN_DATA_PREFIX + entry.getKey(), rest);
+					// nothing in it: tells the page that the server closed this realm player's connection
+					ServerPlatformSingleplayer.sendDataBatch(ServerWorkerProtocol.LAN_DATA_PREFIX + entry.getKey(), new byte[0]);
+				}
 				bridge.close();
 				itr.remove();
 			}

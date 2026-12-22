@@ -938,6 +938,7 @@ public class Minecraft extends ReentrantBlockableEventLoop<Runnable> implements 
 					 net.lax1dude.eaglercraft.v1_8.touch_gui.TouchControls26.update(this);
                      // Eagler SP control plane pump
                      net.lax1dude.eaglercraft.v1_8.sp.SingleplayerServerController26.runTick();
+                     eaglercraftonline.EaglercraftOnline.frame(); // realm players' packets every frame
                      String eaglerCrash = net.lax1dude.eaglercraft.v1_8.sp.SingleplayerServerController26.getAndClearCrashReport();
                      if (eaglerCrash != null) {
                         this.gui.setScreen(new net.lax1dude.eaglercraft.v1_8.sp.gui.EaglerServerCrashedScreen(eaglerCrash));
@@ -2002,6 +2003,7 @@ public class Minecraft extends ReentrantBlockableEventLoop<Runnable> implements 
    }
 
    public void tick() {
+      eaglercraftonline.EaglercraftOnline.tick();
       boolean eaglerPerfEnabled = EaglerClientPerf.isEnabled();
       long eaglerTickStarted = eaglerPerfEnabled ? Util.getNanos() : 0L;
       long eaglerPhaseStarted = eaglerTickStarted;
@@ -3123,7 +3125,20 @@ public class Minecraft extends ReentrantBlockableEventLoop<Runnable> implements 
       return profileId.equals(this.getUser().getProfileId());
    }
 
+   private User eaglerUser;
+
    public User getUser() {
+      if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
+         // the name can change in Edit Profile or Accounts: mods that ask who you are must not get the one from the start
+         net.lax1dude.eaglercraft.v1_8.profile.EaglerProfile.readIfNeeded();
+         String name = net.lax1dude.eaglercraft.v1_8.profile.EaglerProfile.getName();
+         if (name != null && !name.isEmpty() && !name.equals(this.user.getName())) {
+            if (this.eaglerUser == null || !name.equals(this.eaglerUser.getName())) {
+               this.eaglerUser = new User(name, net.minecraft.core.UUIDUtil.createOfflinePlayerUUID(name), this.user.getAccessToken(), this.user.getXuid(), this.user.getClientId());
+            }
+            return this.eaglerUser;
+         }
+      }
       return this.user;
    }
 

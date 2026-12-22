@@ -1,5 +1,5 @@
 {
-  "name": "eaglercraft-26.2-build-tools",
+  "name": "eaglercraft-26.4-build-tools",
   "private": true,
   "scripts": {
     "build:dev:web": "node wasm-toolchain/build-dev-web.js",

@@ -58,8 +58,8 @@ jobs:
           bash wasm-toolchain/fetch-game-audio.sh
       - name: Build
         env:
-          EAGLER_BUILD_CAP_MIB: "10240"
-          EAGLER_BUILD_XMX_MIB: "8192"
+          EAGLER_BUILD_CAP_MIB: "13"
+          EAGLER_BUILD_XMX_MIB: "9216"
         run: |
           mkdir -p out
           name="Eaglercraft-Online-26.2-Lunar-U$(cat eaglercraftonline/VERSION)"

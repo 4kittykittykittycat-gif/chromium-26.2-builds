@@ -216,9 +216,10 @@ edit(title,
      "      graphics.text(this.font, eoVersion, 2, eoY, ARGB.white(widgetFade));\n"
      "      String eoName = net.lax1dude.eaglercraft.v1_8.profile.EaglerProfile.getName();\n"
      "      int eoAcc = this.height / 4 + 48 + 72 + 12 + 23;\n"
-     "      if (eoAcc + 9 > eoY) eoAcc = 14; // a low window: above the logo\n"
-     "      // the port line goes to the top left when the account needs its place\n"
-     "      if (!eoPort.isEmpty()) graphics.text(this.font, eoPort, 2, eoAcc + 9 > eoY - 10 ? 12 : eoY - 10, 0xA0A0A0 | (int)(widgetFade * 255.0F) << 24);\n"
+     "      boolean eoLow = eoAcc + 9 > eoY; // a low window: the account goes above the logo\n"
+     "      int eoPortY = eoAcc + 9 > eoY - 10 ? 12 : eoY - 10; // the port line goes to the top left when it would be in the way\n"
+     "      if (eoLow) eoAcc = eoPort.isEmpty() ? 14 : 21;\n"
+     "      if (!eoPort.isEmpty()) graphics.text(this.font, eoPort, 2, eoPortY, 0xA0A0A0 | (int)(widgetFade * 255.0F) << 24);\n"
      "      graphics.centeredText(this.font, \"Current Account: \" + eoName, this.width / 2, eoAcc, 0xB070C0 | (int)(widgetFade * 255.0F) << 24);\n"),
     (re.compile(r"\n   private int getHorizontalPosition\("),
      "\n   private java.util.List<net.minecraft.client.gui.components.events.GuiEventListener> eoOwn;\n\n"

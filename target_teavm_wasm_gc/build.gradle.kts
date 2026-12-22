@@ -78,6 +78,7 @@ configurations.configureEach {
 }
 
 dependencies {
+	implementation(files(rootProject.file("wasm-toolchain/teavm-eagler-patch/runtime-fixes.jar")))
 	implementation(files(rootProject.file("wasm-toolchain/teavm-eagler-patch/uri-classlib-override.jar")))
 	// BLOCKER #15 (wasm-gc-only): shadow stock teavm-core's org.teavm.runtime.Fiber with the patched
 	// Fiber (Fiber.current() returns a placeholder fiber outside any real fiber, so async methods

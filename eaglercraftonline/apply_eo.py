@@ -168,6 +168,9 @@ edit(play, *hooks)
 edit(MC + "client/Minecraft.java",
     ("net.lax1dude.eaglercraft.v1_8.sp.SingleplayerServerController26.runTick();\n", "net.lax1dude.eaglercraft.v1_8.sp.SingleplayerServerController26.runTick();\n                     eaglercraftonline.EaglercraftOnline.frame(); // realm players' packets every frame\n"),
     (re.compile(r"(\n   public void tick\(\) \{\n)"), r"\1      eaglercraftonline.EaglercraftOnline.tick();" + "\n"))
+# ---- the name can change in Edit Profile or Accounts; mods (and the tag) got the one from the start
+edit(MC + "client/Minecraft.java",
+    ("   public User getUser() {\n      return this.user;\n   }\n", "   private User eaglerUser;\n\n   public User getUser() {\n      if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {\n         // the name can change in Edit Profile or Accounts: mods that ask who you are must not get the one from the start\n         net.lax1dude.eaglercraft.v1_8.profile.EaglerProfile.readIfNeeded();\n         String name = net.lax1dude.eaglercraft.v1_8.profile.EaglerProfile.getName();\n         if (name != null && !name.isEmpty() && !name.equals(this.user.getName())) {\n            if (this.eaglerUser == null || !name.equals(this.eaglerUser.getName())) {\n               this.eaglerUser = new User(name, net.minecraft.core.UUIDUtil.createOfflinePlayerUUID(name), this.user.getAccessToken(), this.user.getXuid(), this.user.getClientId());\n            }\n            return this.eaglerUser;\n         }\n      }\n      return this.user;\n   }\n"))
 edit(MC + "client/multiplayer/ClientPacketListener.java",
     ("         this.minecraft.gui.chatListener().handleSystemMessage(packet.content(), true);\n",
      "         if (eaglercraftonline.RealmHost.onSystemChat(packet.content())) return; // data for Players & Bans\n         this.minecraft.gui.chatListener().handleSystemMessage(packet.content(), true);\n"))

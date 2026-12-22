@@ -58,6 +58,18 @@ public final class ChromiumFabric implements FabricLoader {
             LOGGER.error("Could not read baked mod metadata", t);
          }
       }
+      // a helper library whose own mod is not here: Mod Menu would show that missing mod as a row without a name
+      for (ChromiumModContainer c : mods.values()) {
+         JsonElement cu = c.json.get("custom");
+         JsonElement mm = cu != null && cu.isJsonObject() ? cu.getAsJsonObject().get("modmenu") : null;
+         JsonElement pa = mm != null && mm.isJsonObject() ? mm.getAsJsonObject().get("parent") : null;
+         if (pa == null || !pa.isJsonObject() || pa.getAsJsonObject().has("name")) continue;
+         JsonElement pid = pa.getAsJsonObject().get("id");
+         if (pid != null && mods.containsKey(pid.getAsString())) continue;
+         mm.getAsJsonObject().remove("parent");
+         JsonArray badges = new JsonArray(); badges.add("library");
+         mm.getAsJsonObject().add("badges", badges);
+      }
       // link nested (jar-in-jar) mods to the mod that bundled them
       for (ChromiumModContainer c : mods.values()) {
          JsonElement jars = c.json.get("jars");

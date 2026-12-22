@@ -58,7 +58,7 @@ jobs:
           bash wasm-toolchain/fetch-game-audio.sh
       - name: Build
         env:
-          EAGLER_BUILD_CAP_MIB: "13"
+          EAGLER_BUILD_CAP_MIB: "13312"
           EAGLER_BUILD_XMX_MIB: "9216"
         run: |
           mkdir -p out

@@ -230,7 +230,7 @@ public final class RealmGuard {
 				Waiting w = waiting.get(p.getUUID());
 				int tries = w != null ? ++w.tries : MAX_TRIES;
 				if (tries >= MAX_TRIES) h.disconnect(Component.literal("Wrong password too many times."));
-				else say(p, "Wrong password. " + (MAX_TRIES - tries) + " tries left.", ChatFormatting.RED);
+				else say(p, "Wrong password. " + (MAX_TRIES - tries) + (MAX_TRIES - tries == 1 ? " try left." : " tries left."), ChatFormatting.RED);
 			}
 			return true;
 		}

@@ -1,0 +1,50 @@
+   /** A section title with a thin line after it, as in 1.14.4 (and "Servers you add show up here." when it is empty). */
+   public static class EoHeader extends ServerSelectionList.Entry {
+      private final Minecraft minecraft = Minecraft.getInstance();
+      private final String text;
+      private final int color;
+      private final @Nullable String note;
+      boolean empty;
+
+      public EoHeader(final String text, final int color, final @Nullable String note) {
+         this.text = text;
+         this.color = color;
+         this.note = note;
+      }
+
+      @Override
+      public void extractContent(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final boolean hovered, final float a) {
+         int x = this.getContentX() + 2;
+         int right = this.getContentRight() - 4;
+         int y = this.empty ? this.getContentY() + 4 : this.getContentBottom() - 14;
+         graphics.text(this.minecraft.font, this.text, x, y, this.color);
+         int lineEnd = right;
+         if (this.note != null) {
+            int noteX = right - this.minecraft.font.width(this.note);
+            graphics.text(this.minecraft.font, this.note, noteX, y, 0xFF7F7F86);
+            lineEnd = noteX - 6;
+         }
+         int lineStart = x + this.minecraft.font.width(this.text) + 6;
+         if (lineEnd > lineStart) graphics.fill(lineStart, y + 4, lineEnd, y + 5, 0x40FFFFFF);
+         if (this.empty) graphics.text(this.minecraft.font, "Servers you add show up here.", x, y + 13, 0xFF8A8A92);
+      }
+
+      @Override
+      public boolean mouseClicked(final MouseButtonEvent event, final boolean doubleClick) {
+         return false;
+      }
+
+      @Override
+      public Component getNarration() {
+         return Component.literal(this.text);
+      }
+
+      @Override
+      protected boolean matches(final ServerSelectionList.Entry other) {
+         return other == this;
+      }
+
+      @Override
+      public void join() {
+      }
+   }

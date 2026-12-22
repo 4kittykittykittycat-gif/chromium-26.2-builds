@@ -1,0 +1,40 @@
+{
+  "key.category.rescale.bindings": "Rescale",
+  "key.rescale.edit_mode": "Hand-Editor (Sichtmodell)",
+  "config.rescale.title": "Skalierungseinstellungen",
+  "config.rescale.category.general": "Allgemein",
+  "config.rescale.option.enabled": "Mod aktivieren",
+  "config.rescale.option.preset": "Seitenverhältnis-Voreinstellung",
+  "config.rescale.option.preset.tooltip": "Wähle ein Standardverhältnis oder 'Benutzerdefiniert', um den Wert unten zu verwenden.",
+  "config.rescale.option.customRatio": "Benutzerdefiniertes Seitenverhältnis",
+  "config.rescale.option.customRatio.tooltip": "Wird nur verwendet, wenn 'Benutzerdefiniert' gewählt ist. Beispiele: 1.33 = 4:3, 1.77 = 16:9 (kleinerer Wert = mehr gestreckt)",
+  "config.rescale.option.preset.CUSTOM": "Benutzerdefiniert",
+  "config.rescale.option.preset.R_16_9": "16:9 (Standard)",
+  "config.rescale.option.preset.R_16_10": "16:10 (Laptop)",
+  "config.rescale.option.preset.R_4_3": "4:3 (CS:GO)",
+  "config.rescale.option.preset.R_5_4": "5:4 (Quadratisch)",
+  "config.rescale.option.viewModel": "Hand-Einstellungen (Egoperspektive)",
+  "config.rescale.option.viewModel.enabled": "Hand-Einstellungen aktivieren",
+  "config.rescale.option.viewModel.enabled.tooltip": "Ermöglicht das Anpassen von Position, Rotation und Skalierung der Hände.",
+  "config.rescale.category.position": "Position (Versatz)",
+  "config.rescale.category.rotation": "Rotation",
+  "config.rescale.category.scale": "Skalierung",
+  "config.rescale.option.viewModel.posX": "X-Versatz (Links/Rechts)",
+  "config.rescale.option.viewModel.posX.tooltip": "Bewegt die Hand seitlich.",
+  "config.rescale.option.viewModel.posY": "Y-Versatz (Hoch/Runter)",
+  "config.rescale.option.viewModel.posY.tooltip": "Bewegt die Hand vertikal.",
+  "config.rescale.option.viewModel.posZ": "Z-Versatz (Tiefe)",
+  "config.rescale.option.viewModel.posZ.tooltip": "Bewegt die Hand vor/zurück.",
+
+  "config.rescale.option.viewModel.rotX": "Rotation X (Neigung)",
+  "config.rescale.option.viewModel.rotX.tooltip": "Neigt den Arm nach vorne oder hinten.",
+
+  "config.rescale.option.viewModel.rotY": "Rotation Y (Drehung)",
+  "config.rescale.option.viewModel.rotY.tooltip": "Dreht den Arm nach links oder rechts.",
+
+  "config.rescale.option.viewModel.rotZ": "Rotation Z (Seitliche Neigung)",
+  "config.rescale.option.viewModel.rotZ.tooltip": "Neigt den Arm zur Seite.",
+
+  "config.rescale.option.viewModel.scale": "Handgröße (%)",
+  "config.rescale.option.viewModel.scale.tooltip": "100 = Normale Größe."
+}

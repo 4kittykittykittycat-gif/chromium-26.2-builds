@@ -1,0 +1,25 @@
+# Build outputs
+build/
+**/build/
+.gradle/
+node_modules/
+
+# Inputs the patcher recreates from your own official Minecraft 26.2 jar
+source/
+game/src/main/resources/assets/
+game/src/main/resources/data/
+
+# Generated link intermediates, logs and audio packs
+wasm-toolchain/generated/
+*.log
+*.zip
+
+# Local noise
+.DS_Store
+.idea/
+*.iml
+
+# Needed for a clean build: the game's own fonts and the slimmer copies of big mod pictures are zips
+!game/src/main/resources/assets/minecraft/font/*.zip
+!tools/slim-assets.zip
+node_modules/

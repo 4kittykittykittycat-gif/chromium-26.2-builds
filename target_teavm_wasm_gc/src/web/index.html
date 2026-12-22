@@ -1,0 +1,2388 @@
+<!DOCTYPE html>
+<html style="width:100%;height:100%;background-color:black;">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0" />
+	<title>Chromium Client</title>
+	<link rel="icon" type="image/png" href="favicon.png" />
+		<link rel="preload" href="classes.wasm?v=__EAGLER_BUILD_ID__" as="fetch" type="application/wasm" crossorigin="anonymous" />
+		<link rel="preload" href="mesh-worker.wasm?v=__EAGLER_BUILD_ID__" as="fetch" type="application/wasm" crossorigin="anonymous" />
+		<link rel="preload" href="server-worker.wasm?v=__EAGLER_BUILD_ID__" as="fetch" type="application/wasm" crossorigin="anonymous" />
+	<link rel="preload" href="assets.epk?v=__EAGLER_BUILD_ID__" as="fetch" crossorigin="anonymous" />
+	<link rel="preload" href="sounds.epk?v=__EAGLER_BUILD_ID__" as="fetch" crossorigin="anonymous" />
+	<style>
+		#loading_screen {
+			transition: opacity 180ms linear;
+		}
+		#loading_screen.is-ready {
+			opacity: 0;
+			pointer-events: none;
+		}
+		#boot_image {
+			display: block;
+			width: min(100vmin, 512px);
+			height: min(100vmin, 512px);
+			object-fit: contain;
+			image-rendering: pixelated;
+		}
+		#boot_status {
+			position: fixed;
+			left: 16px;
+			right: 16px;
+			bottom: max(18px, 4vh);
+			text-align: center;
+			font: 14px/1.35 ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace;
+			color: #4a4a4a;
+		}
+		#mojang_stage {
+			display: none;
+			width: min(75vw, 640px);
+			aspect-ratio: 4 / 1;
+		}
+		#mojang_stage .half {
+			display: block;
+			width: calc(50% + 1px);
+			height: 100%;
+			background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAMAAADDpiTIAAADAFBMVEUAAAD///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////8HPQsIAAAA/3RSTlMAAQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyAhIiMkJSYnKCkqKywtLi8wMTIzNDU2Nzg5Ojs8PT4/QEFCQ0RFRkdISUpLTE1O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");
+			background-repeat: no-repeat;
+			background-size: 100% 200%;
+			image-rendering: pixelated;
+		}
+		#mojang_stage .left { background-position: center top; }
+		#mojang_stage .right {
+			margin-left: -2px;
+			background-position: center bottom;
+		}
+		#loading_screen.minecraft-stage { background: #ef323d !important; }
+		#loading_screen.minecraft-stage #boot_image,
+		#loading_screen.minecraft-stage #boot_status { display: none; }
+		#loading_screen.minecraft-stage #mojang_stage { display: flex; }
+		#rotate_device {
+			display: none;
+		}
+		@media (orientation: portrait) and (pointer: coarse) {
+			#rotate_device {
+				position: fixed;
+				z-index: 2147483647;
+				inset: 0;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				gap: 22px;
+				padding: 32px;
+				box-sizing: border-box;
+				background: #111;
+				color: #fff;
+				text-align: center;
+				font: 16px/1.45 ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace;
+			}
+			#rotate_device .phone {
+				width: 42px;
+				height: 70px;
+				border: 4px solid #fff;
+				border-radius: 7px;
+				box-sizing: border-box;
+				transform: rotate(90deg);
+			}
+			#rotate_device strong {
+				display: block;
+				margin-bottom: 5px;
+				font-size: 19px;
+			}
+		}
+		@media (prefers-reduced-motion: reduce) {
+			#loading_screen { transition: none; }
+		}
+	</style>
+		<script type="text/javascript">
+			window.__eaglerPerfEnabled = window.location.search.indexOf("perfdebug") >= 0;
+			/* chromium-perf-v1: Performance Mode. Shared by the launcher (#perf=1 / #perf=0), the in-game
+			   button (window.chromiumPerf.set) and the renderer. It renders the game at a lower resolution
+			   by lowering the devicePixelRatio the game sees; the game re-reads it every frame, so the
+			   switch takes effect immediately. Nothing in the player's options is changed. */
+			(function () {
+				var KEY = "chromium.perf.v1";
+				var on = false;
+				try { on = localStorage.getItem(KEY) === "1"; } catch (e) { }
+				try {
+					var m = /[#&]perf=([01])(?:&|$)/.exec(window.location.hash);
+					if (m) { on = m[1] === "1"; try { localStorage.setItem(KEY, on ? "1" : "0"); } catch (e) { } }
+				} catch (e) { }
+				var getReal = null;
+				try {
+					var o = window, d = null;
+					while (o && !d) { d = Object.getOwnPropertyDescriptor(o, "devicePixelRatio"); o = Object.getPrototypeOf(o); }
+					if (d && typeof d.get === "function") getReal = d.get;
+				} catch (e) { }
+				function real() {
+					try { var v = getReal ? getReal.call(window) : 1; return (typeof v === "number" && v > 0) ? v : 1; } catch (e) { return 1; }
+				}
+				var api = {
+					on: on,
+					// resolution while on: at most 1 pixel per CSS pixel, then 75% of that
+					scale: 0.75,
+					realPixelRatio: real,
+					set: function (v) {
+						api.on = !!v;
+						try { localStorage.setItem(KEY, api.on ? "1" : "0"); } catch (e) { }
+					}
+				};
+				window.chromiumPerf = api;
+				if (getReal) {
+					try {
+						Object.defineProperty(window, "devicePixelRatio", {
+							configurable: true,
+							get: function () { return real(); }
+						});
+					} catch (e) { }
+				}
+			})();
+			// Local diagnostic A/B controls.
+			(function () {
+				var params = new URLSearchParams(window.location.search);
+				window.__eaglerChunkUnloadHardCap = params.get("chunkunload") === "capped";
+			})();
+			// Crash recovery.
+			(function () {
+				var JOURNAL_KEY = "eaglercraft26.crashJournal.v2";
+				var REPORT_KEY = "eaglercraft26.lastCrashReport.v2";
+				var ACK_KEY = "eaglercraft26.dismissedCrash.v2";
+				function read(key) {
+					try { var value = localStorage.getItem(key); return value ? JSON.parse(value) : null; }
+					catch (e) { return null; }
+				}
+				function write(key, value) {
+					try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+					catch (e) { return false; }
+				}
+				function copy(value) {
+					try { return JSON.parse(JSON.stringify(value)); } catch (e) { return null; }
+				}
+				function runtimeSnapshot() {
+					var memory = null;
+					try {
+						if (performance && performance.memory) {
+							memory = {
+								usedJSHeapSize: performance.memory.usedJSHeapSize || 0,
+								totalJSHeapSize: performance.memory.totalJSHeapSize || 0,
+								jsHeapSizeLimit: performance.memory.jsHeapSizeLimit || 0
+							};
+						}
+					} catch (e) {}
+					return {
+						at: Date.now(),
+						memory: memory,
+						meshWorkers: copy(window.__meshWorkerPool),
+						shaderPack: copy(window.__eaglerShaderPack),
+						perfClient: copy(window.__eaglerPerfClient)
+					};
+				}
+
+				var previous = read(JOURNAL_KEY);
+				window.__eaglerPreviousJournal = previous;
+				var acknowledged = read(ACK_KEY);
+				var previousAge = previous ? Date.now() - (previous.heartbeat || 0) : Infinity;
+				var previousFatal = !!(previous && previous.state === "fatal"
+					&& previous.sessionId && (previous.fatalKind || previous.error || previous.report)
+					&& previousAge < 7 * 86400000);
+				// An unfinished heartbeat is not proof of a crash: tab closing, browser
+				// suspension and another live tab can all leave a running journal behind.
+				// Only recover an explicitly recorded fatal error.
+				var previousReport = previousFatal ? copy(previous) : null;
+				if (previousReport && acknowledged && acknowledged.sessionId === previousReport.sessionId) {
+					previousReport = null;
+				}
+				window.__eaglerRecoveredCrash = previousReport;
+				var journal = {
+					version: 2,
+					build: "__EAGLER_BUILD_ID__",
+					sessionId: Date.now().toString(36) + "-" + Math.random().toString(36).slice(2),
+					startedAt: Date.now(),
+					heartbeat: Date.now(),
+					state: "booting",
+					stage: "shell",
+					url: location.href,
+					userAgent: navigator.userAgent || "",
+					platform: navigator.platform || "",
+					hardwareConcurrency: navigator.hardwareConcurrency || 0,
+					deviceMemory: navigator.deviceMemory || 0,
+					telemetry: runtimeSnapshot(),
+					logTail: []
+				};
+				function save() {
+					journal.heartbeat = Date.now();
+					journal.telemetry = runtimeSnapshot();
+					try {
+						journal.logTail = (window.__log || []).slice(-120).map(function (line) {
+							line = "" + line;
+							return line.length > 2048 ? line.slice(0, 2048) + "...[truncated]" : line;
+						});
+					} catch (e) {}
+					write(JOURNAL_KEY, journal);
+				}
+				function fatal(kind, error) {
+					journal.state = "fatal";
+					journal.fatalKind = kind || "unknown";
+					journal.error = "" + (error && (error.stack || error.message || error));
+					save();
+				}
+				window.__eaglerCrashJournal = {
+					stage: function (name) {
+						journal.stage = name || journal.stage;
+						if (name === "game-ready" && journal.state !== "fatal") journal.state = "running";
+						save();
+					},
+					fatal: fatal,
+					snapshot: function () { save(); return copy(journal); },
+					previous: window.__eaglerRecoveredCrash,
+					isLowMemoryRecovery: function () {
+						return !!(window.__eaglerRecoveredCrash
+							&& /Mac|iPhone|iPad|iPod/.test(navigator.platform + " " + navigator.userAgent));
+					}
+				};
+				window.__eaglerPersistCrashReport = function (text) {
+					var full = "" + text;
+					var cached = full.length > 524288 ? full.slice(0, 524288)
+						+ "\n\n[report truncated by persistent cache; original characters=" + full.length + "]" : full;
+					journal.report = cached;
+					journal.reportLength = full.length;
+					fatal("java-crash", cached.length > 65536 ? cached.slice(0, 65536) + "...[truncated]" : cached);
+					write(REPORT_KEY, { at: Date.now(), report: cached, originalLength: full.length, journal: copy(journal) });
+				};
+				window.__eaglerShowShellCrash = function (error) {
+					fatal("shell-crash", error);
+					try {
+						var root = document.getElementById("game_frame") || document.body;
+						var panel = document.createElement("div");
+						panel.className = "_eaglercraftX_crash_element";
+						panel.style.cssText = "position:fixed;z-index:2147483647;inset:0;background:#fff;color:#111;"
+							+ "padding:32px;box-sizing:border-box;overflow:auto;font:14px monospace;white-space:pre-wrap";
+						var why = "" + (journal.error || ""), help = "";
+						if (typeof WebAssembly === "undefined" || /gc types|wasm-?gc|exnref|exception handling|invalid (value )?type|unknown type|js-string|unexpected (opcode|section)|CompileError/i.test(why)) {
+							help = "Your browser is too old to run Chromium Client.\n\nUpdate your browser, or play in Google Chrome or Microsoft Edge.";
+						} else if (/out of memory|allocation failed|memory access out of bounds|Array buffer allocation|RangeError[^\n]*(memory|allocat)|RuntimeError: unreachable/i.test(why)) {
+							help = "Your browser ran out of memory while loading Chromium Client.\n\nClose other tabs and reload the page."
+								+ (/Firefox\//.test(navigator.userAgent) ? "\nFirefox needs much more memory for this game: Google Chrome or Microsoft Edge load it far more reliably." : "")
+								+ ((navigator.deviceMemory || 8) <= 4 ? "\nThis device has little memory; the Performance engine in the launcher uses the least." : "");
+						}
+						panel.textContent = (help ? help + "\n\n\nDetails:\n" : "Chromium Client could not continue.\n\n") + why
+							+ "\n\nThis report was cached and will still be available after reloading.";
+						if (help) panel.style.cssText += ";font:15px/1.5 system-ui,sans-serif";
+						root.appendChild(panel);
+					} catch (e) {}
+				};
+				function markNavigation() {
+					if (journal.state !== "fatal") {
+						journal.state = "navigation";
+						journal.stage = "page-unload";
+						save();
+					}
+				}
+				window.addEventListener("beforeunload", markNavigation);
+				window.addEventListener("pagehide", markNavigation);
+				window.addEventListener("error", function (event) {
+					// Optional scripts can throw without stopping the game. Keep their
+					// diagnostics, but let explicit game/shell crash handlers mark failure.
+					var error = event && event.error;
+					if (error && typeof WebAssembly !== "undefined"
+							&& error instanceof WebAssembly.RuntimeError) {
+						fatal("wasm-trap", error);
+					} else {
+						journal.lastWindowError = "" + (error && (error.stack || error.message) || event && event.message || "Unknown error");
+						save();
+					}
+				});
+				window.addEventListener("unhandledrejection", function (event) {
+					var reason = event && event.reason;
+					if (reason && /out of memory|allocation failed|memory access out of bounds/i.test(
+						"" + (reason.stack || reason.message || reason))) {
+						fatal("memory-pressure", reason);
+					}
+				});
+				var lastMainPulse = performance.now();
+				setInterval(function () {
+					var now = performance.now();
+					var delayed = now - lastMainPulse;
+					lastMainPulse = now;
+					// Background tabs and suspended devices deliberately throttle timers. Only
+					// record a visible, game-ready main-thread stall after it has recovered.
+					if (journal.state === "running" && !document.hidden && delayed >= 15000) {
+						journal.stallCount = (journal.stallCount || 0) + 1;
+						journal.lastStall = {
+							at: Date.now(),
+							durationMs: Math.round(delayed),
+							telemetry: runtimeSnapshot()
+						};
+						try { console.warn("[shell] recovered visible main-thread stall: "
+							+ Math.round(delayed) + " ms"); } catch (e) {}
+					}
+					save();
+				}, 2000);
+				document.addEventListener("visibilitychange", function () {
+					lastMainPulse = performance.now();
+				});
+				save();
+
+				function showRecovered() {
+					if (!window.__eaglerRecoveredCrash || !document.body) return;
+					var cached = read(REPORT_KEY);
+					if (!cached || !cached.journal
+							|| cached.journal.sessionId !== window.__eaglerRecoveredCrash.sessionId) {
+						cached = null;
+					}
+					var bar = document.createElement("div");
+					bar.id = "eagler_recovered_crash";
+					bar.style.cssText = "position:fixed;z-index:2147483647;left:12px;right:12px;bottom:12px;"
+						+ "background:#1d1d1d;color:#fff;border:1px solid #777;padding:12px;font:13px sans-serif";
+					var text = document.createElement("span");
+					text.textContent = "A crash was recorded in the previous game session. Its report is available below.";
+					bar.appendChild(text);
+					function button(label, action) {
+						var b = document.createElement("button");
+						b.textContent = label;
+						b.style.cssText = "margin-left:10px;padding:5px 9px";
+						b.onclick = action;
+						bar.appendChild(b);
+					}
+					function acknowledge() {
+						var recovered = window.__eaglerRecoveredCrash;
+						if (!recovered) return;
+						write(ACK_KEY, {
+							sessionId: recovered.sessionId,
+							at: Date.now()
+						});
+						try { localStorage.removeItem(REPORT_KEY); } catch (e) {}
+						window.__eaglerRecoveredCrash = null;
+						window.__eaglerCrashJournal.previous = null;
+						cached = null;
+					}
+					button("Download Report", function () {
+						var payload = cached || { journal: window.__eaglerRecoveredCrash };
+						var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+						var url = URL.createObjectURL(blob);
+						var a = document.createElement("a");
+						a.href = url; a.download = "eaglercraft-recovered-crash.json"; a.click();
+						setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+					});
+					button("Dismiss", function () {
+						acknowledge();
+						if (bar.parentNode) bar.parentNode.removeChild(bar);
+					});
+					document.body.appendChild(bar);
+				}
+				if (document.readyState === "loading") {
+					document.addEventListener("DOMContentLoaded", showRecovered, { once: true });
+				} else {
+					showRecovered();
+				}
+			})();
+			// Harness logging.
+		window.__log = [];
+		// Keep enough history for lifecycle/performance gates and crash reports,
+		// but do not retain every log line for the lifetime of a long browser
+		// session. Perf-debug entity/worldgen traces otherwise grow without bound.
+		(function (log) {
+			var push = Array.prototype.push;
+			log.push = function () {
+				var length = push.apply(log, arguments);
+				if (length > 8192) {
+					log.splice(0, length - 4096);
+				}
+				return log.length;
+			};
+		})(window.__log);
+		window.__err = null;
+		(function () {
+			var _l = console.log, _e = console.error, _w = console.warn;
+			function push(tag, a) { try { window.__log.push(tag + Array.prototype.join.call(a, " ")); } catch (x) {} }
+			console.log = function () { push("L:", arguments); _l.apply(console, arguments); };
+			console.error = function () { push("E:", arguments); _e.apply(console, arguments); };
+			console.warn = function () { push("W:", arguments); _w.apply(console, arguments); };
+			window.addEventListener("error", function (ev) {
+				window.__err = "ERROR: " + (ev && ev.message) + " @ " + (ev && ev.filename) + ":" + (ev && ev.lineno);
+				window.__log.push("WINERR:" + window.__err);
+				// Preserve named Wasm frames for uncaught traps.
+				try {
+					var st = ev && ev.error && ev.error.stack;
+					if (st) {
+						(window.__winErrStacks = window.__winErrStacks || []).push("" + st);
+						window.__log.push("WINERRSTACK:" + st);
+					}
+				} catch (x) {}
+			});
+			window.addEventListener("unhandledrejection", function (ev) {
+				var r = ev && ev.reason;
+				window.__log.push("REJECT:" + (r && (r.stack || r.message || r)) );
+			});
+		})();
+
+		// Clipboard resilience. Host pages can run this client inside a frame
+		// (loader SVGs, embedded players, cross-origin embeds) where
+		// navigator.clipboard.writeText() rejects or never settles and readText()
+		// may hang forever. The game copies codes fire-and-forget, so a blocked
+		// copy used to fail silently and the direct-connect invite/answer exchange
+		// could never complete. Normalize both directions here: try the legacy
+		// selection copy first (it keeps working across frame permission policies),
+		// fall back to a selectable overlay that needs no modal permission, and
+		// bound readText() so a stalled clipboard cannot freeze the paste button.
+		(function () {
+			if (window.__eaglerClipboardShim) return;
+			window.__eaglerClipboardShim = true;
+			var WRITE_TIMEOUT_MS = 1500;
+			var READ_TIMEOUT_MS = 1500;
+			var realClipboard = null;
+			try { realClipboard = navigator.clipboard || null; } catch (e) { realClipboard = null; }
+			var realWrite = null, realRead = null;
+			try { if (realClipboard && typeof realClipboard.writeText === "function") realWrite = realClipboard.writeText.bind(realClipboard); } catch (e) {}
+			try { if (realClipboard && typeof realClipboard.readText === "function") realRead = realClipboard.readText.bind(realClipboard); } catch (e) {}
+			function note(message) {
+				try { console.warn("[shell] clipboard: " + message); } catch (e) {}
+			}
+			// Synchronous legacy path. document.execCommand("copy") is not gated by
+			// the async clipboard permission, so it still works inside cross-origin
+			// frames while the click gesture that requested the copy is active.
+			function legacyCopy(text) {
+				try {
+					if (!document.body || typeof document.execCommand !== "function") return false;
+					var area = document.createElement("textarea");
+					area.value = text;
+					area.setAttribute("readonly", "readonly");
+					area.style.cssText = "position:fixed;top:0;left:-9999px;opacity:0;";
+					var selection = null;
+					var saved = null;
+					try {
+						selection = document.getSelection ? document.getSelection() : null;
+						if (selection && selection.rangeCount > 0) saved = selection.getRangeAt(0);
+					} catch (e) { saved = null; }
+					document.body.appendChild(area);
+					var ok = false;
+					try {
+						area.focus({ preventScroll: true });
+						area.select();
+						ok = document.execCommand("copy");
+					} catch (e) { ok = false; }
+					if (area.parentNode) area.parentNode.removeChild(area);
+					try { if (selection) { selection.removeAllRanges(); if (saved) selection.addRange(saved); } } catch (e) {}
+					return ok === true;
+				} catch (e) {
+					return false;
+				}
+			}
+			// Modal-free overlay: window.prompt() is unavailable when the host page
+			// sandboxes modals away, but a plain textarea still works. The manual
+			// copy value starts selected, so Ctrl/Cmd+C is enough to copy it.
+			function clipboardPanel(options) {
+				var previous = document.getElementById("eagler_clipboard_panel");
+				if (previous && previous.parentNode) previous.parentNode.removeChild(previous);
+				var panel = document.createElement("div");
+				panel.id = "eagler_clipboard_panel";
+				panel.style.cssText = "position:fixed;z-index:2147483647;inset:0;background:rgba(0,0,0,0.55);display:flex;"
+					+ "align-items:center;justify-content:center;padding:24px;box-sizing:border-box;font:14px/1.5 sans-serif;";
+				var card = document.createElement("div");
+				card.style.cssText = "background:#1d1d1d;color:#fff;border:1px solid #777;border-radius:6px;"
+					+ "padding:18px;max-width:640px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,0.5);";
+				var heading = document.createElement("div");
+				heading.textContent = options.title;
+				heading.style.cssText = "font-size:16px;font-weight:600;margin-bottom:8px;";
+				var hint = document.createElement("div");
+				hint.textContent = options.hint;
+				hint.style.cssText = "margin-bottom:10px;color:#ddd;";
+				var area = document.createElement("textarea");
+				area.value = options.text || "";
+				if (!options.paste) area.setAttribute("readonly", "readonly");
+				area.style.cssText = "width:100%;height:64px;box-sizing:border-box;font:12px/1.4 ui-monospace,monospace;"
+					+ "background:#111;color:#fff;border:1px solid #555;border-radius:4px;padding:8px;resize:none;";
+				var row = document.createElement("div");
+				row.style.cssText = "margin-top:12px;display:flex;gap:10px;justify-content:flex-end;";
+				var settled = false;
+				function close(result) {
+					if (settled) return;
+					settled = true;
+					try { if (panel.parentNode) panel.parentNode.removeChild(panel); } catch (e) {}
+					if (options.done) options.done(result);
+				}
+				function button(label, primary, action) {
+					var b = document.createElement("button");
+					b.textContent = label;
+					b.style.cssText = "padding:8px 14px;border-radius:4px;border:1px solid #777;cursor:pointer;font:inherit;"
+						+ (primary ? "background:#4c8bf5;color:#fff;border-color:#4c8bf5;" : "background:#333;color:#eee;");
+					b.onclick = action;
+					row.appendChild(b);
+				}
+				if (options.paste) {
+					button("Paste", true, function () {
+						var v = area.value;
+						// Direct-connect codes ("EG...") lose stray line breaks; other text keeps its spaces.
+						close(/^\s*EG/.test(v) ? v.replace(/\s+/g, "") : v.replace(/^\s+|\s+$/g, ""));
+					});
+					button("Cancel", false, function () { close(null); });
+				} else {
+					button("Copy", true, function () {
+						if (legacyCopy(area.value)) close(true);
+						else { area.focus(); area.select(); }
+					});
+					button("Close", false, function () { close(false); });
+				}
+				// Do not let typed/pasted keys reach the game's hotkey handlers.
+				["keydown", "keyup", "keypress"].forEach(function (type) {
+					area.addEventListener(type, function (event) {
+						if (event.key === "Escape") { close(options.paste ? null : false); return; }
+						try { event.stopPropagation(); } catch (e) {}
+					});
+				});
+				card.appendChild(heading);
+				card.appendChild(hint);
+				card.appendChild(area);
+				card.appendChild(row);
+				panel.appendChild(card);
+				(document.body || document.documentElement).appendChild(panel);
+				try { area.focus(); area.select(); } catch (e) {}
+				return panel;
+			}
+			function showCopyPanel(text, resolve) {
+				freeTheScreen(); // Chromium Client: the panel is invisible behind fullscreen / pointer lock
+				clipboardPanel({
+					title: "Automatic copy was blocked here",
+					hint: "The code below is already selected. Press Ctrl+C (Cmd+C on macOS) to copy it, then send it to your friend.",
+					text: text,
+					paste: false,
+					done: function () { resolve(false); }
+				});
+			}
+			function showPastePanel(resolve, isSettled) {
+				function show() {
+					if (isSettled()) return;
+					clipboardPanel({
+						title: "Automatic paste was blocked here",
+						hint: "Click in the box below, press Ctrl+V (Cmd+V on macOS) to paste the code, then press Use this code.",
+						text: "",
+						paste: true,
+						done: function (text) { resolve(text == null ? null : String(text)); }
+					});
+				}
+				// A pending browser permission prompt keeps readText() unresolved for as
+				// long as the user needs to answer it; only treat it as a stall after
+				// the browser itself reports the permission as blocked.
+				try {
+					if (navigator.permissions && navigator.permissions.query) {
+						navigator.permissions.query({ name: "clipboard-read" }).then(function (status) {
+							if (status && status.state === "prompt") setTimeout(show, 10000);
+							else show();
+						}, show);
+						return;
+					}
+				} catch (e) {}
+				show();
+			}
+			function writeClipboard(text) {
+				var value = text == null ? "" : String(text);
+				if (legacyCopy(value)) return Promise.resolve(true);
+				if (!realWrite) {
+					note("writeText unavailable; showing the manual copy panel");
+					return new Promise(function (resolve) { showCopyPanel(value, resolve); });
+				}
+				return new Promise(function (resolve) {
+					var settled = false;
+					var timer = setTimeout(function () {
+						if (settled) return;
+						settled = true;
+						note("writeText did not settle; showing the manual copy panel");
+						showCopyPanel(value, resolve);
+					}, WRITE_TIMEOUT_MS);
+					try {
+						realWrite(value).then(function () {
+							if (settled) return;
+							settled = true;
+							clearTimeout(timer);
+							resolve(true);
+						}, function (error) {
+							if (settled) return;
+							settled = true;
+							clearTimeout(timer);
+							note("writeText was blocked (" + ((error && (error.name || error.message)) || error) + "); showing the manual copy panel");
+							showCopyPanel(value, resolve);
+						});
+					} catch (error) {
+						if (settled) return;
+						settled = true;
+						clearTimeout(timer);
+						note("writeText threw (" + error + "); showing the manual copy panel");
+						showCopyPanel(value, resolve);
+					}
+				});
+			}
+			/* chromium-extras-v1 */
+			// Chromium Client extras (added by hotfix\chromium-extras.ps1):
+			// 1. Built-in resource packs: on first start, the packs in chromium-packs.js are put in
+			//    the game's resourcepacks folder, so they show under "Available" in every instance.
+			//    Runs once (and again only when the pack bundle changes); packs you delete stay deleted.
+			// 4. Settings save fix: trims the old end left behind when a mod config is saved shorter,
+			//    and repairs configs saved wrong before (otherwise mods go back to their defaults).
+			// 5. Native Ping: uses the Native Ping app on this PC (download version) instead of a Wisp VPS.
+			// 3. Voice chat: window.chromiumVoice, the browser engine for Simple Voice Chat (at the end).
+			// 6. Auto resolution in Performance Mode (see chromium-autores-v1 below).
+			// 2. SRV records: servers like play.divinesmp.org point to their real address with a DNS
+			//    "SRV" record that browsers can't read. Before a Java server connection goes through
+			//    the Wisp relay, the record is looked up over DNS-over-HTTPS and the real host/port used.
+			(function () {
+				var DB = "_net_lax1dude_eaglercraft_v1_8_internal_PlatformFilesystem_1_8_8_worlds";
+				var KEY = "chromium.packs.installed";
+				function log(m) { try { console.log("[Chromium] " + m); } catch (e) { } }
+				function installPacks(P, done) {
+					var bin;
+					try {
+						var s = atob(P.data);
+						bin = new Uint8Array(s.length);
+						for (var i = 0; i < s.length; i++) bin[i] = s.charCodeAt(i);
+					} catch (e) { log("pack bundle unreadable: " + e); done(false); return; }
+					var req;
+					try { req = indexedDB.open(DB, 1); } catch (e) { done(false); return; }
+					req.onupgradeneeded = function () {
+						var db = req.result;
+						if (!db.objectStoreNames.contains("filesystem")) db.createObjectStore("filesystem", { keyPath: ["path"] });
+					};
+					req.onerror = req.onblocked = function () { log("could not open the game storage for packs"); done(false); };
+					req.onsuccess = function () {
+						var db = req.result, tx, st;
+						try { tx = db.transaction("filesystem", "readwrite"); st = tx.objectStore("filesystem"); }
+						catch (e) { db.close(); done(false); return; }
+						var added = [];
+						tx.oncomplete = function () { db.close(); if (added.length) log("added resource packs: " + added.join(", ")); done(true); };
+						tx.onerror = tx.onabort = function () { try { db.close(); } catch (e) { } log("writing packs failed"); done(false); };
+						st.put({ path: "resourcepacks/.eaglerfsdir", data: new ArrayBuffer(0) });
+						P.packs.forEach(function (name) {
+							var dir = "resourcepacks/" + name + "/";
+							var check = st.get([dir + ".eaglerfsdir"]);
+							check.onsuccess = function () {
+								if (check.result) return; // already there (or the player has it)
+								added.push(name);
+								for (var k = 0; k < P.index.length; k++) {
+									var e = P.index[k];
+									if (e[0].lastIndexOf(dir, 0) !== 0) continue;
+									st.put({ path: e[0], data: bin.slice(e[1], e[1] + e[2]).buffer });
+								}
+							};
+						});
+					};
+				}
+				var ready;
+				try {
+					var have = null;
+					try { have = localStorage.getItem(KEY); } catch (e) { }
+					if (have && have === "packs-2026-10-19a") ready = Promise.resolve();
+				} catch (e) { }
+				if (!ready) ready = new Promise(function (resolve) {
+					var finished = false;
+					function done(ok) {
+						if (finished) return;
+						finished = true;
+						var v = window.__chromiumPackData && window.__chromiumPackData.version;
+						if (ok && v) { try { localStorage.setItem(KEY, v); } catch (e) { } }
+						window.__chromiumPackData = null;
+						resolve();
+					}
+					setTimeout(function () { done(false); }, 45000); // never hold the game back for long
+					var s = document.createElement("script");
+					s.src = "chromium-packs.js";
+					s.onerror = function () { log("chromium-packs.js not found next to the client; no built-in packs"); done(false); };
+					s.onload = function () {
+						var P = window.__chromiumPackData;
+						if (!P || !P.index) { done(false); return; }
+						var have = null;
+						try { have = localStorage.getItem(KEY); } catch (e) { }
+						if (have === P.version) { done(false); return; }
+						installPacks(P, done);
+					};
+					(document.head || document.documentElement).appendChild(s);
+				});
+				window.__chromiumPacksReady = ready;
+			})();
+			/* chromium-settings-fix-v1 */
+			(function () {
+				// Settings save fix (Oct 23): the game's file layer does not cut a file short when it is
+				// saved again with less text, so the end of the old file stays behind. Mod configs (Sodium,
+				// Chromium Visuals, AppleSkin, ...) then fail to load on the next start and go back to
+				// defaults. This trims the leftover
+				// bytes when a file is saved, and repairs files that were already saved wrong.
+				var DB = "_net_lax1dude_eaglercraft_v1_8_internal_PlatformFilesystem_1_8_8_worlds";
+				function log(m) { try { console.log("[Chromium] " + m); } catch (e) { } }
+				function isJsonPath(p) {
+					if (p.lastIndexOf("resourcepacks/", 0) === 0 || p.lastIndexOf("saves/", 0) === 0) return false;
+					return /\.(json|json5|jsonc)$/i.test(p);
+				}
+				function isWs(c) { return c === 32 || c === 9 || c === 10 || c === 13 || c === 0xA0 || c === 0xFEFF; }
+				// End of the first complete JSON object/array (strings, escapes and comments understood), or -1.
+				function jsonEnd(b) {
+					var n = b.length, i = 0, depth = 0, started = false;
+					if (n >= 3 && b[0] === 0xEF && b[1] === 0xBB && b[2] === 0xBF) i = 3;
+					for (; i < n; i++) {
+						var c = b[i];
+						if (c === 34 || c === 39) { // " or ' (json5)
+							if (!started) return -1;
+							var q = c;
+							for (i++; i < n; i++) {
+								if (b[i] === 92) { i++; continue; }
+								if (b[i] === q) break;
+							}
+							if (i >= n) return -1;
+							continue;
+						}
+						if (c === 47 && i + 1 < n && b[i + 1] === 47) { while (i < n && b[i] !== 10) i++; continue; }
+						if (c === 47 && i + 1 < n && b[i + 1] === 42) {
+							i += 2;
+							while (i + 1 < n && !(b[i] === 42 && b[i + 1] === 47)) i++;
+							i++;
+							continue;
+						}
+						if (c === 123 || c === 91) { depth++; started = true; continue; }
+						if (c === 125 || c === 93) {
+							if (!started) return -1;
+							depth--;
+							if (depth === 0) return i + 1;
+							if (depth < 0) return -1;
+							continue;
+						}
+						if (!started && !isWs(c)) return -1;
+					}
+					return -1;
+				}
+				function fixJson(b) {
+					var end = jsonEnd(b);
+					if (end < 0 || end >= b.length) return null;
+					for (var i = end; i < b.length; i++) if (!isWs(b[i])) return b.slice(0, end);
+					return null;
+				}
+				function fixFor(path, b) {
+					if (!b || !b.length) return null;
+					if (isJsonPath(path)) return fixJson(b);
+					return null;
+				}
+				function bytesOf(d) {
+					if (d instanceof ArrayBuffer) return new Uint8Array(d);
+					if (ArrayBuffer.isView(d)) return new Uint8Array(d.buffer, d.byteOffset, d.byteLength);
+					return null;
+				}
+				// 1. trim when the game saves a file
+				try {
+					var P = IDBObjectStore.prototype, nativePut = P.put;
+					if (!P.__chromiumSettingsFix) {
+						P.__chromiumSettingsFix = true;
+						P.put = function (value, k) {
+							try {
+								if (value && typeof value.path === "string" && this.name === "filesystem" && this.transaction && this.transaction.db && this.transaction.db.name === DB) {
+									var fixed = fixFor(value.path, bytesOf(value.data));
+									if (fixed) {
+										var copy = {};
+										for (var f in value) if (Object.prototype.hasOwnProperty.call(value, f)) copy[f] = value[f];
+										copy.data = fixed.buffer.byteLength === fixed.length ? fixed.buffer : fixed.slice().buffer;
+										value = copy;
+										log("settings saved cleanly: " + value.path);
+									}
+								}
+							} catch (e) { }
+							return arguments.length > 1 ? nativePut.call(this, value, k) : nativePut.call(this, value);
+						};
+					}
+				} catch (e) { }
+				// 2. repair files saved wrong before this fix, before the game opens its storage
+				var repair = new Promise(function (resolve) {
+					var finished = false;
+					function done() { if (!finished) { finished = true; resolve(); } }
+					setTimeout(done, 8000);
+					var req;
+					try { req = indexedDB.open(DB, 1); } catch (e) { done(); return; }
+					req.onupgradeneeded = function () {
+						var db = req.result;
+						if (!db.objectStoreNames.contains("filesystem")) db.createObjectStore("filesystem", { keyPath: ["path"] });
+					};
+					req.onerror = req.onblocked = function () { done(); };
+					req.onsuccess = function () {
+						var db = req.result, tx, st;
+						try { tx = db.transaction("filesystem", "readwrite"); st = tx.objectStore("filesystem"); }
+						catch (e) { db.close(); done(); return; }
+						var fixedNames = [];
+						tx.oncomplete = function () { db.close(); if (fixedNames.length) log("repaired settings: " + fixedNames.join(", ")); done(); };
+						tx.onerror = tx.onabort = function () { try { db.close(); } catch (e) { } done(); };
+						var cur = st.openKeyCursor ? st.openKeyCursor() : st.openCursor();
+						cur.onsuccess = function () {
+							var c = cur.result;
+							if (!c) return;
+							var k = c.key, p = (k && k.length) ? k[0] : k;
+							if (typeof p !== "string") { c.continue(); return; }
+							if (p.lastIndexOf("resourcepacks/", 0) === 0) { c.continue(["resourcepacks/\uffff"]); return; }
+							if (p.lastIndexOf("saves/", 0) === 0) { c.continue(["saves/\uffff"]); return; }
+							if (isJsonPath(p)) {
+								var g = st.get([p]);
+								g.onsuccess = function () {
+									var r = g.result;
+									if (!r) return;
+									var fixed = fixFor(p, bytesOf(r.data));
+									if (!fixed) return;
+									r.data = fixed.slice().buffer;
+									nativePut.call(st, r);
+									fixedNames.push(p);
+								};
+							}
+							c.continue();
+						};
+						cur.onerror = function () { };
+					};
+				});
+				var before = window.__chromiumPacksReady;
+				window.__chromiumPacksReady = Promise.all([before ? before.catch(function () { }) : null, repair]);
+			})();
+			/* chromium-settings-fix-end */
+			(function () {
+				if (window.__chromiumSrvPatched || typeof WebSocket !== "function") return;
+				window.__chromiumSrvPatched = true;
+				var NativeWS = WebSocket, nativeSend = NativeWS.prototype.send, cache = {};
+				function log(m) { try { console.log("[Chromium] " + m); } catch (e) { } }
+				function isIP(h) { return /^\d{1,3}(\.\d{1,3}){3}$/.test(h) || h.indexOf(":") >= 0; }
+				function timeout(p, ms) {
+					return new Promise(function (res, rej) {
+						var t = setTimeout(function () { rej(new Error("timeout")); }, ms);
+						p.then(function (v) { clearTimeout(t); res(v); }, function (e) { clearTimeout(t); rej(e); });
+					});
+				}
+				function parse(j) {
+					var a = ((j && j.Answer) || []).filter(function (r) { return r && r.type === 33 && typeof r.data === "string"; }).map(function (r) {
+						var p = r.data.trim().split(/\s+/);
+						return { pr: +p[0], w: +p[1], port: +p[2], host: String(p[3] || "").replace(/\.$/, "") };
+					}).filter(function (r) { return r.host && r.port > 0 && r.port < 65536; });
+					a.sort(function (x, y) { return (x.pr - y.pr) || (y.w - x.w); });
+					return a[0] || null;
+				}
+				function query(url, headers) {
+					return fetch(url, { headers: headers || {}, credentials: "omit", cache: "no-store" }).then(function (r) {
+						if (!r.ok) throw new Error("HTTP " + r.status);
+						return r.json();
+					}).then(parse);
+				}
+				function lookup(host) {
+					var c = cache[host];
+					if (c && c.exp > Date.now()) return c.p;
+					var name = encodeURIComponent("_minecraft._tcp." + host);
+					var p = timeout(query("https://dns.google/resolve?name=" + name + "&type=SRV").catch(function () {
+						return query("https://cloudflare-dns.com/dns-query?name=" + name + "&type=SRV", { accept: "application/dns-json" });
+					}), 4000).catch(function () { return null; });
+					cache[host] = { p: p, exp: Date.now() + 600000 };
+					return p;
+				}
+				// Regions: players per day for each Wisp region (once per browser per region per day, Los Angeles time)
+				var REGIONS = window.CHROMIUM_REGIONS = window.CHROMIUM_REGIONS || [
+					{ id: "nae", name: "New York (NAE)", url: "wss://140-82-13-220.sslip.io/", country: "us" },
+					{ id: "naw", name: "Los Angeles (NAW)", url: "wss://149-28-90-55.sslip.io/", country: "us" }
+				];
+				function regionDay() {
+					try { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()).replace(/-/g, ""); }
+					catch (e) { var d = new Date(); return "" + d.getUTCFullYear() + ("0" + (d.getUTCMonth() + 1)).slice(-2) + ("0" + d.getUTCDate()).slice(-2); }
+				}
+				function countRegion(url) {
+					try {
+						var u = String(url || "").toLowerCase().replace(/\/+$/, ""), r = null;
+						for (var i = 0; i < REGIONS.length; i++) if (String(REGIONS[i].url).toLowerCase().replace(/\/+$/, "") === u) r = REGIONS[i];
+						if (!r) return;
+						var day = regionDay(), k = "chromium.region." + r.id + ".day";
+						if (localStorage.getItem(k) === day) return;
+						localStorage.setItem(k, day);
+						fetch("https://abacus.jasoncameron.dev/hit/chromium-client-maz35/wisp-" + r.id + "-d" + day, { credentials: "omit", cache: "no-store" })
+							.then(function (res) { if (!res.ok) localStorage.removeItem(k); }, function () { localStorage.removeItem(k); });
+						var c = window.__chromiumRegionCounts; if (c) c.t = 0; // refresh the Regions screen numbers
+					} catch (e) { }
+				}
+				function bytesOf(d) {
+					if (d instanceof ArrayBuffer) return new Uint8Array(d);
+					if (ArrayBuffer.isView(d)) return new Uint8Array(d.buffer, d.byteOffset, d.byteLength);
+					return null;
+				}
+				function PatchedWebSocket(url, protocols) {
+					var ws = protocols === undefined ? new NativeWS(url) : new NativeWS(url, protocols);
+					var st = { wisp: 0, queue: null };
+					ws.__chromiumWisp = st;
+					// A Wisp v1 relay greets with CONTINUE on stream 0 (9 bytes) before anything else.
+					ws.addEventListener("message", function (e) {
+						if (st.wisp !== 0) return;
+						var b = e.data instanceof ArrayBuffer ? new Uint8Array(e.data) : null;
+						st.wisp = (b && b.length === 9 && b[0] === 3 && b[1] === 0 && b[2] === 0 && b[3] === 0 && b[4] === 0) ? 1 : 2;
+					});
+					return ws;
+				}
+				PatchedWebSocket.prototype = NativeWS.prototype;
+				Object.setPrototypeOf(PatchedWebSocket, NativeWS);
+				window.WebSocket = PatchedWebSocket;
+				NativeWS.prototype.send = function (data) {
+					var st = this.__chromiumWisp;
+					if (!st || st.wisp !== 1) return nativeSend.call(this, data);
+					if (st.queue) { st.queue.push(data); return; }
+					var b = bytesOf(data);
+					// CONNECT: type 1, stream id (4), stream type 1 = TCP, port (u16 LE), host
+					if (!b || b.length < 10 || b[0] !== 1 || b[5] !== 1) return nativeSend.call(this, data);
+					var port = b[6] | (b[7] << 8), host;
+					try { host = new TextDecoder().decode(b.subarray(8)).trim().toLowerCase(); } catch (e) { return nativeSend.call(this, data); }
+					// voice chat: the voice server sits on the host the game connects to, through the same relay
+					window.__chromiumLastGameHost = host; window.__chromiumLastWispUrl = this.url;
+					countRegion(this.url);
+					if (port !== 25565 || isIP(host) || host.indexOf(".") < 0) return nativeSend.call(this, data);
+					var self = this, head = b.slice(0, 6);
+					st.queue = [];
+					lookup(host).then(function (r) {
+						var out = data;
+						if (r && !(r.host.toLowerCase() === host && r.port === port)) {
+							var hb = new TextEncoder().encode(r.host), nb = new Uint8Array(8 + hb.length);
+							nb.set(head, 0); nb[6] = r.port & 255; nb[7] = (r.port >> 8) & 255; nb.set(hb, 8);
+							out = nb.buffer;
+							window.__chromiumLastGameHost = r.host;
+							log(host + " -> " + r.host + ":" + r.port + " (SRV record)");
+						}
+						var q = st.queue; st.queue = null;
+						if (self.readyState !== 1) return;
+						try { nativeSend.call(self, out); for (var i = 0; i < q.length; i++) nativeSend.call(self, q[i]); } catch (e) { }
+					});
+				};
+			})();
+			/* chromium-native-ping-v1 */
+			(function () {
+				// Native Ping (Oct 23): when "Chromium Client Native Ping.exe" runs on this PC (download
+				// version), Java servers connect through it on 127.0.0.1 instead of a Wisp VPS, so the PC
+				// talks straight to the server = the same ping as Java. Without the app nothing changes.
+				// On the website it is only used after opting in (localStorage chromium.nativeping = "1").
+				var LOCAL = "ws://127.0.0.1:41725/";
+				var Prev = window.WebSocket;
+				if (typeof Prev !== "function" || window.__chromiumNativePing) return;
+				var NP = window.__chromiumNativePing = { on: false, url: LOCAL, checking: null, last: 0 };
+				function log(m) { try { console.log("[Chromium] " + m); } catch (e) { } }
+				function allowedHere() {
+					if (location.protocol === "file:") return true;
+					try { return localStorage.getItem("chromium.nativeping") === "1"; } catch (e) { return false; }
+				}
+				function norm(u) { return String(u || "").toLowerCase().replace(/\/+$/, ""); }
+				function isRelay(u) {
+					var n = norm(u);
+					if (!/^wss?:\/\//.test(n) || n === norm(LOCAL)) return false;
+					if (n === norm("wss://140-82-13-220.sslip.io/")) return true;
+					try { var l = localStorage.getItem("chromium.wisp.url"); if (l && norm(l) === n) return true; } catch (e) { }
+					var R = window.CHROMIUM_REGIONS || [];
+					for (var i = 0; i < R.length; i++) if (R[i] && norm(R[i].url) === n) return true;
+					return false;
+				}
+				// "Relay" mode: wss://<relay>/minecraft?target=host%3Aport (raw Minecraft bytes) -> same path on the app
+				function proxyTarget(u) {
+					var m = /^wss?:\/\/([^\/?#]+)(\/minecraft\/?\?[^#]*target=[^#]*)/i.exec(String(u || ""));
+					if (!m || /^127\.0\.0\.1(:|$)|^localhost(:|$)/i.test(m[1])) return null;
+					return LOCAL.replace(/\/$/, "") + m[2];
+				}
+				function mapUrl(u) { return isRelay(u) ? LOCAL : proxyTarget(u); }
+				function probe() {
+					if (NP.checking) return NP.checking;
+					NP.last = Date.now();
+					NP.checking = new Promise(function (resolve) {
+						var ws, done = false;
+						function finish(ok) {
+							if (done) return; done = true;
+							try { ws.close(); } catch (e) { }
+							if (ok && !NP.on && !NP.said) { NP.said = true; log("Native Ping is ON: servers connect straight from this PC"); }
+							if (!ok && NP.said && !NP.on) log("Native Ping app not running, using the normal relay");
+							NP.on = ok; NP.checking = null; resolve(ok);
+						}
+						try { ws = new Prev(LOCAL); } catch (e) { NP.checking = null; resolve(false); return; }
+						ws.binaryType = "arraybuffer";
+						ws.onmessage = function (e) {
+							var b = e.data instanceof ArrayBuffer ? new Uint8Array(e.data) : null;
+							finish(!!(b && b.length === 9 && b[0] === 3 && b[1] === 0 && b[2] === 0 && b[3] === 0 && b[4] === 0));
+						};
+						ws.onerror = ws.onclose = function () { finish(false); };
+						setTimeout(function () { finish(false); }, 6000); // a missing app fails at once; this is only a safety net
+					});
+					return NP.checking;
+				}
+				function LocalWS(url, protocols) {
+					var mapped = mapUrl(url), use = NP.on && !!mapped, ws;
+					if (!use && !NP.on && mapped && allowedHere() && Date.now() - NP.last > 4000) probe(); // app started later: next connection uses it
+					var target = use ? mapped : url;
+					ws = protocols === undefined ? new Prev(target) : new Prev(target, protocols);
+					if (use) {
+						var opened = false;
+						ws.addEventListener("open", function () { opened = true; });
+						ws.addEventListener("close", function () { if (!opened) { NP.on = false; probe(); } }); // re-check: back on at once if the app is still there
+					}
+					return ws;
+				}
+				LocalWS.prototype = Prev.prototype;
+				Object.setPrototypeOf(LocalWS, Prev);
+				window.WebSocket = LocalWS;
+				if (!allowedHere()) return;
+				var ready = probe();
+				var before = window.__chromiumPacksReady;
+				window.__chromiumPacksReady = Promise.all([before ? before.catch(function () { }) : null, ready]);
+				// small "Native Ping ON" badge once the game is up
+				ready.then(function (ok) {
+					if (!ok) return;
+					var tries = 0, t = setInterval(function () {
+						if (!window.__eaglerGameReady && ++tries < 240) return;
+						clearInterval(t);
+						try {
+							var d = document.createElement("div");
+							d.textContent = "\u26A1 Native Ping ON";
+							d.style.cssText = "position:fixed;top:14px;right:14px;z-index:2147483646;padding:8px 14px;border-radius:999px;font:600 14px system-ui,sans-serif;color:#eafff2;background:linear-gradient(135deg,rgba(34,197,94,.55),rgba(16,185,129,.35));border:1px solid rgba(134,239,172,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 6px 24px rgba(16,185,129,.35);pointer-events:none;transition:opacity .6s,transform .6s;opacity:0;transform:translateY(-8px)";
+							document.body.appendChild(d);
+							requestAnimationFrame(function () { d.style.opacity = "1"; d.style.transform = "none"; });
+							setTimeout(function () { d.style.opacity = "0"; d.style.transform = "translateY(-8px)"; setTimeout(function () { try { d.remove(); } catch (e) { } }, 700); }, 5000);
+						} catch (e) { }
+					}, 500);
+				});
+			})();
+			/* chromium-native-ping-end */
+			(function () {
+				// People Per Day: counts this person once per 24 hours on the shared counter the
+				// launcher shows (same flags as the launcher, so opening both counts once).
+				try {
+					var API = "https://abacus.jasoncameron.dev/hit/chromium-client-maz35/", DAY = 86400000, now = Date.now();
+					function pad(n) { return (n < 10 ? "0" : "") + n; }
+					var d = new Date(now), day = "d" + d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()), hour = day.replace("d", "h") + pad(d.getUTCHours());
+					var last = +localStorage.getItem("chromium.ppd.last") || 0;
+					if (now - last >= DAY) fetch(API + hour, { credentials: "omit", cache: "no-store" }).then(function (r) { if (r.ok) localStorage.setItem("chromium.ppd.last", String(now)); }).catch(function () { });
+					if (localStorage.getItem("chromium.ppd.day") !== day) fetch(API + day, { credentials: "omit", cache: "no-store" }).then(function (r) { if (r.ok) localStorage.setItem("chromium.ppd.day", day); }).catch(function () { });
+				} catch (e) { }
+			})();
+			/* chromium-voice-v1 */
+			/* Chromium Client voice chat engine for Simple Voice Chat servers.
+			   The Java side (Simple Voice Chat's menus, keys and server handshake) calls window.chromiumVoice:
+			     start(cfgJson)  - after the server sent its voice secret
+			     tick(stateJson) - every client tick: settings, keys, camera and nearby players; returns status JSON
+			     cam(...)        - every frame: camera position and orientation for 3D sound
+			     stop()          - leave the server / turn voice chat off
+			   Everything heavy runs here, off the game thread: microphone capture in an AudioWorklet,
+			   Opus through the browser's own WebCodecs encoder/decoder, AES-GCM through WebCrypto,
+			   UDP to the voice server through the Wisp relay, and 3D playback through Web Audio. */
+			(function () {
+				"use strict";
+				if (window.chromiumVoice) return;
+
+				var LOG = function () { try { console.log.apply(console, ["[ChromiumVoice]"].concat([].slice.call(arguments))); } catch (e) { } };
+				var FRAME = 960, RATE = 48000, MAX_PAYLOAD = 1275;
+				var T_MIC = 1, T_PLAYER = 2, T_GROUP = 3, T_LOCATION = 4, T_AUTH = 5, T_AUTH_ACK = 6, T_PING = 7, T_KEEPALIVE = 8, T_CHECK = 9, T_CHECK_ACK = 10;
+
+				/* ------------------------------------------------------------ bytes */
+				function Writer() { this.b = new Uint8Array(256); this.n = 0; }
+				Writer.prototype.need = function (k) { if (this.n + k > this.b.length) { var nb = new Uint8Array(Math.max(this.b.length * 2, this.n + k)); nb.set(this.b.subarray(0, this.n)); this.b = nb; } };
+				Writer.prototype.u8 = function (v) { this.need(1); this.b[this.n++] = v & 255; return this; };
+				Writer.prototype.bytes = function (a) { this.need(a.length); this.b.set(a, this.n); this.n += a.length; return this; };
+				Writer.prototype.varint = function (v) { v = v >>> 0; while (v >= 0x80) { this.u8((v & 0x7f) | 0x80); v >>>= 7; } return this.u8(v); };
+				Writer.prototype.byteArray = function (a) { return this.varint(a.length).bytes(a); };
+				Writer.prototype.long = function (v) { /* v: Number (safe integer) */ var hi = Math.floor(v / 4294967296), lo = v >>> 0; this.need(8); var d = new DataView(this.b.buffer, this.b.byteOffset); d.setInt32(this.n, hi); d.setUint32(this.n + 4, lo); this.n += 8; return this; };
+				Writer.prototype.bool = function (v) { return this.u8(v ? 1 : 0); };
+				Writer.prototype.done = function () { return this.b.slice(0, this.n); };
+
+				function Reader(a) { this.a = a; this.p = 0; this.d = new DataView(a.buffer, a.byteOffset, a.byteLength); }
+				Reader.prototype.u8 = function () { if (this.p >= this.a.length) throw new Error("eof"); return this.a[this.p++]; };
+				Reader.prototype.i8 = function () { var v = this.u8(); return v > 127 ? v - 256 : v; };
+				Reader.prototype.varint = function () { var v = 0, s = 0, b; do { b = this.u8(); v |= (b & 0x7f) << s; s += 7; if (s > 35) throw new Error("varint"); } while (b & 0x80); return v >>> 0; };
+				Reader.prototype.take = function (k) { if (this.p + k > this.a.length) throw new Error("eof"); var r = this.a.subarray(this.p, this.p + k); this.p += k; return r; };
+				Reader.prototype.byteArray = function (max) { var k = this.varint(); if (k > max) throw new Error("too big"); return this.take(k).slice(); };
+				Reader.prototype.long = function () { var hi = this.d.getInt32(this.p), lo = this.d.getUint32(this.p + 4); this.p += 8; return hi * 4294967296 + lo; };
+				Reader.prototype.float = function () { var v = this.d.getFloat32(this.p); this.p += 4; return v; };
+				Reader.prototype.double = function () { var v = this.d.getFloat64(this.p); this.p += 8; return v; };
+				Reader.prototype.uuid = function () { return hex(this.take(16)); };
+				Reader.prototype.utf = function (max) { var k = this.varint(); if (k > max * 3) throw new Error("utf"); return new TextDecoder().decode(this.take(k)); };
+
+				function clean(v) { return v == null ? "" : String(v).replace(/[\t\n\r]/g, " "); }
+				function hex(a) { var s = ""; for (var i = 0; i < a.length; i++) s += (a[i] < 16 ? "0" : "") + a[i].toString(16); return s; }
+				function unhex(s) { s = String(s).replace(/-/g, ""); var a = new Uint8Array(s.length / 2); for (var i = 0; i < a.length; i++) a[i] = parseInt(s.substr(i * 2, 2), 16); return a; }
+				function b64(s) { var bin = atob(s), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; }
+
+				/* SVC levels: highest sample in dB, clamped to [-127, 0] */
+				function levelDb(pcm) {
+					var hi = 0;
+					for (var i = 0; i < pcm.length; i++) { var v = pcm[i] < 0 ? -pcm[i] : pcm[i]; if (v > hi) hi = v; }
+					if (hi === 0) return -127;
+					var db = 20 * Math.log10(Math.min(hi, 32767) / 32768);
+					return db > 0 ? 0 : (db < -127 ? -127 : db);
+				}
+
+				/* ------------------------------------------------------------ state */
+				var S = {
+					cfg: null, key: null, ws: null, open: false, authed: false, connected: false, failed: null,
+					lastKeepAlive: -1, authTimer: 0, seq: 0, stopSent: true, hasSent: false,
+					set: { type: "PTT", ptt: false, whisperKey: false, muted: false, disabled: false, threshold: -50, gain: 0, agc: true, denoise: true,
+						voiceDelay: 25, pttDelay: 5, volume: 1, outBuf: 5, packetThreshold: 3, audioType: "NORMAL", locked: false, testing: false, other: 1 },
+					players: {}, volumes: {}, catVolumes: {}, cam: [0, 0, 0, 0, 0, -1, 0, 1, 0], camId: "",
+					micState: { activating: false, whispering: false, delay: 0, wdelay: 0, maxVol: [], idx: 0 },
+					level: -127, micErr: null, permission: "", talks: [], ownTalking: false, ownWhisper: false
+				};
+
+				/* ------------------------------------------------------------ audio context */
+				var ctx = null, master = null, unlockBound = false;
+				function audio() {
+					if (!ctx) {
+						var AC = window.AudioContext || window.webkitAudioContext;
+						try { ctx = new AC({ sampleRate: RATE, latencyHint: "interactive" }); } catch (e) { ctx = new AC(); }
+						master = ctx.createGain(); master.connect(ctx.destination);
+					}
+					if (ctx.state !== "running") {
+						ctx.resume().catch(function () { });
+						if (!unlockBound) {
+							unlockBound = true;
+							var unlock = function () { if (ctx && ctx.state !== "running") ctx.resume().catch(function () { }); };
+							["keydown", "mousedown", "pointerdown", "touchstart"].forEach(function (t) { window.addEventListener(t, unlock, true); });
+						}
+					}
+					return ctx;
+				}
+
+				/* ------------------------------------------------------------ crypto (AES-GCM, 12 byte IV, 128 bit tag) */
+				function encrypt(plain) {
+					var iv = crypto.getRandomValues(new Uint8Array(12));
+					return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv, tagLength: 128 }, S.key, plain).then(function (ct) {
+						var out = new Uint8Array(12 + ct.byteLength); out.set(iv, 0); out.set(new Uint8Array(ct), 12); return out;
+					});
+				}
+				function decrypt(payload) {
+					return crypto.subtle.decrypt({ name: "AES-GCM", iv: payload.subarray(0, 12), tagLength: 128 }, S.key, payload.subarray(12)).then(function (p) { return new Uint8Array(p); });
+				}
+
+				/* ------------------------------------------------------------ Wisp UDP */
+				var STREAM = 1;
+				function wispUrl() {
+					try { if (window.__chromiumLastWispUrl) return String(window.__chromiumLastWispUrl); } catch (e) { }
+					try { var w = globalThis.wispcraft; if (w && w.wispUrl) return String(w.wispUrl); } catch (e) { }
+					try { var l = localStorage.getItem("chromium.wisp.url"); if (l) return l; } catch (e) { }
+					return "wss://140-82-13-220.sslip.io/";
+				}
+				function wispPacket(type, stream, payload) {
+					var b = new Uint8Array(5 + payload.length); b[0] = type; new DataView(b.buffer).setUint32(1, stream, true); b.set(payload, 5); return b;
+				}
+				function connectWisp() {
+					var host = S.cfg.host, port = S.cfg.port;
+					var ws;
+					try { ws = new WebSocket(S.cfg.wisp || wispUrl()); } catch (e) { fail("relay: " + e); return; }
+					ws.binaryType = "arraybuffer";
+					S.ws = ws;
+					ws.onmessage = function (ev) {
+						if (S.ws !== ws) return;
+						var d = new Uint8Array(ev.data); if (d.length < 5) return;
+						var type = d[0], sid = new DataView(d.buffer, d.byteOffset).getUint32(1, true);
+						if (type === 3 && sid === 0 && !S.open) {
+							var h = new TextEncoder().encode(host), c = new Uint8Array(3 + h.length);
+							c[0] = 2; c[1] = port & 255; c[2] = (port >> 8) & 255; c.set(h, 3);
+							ws.send(wispPacket(1, STREAM, c));
+							S.open = true;
+							LOG("voice stream open to", host + ":" + port);
+							sendAuth();
+						} else if (type === 2 && sid === STREAM) {
+							onDatagram(d.subarray(5));
+						} else if (type === 4 && sid === STREAM) {
+							var r = d[5];
+							if (r === 0x48 || r === 0x44 || r === 0x41) fail(r === 0x48 ? "Your voice relay doesn't allow voice chat yet" : "Voice server unreachable (" + r + ")");
+							else retry(ws, "voice stream closed (" + r + ")");
+						}
+					};
+					ws.onclose = function () { if (S.ws === ws) retry(ws, "relay disconnected"); };
+					ws.onerror = function () { };
+				}
+				/* the voice server or relay dropped us: try again a few times before giving up */
+				function retry(ws, why) {
+					if (S.ws !== ws || !S.cfg) return;
+					S.ws = null; S.open = false; S.authed = false; S.connected = false;
+					try { ws.close(); } catch (e) { }
+					S.retries = (S.retries || 0) + 1;
+					if (S.retries > 8) { fail("Lost the voice chat connection (" + why + ")"); return; }
+					LOG(why + ", reconnecting (" + S.retries + ")");
+					var cfg = S.cfg;
+					setTimeout(function () { if (S.cfg === cfg && !S.ws && !S.failed) connectWisp(); }, Math.min(8000, 1000 * S.retries));
+				}
+				function sendRaw(bytes) {
+					if (S.ws && S.open && S.ws.readyState === 1) { S.ws.send(wispPacket(2, STREAM, bytes)); return true; }
+					return false;
+				}
+				/* client frame: 0xFF, player UUID, VarInt length + encrypted payload */
+				function sendPacket(type, bodyWriter) {
+					if (!S.key || !S.open) return Promise.resolve(false);
+					var w = new Writer().u8(type); if (bodyWriter) bodyWriter(w);
+					return encrypt(w.done()).then(function (enc) {
+						var f = new Writer().u8(0xFF).bytes(S.uuid).byteArray(enc);
+						return sendRaw(f.done());
+					}).catch(function (e) { LOG("send failed", e); return false; });
+				}
+				function sendAuth() {
+					if (!S.cfg) return;
+					if (!S.authed) sendPacket(T_AUTH, function (w) { w.bytes(S.uuid).bytes(S.secret); });
+					else if (!S.connected) sendPacket(T_CHECK);
+				}
+				function onDatagram(data) {
+					var r = new Reader(data);
+					try { if (r.u8() !== 0xFF) return; } catch (e) { return; }
+					var payload; try { payload = r.byteArray(2048); } catch (e) { return; }
+					decrypt(payload).then(function (plain) { handle(new Reader(plain)); }, function () { /* wrong key or damaged */ });
+				}
+				function handle(r) {
+					var type;
+					try { type = r.u8(); } catch (e) { return; }
+					if (type === T_AUTH_ACK) {
+						if (!S.authed) { S.authed = true; LOG("server accepted the login"); sendAuth(); }
+					} else if (type === T_CHECK_ACK) {
+						if (S.authed && !S.connected) { S.connected = true; S.retries = 0; S.lastKeepAlive = Date.now(); LOG("voice chat connected"); }
+					} else if (type === T_KEEPALIVE) {
+						S.lastKeepAlive = Date.now(); sendPacket(T_KEEPALIVE);
+					} else if (type === T_PING) {
+						var id = r.take(16).slice(), ts = r.long();
+						sendPacket(T_PING, function (w) { w.bytes(id).long(ts); });
+					} else if (type === T_PLAYER || type === T_GROUP || type === T_LOCATION) {
+						var p = { type: type };
+						try {
+							p.channel = r.uuid(); p.sender = r.uuid();
+							if (type === T_LOCATION) p.loc = [r.double(), r.double(), r.double()];
+							p.data = r.byteArray(MAX_PAYLOAD); p.seq = r.long();
+							if (type !== T_GROUP) p.distance = r.float();
+							var flags = r.i8();
+							p.whisper = type === T_PLAYER && (flags & 1) !== 0;
+							p.category = (flags & 2) ? r.utf(16) : null;
+						} catch (e) { return; }
+						receive(p);
+					}
+				}
+
+				/* ------------------------------------------------------------ microphone */
+				var mic = { stream: null, node: null, source: null, starting: false, encoder: null, encoderApp: "", sink: null };
+				var WORKLET = "class F extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(960);this.n=0;}" +
+					"process(i){var c=i[0]&&i[0][0];if(c){for(var k=0;k<c.length;k++){this.b[this.n++]=c[k];if(this.n===960){this.port.postMessage(this.b);this.b=new Float32Array(960);this.n=0;}}}return true;}}" +
+					"registerProcessor('chromium-voice-mic',F);";
+				function startMic() {
+					if (mic.stream || mic.starting) return;
+					if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { S.micErr = "This browser has no microphone access"; return; }
+					mic.starting = true;
+					var a = audio();
+					navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: !!S.set.denoise, autoGainControl: !!S.set.agc } })
+						.then(function (stream) {
+							mic.stream = stream; S.permission = "granted"; mic.agc = !!S.set.agc; mic.dn = !!S.set.denoise;
+							if (!S.cfg && !S.set.testing) { stopMic(); return; }
+							var url = URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" }));
+							return a.audioWorklet.addModule(url).then(function () {
+								mic.source = a.createMediaStreamSource(stream);
+								mic.node = new AudioWorkletNode(a, "chromium-voice-mic", { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 1, channelCountMode: "explicit" });
+								mic.node.port.onmessage = function (e) { onMicFrame(e.data); };
+								mic.source.connect(mic.node);
+								mic.starting = false; S.micErr = null;
+								LOG("microphone on");
+							});
+						})
+						.catch(function (e) {
+							mic.starting = false;
+							S.permission = (e && e.name === "NotAllowedError") ? "denied" : "error";
+							S.micErr = S.permission === "denied" ? "Microphone blocked. Allow it in the browser's address bar." : "No microphone found";
+							LOG("microphone failed", e && e.name);
+						});
+				}
+				function stopMic() {
+					try { if (mic.source) mic.source.disconnect(); } catch (e) { }
+					try { if (mic.node) { mic.node.port.onmessage = null; mic.node.disconnect(); } } catch (e) { }
+					if (mic.stream) mic.stream.getTracks().forEach(function (t) { t.stop(); });
+					mic.stream = mic.node = mic.source = null; mic.starting = false;
+					closeEncoder();
+				}
+				/* VolumeManager.adjustVolume: gain in dB, limited so the loudest of the last 50 frames never clips */
+				function adjustVolume(pcm, gainDb) {
+					var maxMul = gainDb <= -40 ? 0 : Math.pow(10, gainDb / 20), hi = 0;
+					for (var i = 0; i < pcm.length; i++) { var v = pcm[i] <= -32768 ? 32767 : Math.abs(pcm[i]); if (v > hi) hi = v; }
+					var m = S.micState; m.maxVol[m.idx] = hi === 0 ? maxMul : Math.min(maxMul, 32766 / hi); m.idx = (m.idx + 1) % 50;
+					var min = -1; for (var k = 0; k < m.maxVol.length; k++) { var x = m.maxVol[k]; if (x >= 0 && (min < 0 || x < min)) min = x; }
+					var mul = Math.min(min, maxMul);
+					for (var j = 0; j < pcm.length; j++) pcm[j] = Math.trunc(pcm[j] * mul);
+				}
+				function onMicFrame(f) {
+					var set = S.set, m = S.micState;
+					var pcm = new Int16Array(FRAME);
+					for (var i = 0; i < FRAME; i++) { var s = f[i] * 32768; pcm[i] = s > 32767 ? 32767 : (s < -32768 ? -32768 : Math.trunc(s)); }
+					if (!set.agc) adjustVolume(pcm, set.gain);
+					S.level = levelDb(pcm);
+					var testing = set.testing;
+					/* MicrophoneProcessor.process (PTT or voice activation, plus whisper key) */
+					var a;
+					if (set.type === "VOICE") a = (set.muted && !testing) ? false : S.level > set.threshold;
+					else a = set.ptt || testing;
+					if (set.type === "VOICE" && set.muted && !testing) { m.activating = false; m.whispering = false; m.delay = 0; m.wdelay = 0; }
+					if (a) { m.delay = set.type === "VOICE" ? set.voiceDelay : set.pttDelay; m.activating = true; }
+					else if (m.delay > 0) { m.delay--; m.activating = true; } else m.activating = false;
+					if (a) { m.whispering = set.whisperKey; m.wdelay = 0; }
+					else {
+						if (set.whisperKey) { m.wdelay = set.pttDelay; m.whispering = !set.muted; }
+						else if (m.wdelay > 0) { m.wdelay--; m.whispering = !set.muted; } else m.whispering = false;
+					}
+					var transmit = m.activating || m.whispering;
+					S.ownTalking = !set.locked && transmit; S.ownWhisper = m.whispering;
+					if (testing && (set.raw || transmit)) playLocal(pcm);
+					if (set.locked || set.disabled || !transmit || !S.connected) { flushIfNeeded(); return; }
+					encodeAndSend(pcm, m.whispering);
+				}
+				function codecApp(c) { return c === "AUDIO" ? "audio" : (c === "RESTRICTED_LOWDELAY" ? "lowdelay" : "voip"); }
+				function ensureEncoder() {
+					var app = codecApp(S.cfg && S.cfg.codec);
+					if (mic.encoder && mic.encoder.state === "configured" && mic.encoderApp === app) return mic.encoder;
+					closeEncoder();
+					if (typeof AudioEncoder === "undefined") { S.micErr = "This browser can't encode voice (needs WebCodecs)"; return null; }
+					var enc = new AudioEncoder({
+						output: function (chunk) {
+							var data = new Uint8Array(chunk.byteLength); chunk.copyTo(data);
+							if (data.length > MAX_PAYLOAD || data.length === 0) return;
+							var seq = S.seq++, wh = !!enc.__wq.shift();
+							sendPacket(T_MIC, function (w) { w.byteArray(data).long(seq).bool(wh); });
+							S.stopSent = false;
+						},
+						error: function (e) { LOG("encoder error", e); closeEncoder(); }
+					});
+					try {
+						enc.configure({ codec: "opus", sampleRate: RATE, numberOfChannels: 1, bitrate: 32000,
+							opus: { frameDuration: 20000, application: app, useinbandfec: true, packetlossperc: 5, format: "opus" } });
+					} catch (e) {
+						try { enc.configure({ codec: "opus", sampleRate: RATE, numberOfChannels: 1, bitrate: 32000 }); } catch (e2) { S.micErr = "Opus encoder unavailable"; return null; }
+					}
+					enc.__wq = [];
+					mic.encoder = enc; mic.encoderApp = app; mic.ts = 0;
+					return enc;
+				}
+				function closeEncoder() { if (mic.encoder) { try { mic.encoder.close(); } catch (e) { } mic.encoder = null; } }
+				function encodeAndSend(pcm, whispering) {
+					var enc = ensureEncoder(); if (!enc) return;
+					enc.__wq.push(whispering);
+					var f32 = new Float32Array(FRAME); for (var i = 0; i < FRAME; i++) f32[i] = pcm[i] / 32768;
+					var ad = new AudioData({ format: "f32", sampleRate: RATE, numberOfFrames: FRAME, numberOfChannels: 1, timestamp: mic.ts, data: f32 });
+					mic.ts += 20000;
+					try { enc.encode(ad); } catch (e) { LOG("encode failed", e); }
+					ad.close();
+					S.hasSent = true;
+				}
+				function flushIfNeeded() {
+					if (!S.hasSent) return;
+					S.hasSent = false;
+					var send = function () { if (!S.stopSent) { S.stopSent = true; var seq = S.seq++; sendPacket(T_MIC, function (w) { w.byteArray(new Uint8Array(0)).long(seq).bool(false); }); } };
+					var e = mic.encoder; mic.encoder = null;
+					if (e && e.state === "configured") e.flush().then(function () { try { e.close(); } catch (x) { } send(); }, function () { send(); });
+					else send();
+				}
+				/* mic test: hear yourself */
+				var localCh = null;
+				function playLocal(pcm) {
+					if (!localCh) localCh = { next: 0, gain: null };
+					var a = audio(); if (!localCh.gain) { localCh.gain = a.createGain(); localCh.gain.connect(master); }
+					localCh.gain.gain.value = S.set.volume;
+					var buf = a.createBuffer(1, FRAME, RATE), ch = buf.getChannelData(0);
+					for (var i = 0; i < FRAME; i++) ch[i] = pcm[i] / 32768;
+					schedule(localCh, buf, localCh.gain);
+				}
+
+				/* ------------------------------------------------------------ playback */
+				var channels = {};
+				function now() { return Date.now(); }
+				function channelFor(id) {
+					var ch = channels[id];
+					if (ch) return ch;
+					var a = audio();
+					ch = channels[id] = { id: id, lastSeq: -1, lastSeqIn: -1, buffered: [], flushing: false, lastPacket: now(), next: 0, decoder: null,
+						gain: a.createGain(), panner: a.createPanner(), pos: null, info: [] };
+					ch.panner.panningModel = "equalpower"; ch.panner.distanceModel = "linear"; ch.panner.rolloffFactor = 1;
+					ch.gain.connect(ch.panner); ch.panner.connect(master);
+					return ch;
+				}
+				function closeChannel(ch) {
+					try { if (ch.decoder) ch.decoder.close(); } catch (e) { }
+					try { ch.gain.disconnect(); ch.panner.disconnect(); } catch (e) { }
+					delete channels[ch.id];
+				}
+				function makeDecoder(ch) {
+					if (typeof AudioDecoder === "undefined") return null;
+					var dec = new AudioDecoder({
+						output: function (ad) {
+							var info = ch.info.shift();
+							var a = audio(), n = ad.numberOfFrames, buf = a.createBuffer(1, n, RATE);
+							var f = new Float32Array(n);
+							try { ad.copyTo(f, { planeIndex: 0, format: "f32-planar" }); } catch (e) { try { ad.copyTo(f, { planeIndex: 0 }); } catch (e2) { } }
+							ad.close();
+							buf.copyToChannel(f, 0);
+							if (info) { play(ch, buf, f, info); if (V._onPlay) V._onPlay(info, f); }
+						},
+						error: function (e) { LOG("decoder error", e); ch.decoder = null; }
+					});
+					try { dec.configure({ codec: "opus", sampleRate: RATE, numberOfChannels: 1 }); } catch (e) { return null; }
+					return dec;
+				}
+				/* AudioPacketBuffer: hold back slightly out-of-order packets */
+				function receive(p) {
+					if (!S.connected || S.set.disabled) return;
+					var ch = channelFor(p.channel);
+					ch.lastPacket = now();
+					var th = S.set.packetThreshold;
+					if (th <= 0) { process(ch, p); return; }
+					var out = [];
+					if (p.seq !== ch.lastSeqIn + 1 && ch.lastSeqIn >= 0) {
+						if (p.data.length === 0) ch.flushing = true;
+						ch.buffered.push(p); ch.buffered.sort(function (x, y) { return x.seq - y.seq; });
+					} else { ch.lastSeqIn = p.seq; out.push(p); }
+					/* release in order */
+					for (;;) {
+						if (ch.flushing) { if (!ch.buffered.length) { ch.flushing = false; break; } }
+						else if (ch.buffered.length <= th) {
+							if (!ch.buffered.length || ch.buffered[0].seq !== ch.lastSeqIn + 1) break;
+						}
+						var q = ch.buffered.shift(); ch.lastSeqIn = q.seq; out.push(q);
+					}
+					for (var i = 0; i < out.length; i++) process(ch, out[i]);
+				}
+				function process(ch, p) {
+					if (!(ch.lastSeq < 0 || p.seq > ch.lastSeq)) return;
+					if (p.data.length === 0) {
+						ch.lastSeq = -1; ch.lastSeqIn = -1; ch.buffered = []; ch.next = 0;
+						try { if (ch.decoder) ch.decoder.close(); } catch (e) { } ch.decoder = null; ch.info = [];
+						return;
+					}
+					var gap = ch.lastSeq >= 0 ? p.seq - (ch.lastSeq + 1) : 0;
+					ch.lastSeq = p.seq;
+					if (gap > S.set.outBuf) { ch.next = 0; }
+					else if (gap > 0 && ch.next) { ch.next += gap * FRAME / RATE; }
+					if (!ch.decoder) ch.decoder = makeDecoder(ch);
+					if (!ch.decoder) return;
+					ch.info.push(p);
+					try { ch.decoder.decode(new EncodedAudioChunk({ type: "key", timestamp: p.seq * 20000, data: p.data })); } catch (e) { ch.info.pop(); }
+				}
+				function schedule(ch, buf, dest) {
+					var a = audio(), t = a.currentTime, frame = FRAME / RATE, pre = Math.max(1, S.set.outBuf) * frame;
+					if (!ch.next || ch.next < t + 0.005) ch.next = t + pre;           /* (re)start with a small buffer */
+					else if (ch.next > t + pre + 8 * frame) ch.next = t + pre;         /* too far behind: catch up */
+					var src = a.createBufferSource(); src.buffer = buf; src.connect(dest); src.start(ch.next);
+					ch.next += buf.duration;
+				}
+				function dist(a, b) { var x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2]; return Math.sqrt(x * x + y * y + z * z); }
+				function channelVolume(p) {
+					var v = S.volumes[p.channel];
+					if (v == null) v = p.category != null ? (S.catVolumes[p.category] != null ? S.catVolumes[p.category] : 1) : S.set.other;
+					return S.set.volume * v;
+				}
+				function play(ch, buf, f, p) {
+					if (S.set.disabled) return;
+					var vol = channelVolume(p), cam = S.cam, pos = null, maxD = 48, talker = p.channel;
+					var lvl = -127; { var hi = 0; for (var i = 0; i < f.length; i++) { var v = f[i] < 0 ? -f[i] : f[i]; if (v > hi) hi = v; } lvl = hi <= 0 ? -127 : Math.max(-127, Math.min(0, 20 * Math.log10(hi))); }
+					if (p.type === T_PLAYER) {
+						var pl = S.players[p.sender];
+						if (!pl) return;                                   /* sender not near us: not heard (like SVC) */
+						talker = p.sender;
+						if (p.sender === S.camId) { pos = null; }
+						else {
+							vol *= pl[3];                                      /* death fade */
+							pos = [pl[0], pl[1], pl[2]];
+							if (dist(pos, cam) > p.distance + 1) return;
+							maxD = p.distance;
+						}
+					} else if (p.type === T_LOCATION) {
+						pos = p.loc; if (dist(pos, cam) > p.distance + 1) return; maxD = p.distance;
+					}
+					ch.gain.gain.value = vol;
+					var pan = ch.panner;
+					if (pos && S.set.audioType !== "OFF") {
+						pan.refDistance = maxD / 2; pan.maxDistance = maxD;
+						setParam(pan.positionX, pos[0]); setParam(pan.positionY, pos[1]); setParam(pan.positionZ, pos[2]);
+					} else {
+						/* static: keep the source on the listener */
+						pan.refDistance = 1e6; pan.maxDistance = 1e7;
+						setParam(pan.positionX, cam[0]); setParam(pan.positionY, cam[1]); setParam(pan.positionZ, cam[2]);
+						if (pos) { var d = dist(pos, cam), ref = maxD / 2; ch.gain.gain.value = vol * (d <= ref ? 1 : Math.max(0, 1 - (d - ref) / (maxD - ref))); }
+					}
+					schedule(ch, buf, ch.gain);
+					S.talks.push([talker, p.category || "", p.whisper ? 1 : 0, lvl]);
+				}
+				function setParam(param, v) { if (param) { try { param.setTargetAtTime(v, audio().currentTime, 0.03); } catch (e) { param.value = v; } } }
+				function updateListener() {
+					if (!ctx) return;
+					var L = ctx.listener, c = S.cam, t = ctx.currentTime;
+					if (L.positionX) {
+						L.positionX.setTargetAtTime(c[0], t, 0.02); L.positionY.setTargetAtTime(c[1], t, 0.02); L.positionZ.setTargetAtTime(c[2], t, 0.02);
+						L.forwardX.setTargetAtTime(c[3], t, 0.02); L.forwardY.setTargetAtTime(c[4], t, 0.02); L.forwardZ.setTargetAtTime(c[5], t, 0.02);
+						L.upX.setTargetAtTime(c[6], t, 0.02); L.upY.setTargetAtTime(c[7], t, 0.02); L.upZ.setTargetAtTime(c[8], t, 0.02);
+					} else { L.setPosition(c[0], c[1], c[2]); L.setOrientation(c[3], c[4], c[5], c[6], c[7], c[8]); }
+				}
+
+				/* ------------------------------------------------------------ lifecycle */
+				function fail(msg) { if (!S.failed) { S.failed = msg; LOG(msg); } }
+				function resetConnection() {
+					if (S.ws) { var ws = S.ws; S.ws = null; try { ws.close(); } catch (e) { } }
+					S.open = S.authed = S.connected = false; S.failed = null; S.lastKeepAlive = -1; S.retries = 0;
+					clearInterval(S.authTimer); S.authTimer = 0;
+					for (var id in channels) closeChannel(channels[id]);
+				}
+				/* the server address the player typed ("play.example.com:25565") without the port */
+				function hintHost(h) {
+					h = String(h || "").trim().replace(/^[a-z]+:\/\//i, "").replace(/\/.*$/, "");
+					if (!h) return "";
+					if (h.charAt(0) === "[") { var e = h.indexOf("]"); return e > 0 ? h.substring(1, e) : h; }
+					var parts = h.split(":"); return parts.length === 2 ? parts[0] : h;
+				}
+				var V = window.chromiumVoice = {
+					version: 1,
+					start: function (json) {
+						var c = JSON.parse(json);
+						resetConnection();
+						if (!window.crypto || !crypto.subtle) { S.failed = "Voice chat needs a secure (https) page"; return false; }
+						if (V.isOff()) { S.failed = "Voice chat is turned off in the launcher"; return false; }
+						var host = String(c.host || "");
+						if (!host || host === "chromium-voice-host" || host === "127.0.0.1" || host === "localhost") host = window.__chromiumLastGameHost || hintHost(c.hint) || host;
+						c.host = host;
+						S.cfg = c; S.uuid = unhex(c.uuid); S.secret = b64(c.secret); S.seq = 0; S.stopSent = true; S.hasSent = false;
+						audio();
+						crypto.subtle.importKey("raw", S.secret, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]).then(function (k) {
+							if (S.cfg !== c) return;
+							S.key = k; connectWisp();
+							S.authTimer = setInterval(function () { if (S.cfg === c && (!S.authed || !S.connected)) sendAuth(); }, 1000);
+						}, function (e) { fail("crypto: " + e); });
+						LOG("starting voice chat to", host + ":" + c.port, "codec", c.codec);
+						return true;
+					},
+					stop: function () { flushIfNeeded(); resetConnection(); S.cfg = null; S.key = null; stopMic(); },
+					/* settings + world state from Java every tick; returns status */
+					tick: function (json) {
+						var t; try { t = JSON.parse(json); } catch (e) { return "{}"; }
+						var set = S.set;
+						for (var k in t.s) set[k] = t.s[k];
+						S.players = t.p || {}; S.volumes = t.v || {}; S.catVolumes = t.c || {}; S.camId = t.me || "";
+						if (master) master.gain.value = set.disabled ? 0 : 1;
+						if (mic.stream && (mic.agc !== !!set.agc || mic.dn !== !!set.denoise)) stopMic();
+						var wantMic = (S.cfg || set.testing) && !set.disabled && !V.isOff();
+						if (wantMic) startMic(); else if (mic.stream && !set.testing && (!S.cfg || set.disabled)) stopMic();
+						if (S.connected && S.cfg && S.lastKeepAlive >= 0 && Date.now() - S.lastKeepAlive > S.cfg.keepAlive * 10) fail("Voice chat timed out");
+						for (var id in channels) if (now() - channels[id].lastPacket > 30000) closeChannel(channels[id]);
+						var talks = S.talks; S.talks = [];
+						return JSON.stringify({ a: S.authed, c: S.connected, f: S.failed, m: S.micErr, t: S.ownTalking, w: S.ownWhisper, l: S.level, k: talks, p: S.permission, r: !!(ctx && ctx.state === "running") });
+					},
+					/* same as tick, as plain text for the game: "a c t w level" / failure / mic error / talk rows */
+					tickLine: function (json) {
+						var r; try { r = JSON.parse(V.tick(json)); } catch (e) { return ""; }
+						if (!r || r.a === undefined) return "";
+						var out = (r.a ? "1" : "0") + " " + (r.c ? "1" : "0") + " " + (r.t ? "1" : "0") + " " + (r.w ? "1" : "0") + " " + (Math.round(r.l * 100) / 100);
+						out += "\n" + clean(r.f) + "\n" + clean(r.m);
+						for (var i = 0; i < r.k.length; i++) { var k = r.k[i]; out += "\n" + k[0] + "\t" + clean(k[1]) + "\t" + k[2] + "\t" + (Math.round(k[3] * 100) / 100); }
+						return out;
+					},
+					/* speaker test: 16 bit little endian mono PCM at 48 kHz, base64 */
+					playPcm: function (b64s, volume) {
+						var bytes = b64(b64s), n = bytes.length >> 1; if (!n) return;
+						var a = audio(), buf = a.createBuffer(1, n, RATE), ch = buf.getChannelData(0), dv = new DataView(bytes.buffer);
+						for (var i = 0; i < n; i++) ch[i] = dv.getInt16(i * 2, true) / 32768;
+						var g = a.createGain(); g.gain.value = Math.max(0, +volume || 1); g.connect(a.destination);
+						var src = a.createBufferSource(); src.buffer = buf; src.connect(g); src.onended = function () { try { g.disconnect(); } catch (e) { } };
+						src.start(a.currentTime + 0.05);
+					},
+					/* the launcher's "Voice chat" switch */
+					isOff: function () { try { return localStorage.getItem("chromium.voice.off") === "1"; } catch (e) { return false; } },
+					cam: function (x, y, z, fx, fy, fz, ux, uy, uz) { var c = S.cam; c[0] = x; c[1] = y; c[2] = z; c[3] = fx; c[4] = fy; c[5] = fz; c[6] = ux; c[7] = uy; c[8] = uz; updateListener(); },
+					supported: function () { return typeof AudioEncoder !== "undefined" && typeof AudioDecoder !== "undefined" && !!(window.crypto && crypto.subtle) && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); },
+					/* for the test harness */
+					_state: S
+				};
+			})();
+			/* chromium-voice-end */
+			/* chromium-skins-v1: Java skin downloads go through chromiumclient.com, which adds the headers a browser needs */
+			(function () {
+				var site = /(^|\.)chromiumclient\.com$/.test(location.hostname) ? location.origin : "https://chromiumclient.com";
+				try { var dev = localStorage.getItem("chromium.api.dev"); if (dev && /^http:\/\/localhost:\d+\/api$/.test(dev)) site = dev.slice(0, -4); } catch (e) { }
+				function fix(u) {
+					if (typeof u !== "string") return u;
+					var m = /^https?:\/\/(?:minotar\.net|mc-heads\.net)\/skin\/([A-Za-z0-9_]{3,16})(?:[\/?.].*)?$/.exec(u);
+					if (m) return site + "/api/mcskin.png?name=" + encodeURIComponent(m[1]);
+					m = /^https?:\/\/textures\.minecraft\.net\/texture\/([0-9a-f]{20,80})$/.exec(u);
+					if (m) return site + "/api/mctex/" + m[1];
+					return u;
+				}
+				window.__chromiumSkinUrl = fix;
+				var of = window.fetch;
+				if (of) window.fetch = function (input, init) {
+					if (typeof input === "string") input = fix(input);
+					else if (input && typeof input.url === "string" && fix(input.url) !== input.url) input = new Request(fix(input.url), input);
+					return of.call(this, input, init);
+				};
+				var oo = XMLHttpRequest.prototype.open;
+				XMLHttpRequest.prototype.open = function (m, u) {
+					var a = Array.prototype.slice.call(arguments);
+					a[1] = fix(typeof u === "string" ? u : String(u));
+					return oo.apply(this, a);
+				};
+			})();
+			/* chromium-skins-end */
+			/* chromium-autores-v1 */
+			// 6. Auto resolution (Performance Mode only): if the game can't hold 55 FPS, it renders at a
+			//    lower resolution, down to half; when there's room again it goes back up, to 85% at most.
+			//    Works through window.chromiumPerf, which the game reads every frame. Nothing is saved.
+			(function () {
+				var tries = 0;
+				function start() {
+					var api = window.chromiumPerf;
+					if (!api) { if (++tries < 100) setTimeout(start, 200); return; }
+					var MIN = 0.5, MAX = 0.85, LOW = 55, HIGH = 75, frames = 0, last = performance.now(), calm = 0, began = performance.now();
+					function frame() { frames++; requestAnimationFrame(frame); }
+					requestAnimationFrame(frame);
+					setInterval(function () {
+						var now = performance.now(), fps = frames * 1000 / Math.max(1, now - last);
+						frames = 0; last = now;
+						if (!api.on || document.hidden || now - began < 25000) return; // loading is slow everywhere: wait for the game
+						if (fps < LOW && api.scale > MIN) { api.scale = Math.max(MIN, Math.round((api.scale - 0.05) * 100) / 100); calm = 0; }
+						else if (fps > HIGH && api.scale < MAX) { if (++calm >= 3) { api.scale = Math.min(MAX, Math.round((api.scale + 0.05) * 100) / 100); calm = 0; } }
+						else calm = 0;
+					}, 2000);
+				}
+				start();
+			})();
+			/* chromium-autores-end */
+			/* chromium-extras-end */
+			/* chromium-net-v1 */
+			// Chromium Client: HTTPS for the account switcher (In-Game Account Switcher).
+			// Microsoft, Xbox and Minecraft login/session servers block browser requests (CORS), so
+			// requests are tunnelled through the Wisp server with epoxy-tls: TLS runs here in the
+			// page, the Wisp server only relays encrypted bytes. The game passes the Wisp server from
+			// your Relay settings (else localStorage "chromium_wisp", else the public wss://anura.pro/). Alternatively set
+			// localStorage "chromium_auth_proxy" to a CORS proxy prefix (see fabric/compat-src/ias).
+			(function () {
+				// epoxy-tls throws "closure invoked recursively or after being dropped" from its own
+				// WebSocket callbacks when a Wisp connection dies. Those errors are not the game's, so
+				// keep them away from the game's crash handler (it treats any page error as a crash).
+				function isEpoxyError(msg, file, err) {
+					var text = String(msg || "") + " " + String(file || "") + " " + String((err && (err.stack || err.message)) || "");
+					return /epoxy|closure invoked recursively|after being dropped|wbindgen/i.test(text);
+				}
+				window.addEventListener("error", function (e) {
+					if (isEpoxyError(e.message, e.filename, e.error)) {
+						try { e.preventDefault(); e.stopImmediatePropagation(); } catch (x) { }
+						try { console.warn("[Chromium] ignored a login-tunnel error:", e.message); } catch (x) { }
+					}
+				}, true);
+				window.addEventListener("unhandledrejection", function (e) {
+					if (isEpoxyError(e.reason && e.reason.message, "", e.reason)) {
+						try { e.preventDefault(); e.stopImmediatePropagation(); } catch (x) { }
+					}
+				}, true);
+				var retired = [];
+				var EPOXY_URL = "https://cdn.jsdelivr.net/npm/@mercuryworkshop/epoxy-tls@2.1.19-1/full/epoxy-bundled.js";
+				var DEFAULT_WISP = "wss://anura.pro/";
+				var wanted = null, client = null, clientWisp = null, epoxyModule = null;
+				function normalizeWisp(url) {
+					var u = String(url || "").trim();
+					if (!u) return DEFAULT_WISP;
+					if (/^wisp:\/\//i.test(u)) u = "wss://" + u.slice(7);
+					if (!/^wss?:\/\//i.test(u)) u = "wss://" + u;
+					try { var parsed = new URL(u); parsed.hash = ""; parsed.search = ""; if (!/\/$/.test(parsed.pathname)) parsed.pathname += "/"; return parsed.href; }
+					catch (e) { return DEFAULT_WISP; }
+				}
+				function loadEpoxy() {
+					if (!epoxyModule) {
+						epoxyModule = import(EPOXY_URL).then(function (mod) {
+							return Promise.resolve(mod["default"]()).then(function () {
+								if (!self.__chromiumRequestPatched) {
+									self.__chromiumRequestPatched = true;
+									var R = self.Request;
+									self.Request = new Proxy(R, { construct: function (target, args) { return new target(args[0] || "about:blank", args[1]); } });
+								}
+								return mod;
+							});
+						}, function (e) {
+							epoxyModule = null;
+							throw new Error("Could not load the login tunnel (epoxy-tls) from cdn.jsdelivr.net: " + ((e && e.message) || e));
+						});
+					}
+					return epoxyModule;
+				}
+				function getClient() {
+					return loadEpoxy().then(function (mod) {
+						var stored = null;
+						try { stored = localStorage.getItem("chromium_wisp"); } catch (e) {}
+						var wisp = normalizeWisp(wanted || stored);
+						if (!client || clientWisp !== wisp) {
+							// Keep replaced clients referenced: if one is freed while its socket is
+							// still open, epoxy throws from the socket's callbacks.
+							if (client) retired.push(client);
+							var options = new mod.EpoxyClientOptions();
+							try { options.wisp_v2 = false; options.udp_extension_required = false; } catch (e) {}
+							client = new mod.EpoxyClient(wisp, options);
+							clientWisp = wisp;
+						}
+						return client;
+					});
+				}
+				function proxyPrefix() {
+					try { var p = localStorage.getItem("chromium_auth_proxy"); return p && /^https?:\/\//i.test(p) ? p : null; } catch (e) { return null; }
+				}
+				function asResult(response) {
+					return response.text().then(function (text) { return { status: response.status, text: text }; });
+				}
+				window.chromiumNet = {
+					setWisp: function (url) { if (url) wanted = String(url); },
+					request: function (method, url, headers, body, handle) {
+						var init = { method: method || "GET", headers: headers || {} };
+						if (body != null && init.method !== "GET" && init.method !== "HEAD") init.body = String(body);
+						var prefix = proxyPrefix();
+						if (prefix) {
+							var controller = typeof AbortController === "function" ? new AbortController() : null;
+							if (controller) { init.signal = controller.signal; if (handle) handle.a = controller; }
+							init.credentials = "omit";
+							return fetch(prefix + url, init).then(asResult);
+						}
+						function attempt() { return getClient().then(function (c) { return c.fetch(url, init); }).then(asResult); }
+						return attempt().catch(function (e) {
+							// A dead Wisp connection is replaced on the next request. If a custom Wisp
+							// server is unreachable, try the public one once so logging in still works.
+							if (client) retired.push(client);
+							client = null;
+							if (wanted && normalizeWisp(wanted) !== DEFAULT_WISP) {
+								var keep = wanted;
+								wanted = DEFAULT_WISP;
+								return attempt().then(function (r) { return r; }, function (e2) { wanted = keep; throw e2; });
+							}
+							throw e;
+						});
+					}
+				};
+			})();
+			/* chromium-wispcraft-v1 */
+			// Chromium Client: Java servers connect straight through a Wisp server ("Wisp" connection
+			// mode) instead of the slow public relay. The game looks for a Wispcraft-style object
+			// (globalThis.wispcraft) for the Wisp address and its settings button; this provides it.
+			// Login stays with the In-Game Account Switcher. The address is changed with the
+			// "Wisp Settings" button in Multiplayer > Relays (saved in localStorage chromium.wisp.url).
+			(function () {
+				var DEFAULT_URL = "wss://140-82-13-220.sslip.io/";
+				var KEY = "chromium.wisp.url";
+				function current() {
+					try { var v = localStorage.getItem(KEY); if (v && /^wss?:\/\//i.test(v)) return v; } catch (e) { }
+					return DEFAULT_URL;
+				}
+				function showSettings() {
+					if (document.getElementById("chromium_wisp_settings")) return;
+					var wrap = document.createElement("div");
+					wrap.id = "chromium_wisp_settings";
+					wrap.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);font:14px system-ui,sans-serif;color:#eee;";
+					wrap.innerHTML = '<div style="background:#1b1b22;border:1px solid #555;border-radius:8px;padding:18px;width:min(460px,90vw)">'
+						+ '<div style="font-weight:700;font-size:16px;margin-bottom:6px">Wisp Settings</div>'
+						+ '<div style="opacity:.8;margin-bottom:10px">Java servers connect through this Wisp server.</div>'
+						+ '<input id="chromium_wisp_input" style="width:100%;box-sizing:border-box;padding:8px;background:#111;color:#fff;border:1px solid #666;border-radius:4px" spellcheck="false">'
+						+ '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">'
+						+ '<button id="chromium_wisp_reset" style="padding:7px 12px">Default</button>'
+						+ '<button id="chromium_wisp_cancel" style="padding:7px 12px">Cancel</button>'
+						+ '<button id="chromium_wisp_save" style="padding:7px 12px;background:#4c8bf5;color:#fff;border:0;border-radius:4px">Save</button></div></div>';
+					document.body.appendChild(wrap);
+					var input = document.getElementById("chromium_wisp_input");
+					input.value = current();
+					function close() { try { wrap.remove(); } catch (e) { } }
+					function save() {
+						var v = String(input.value || "").trim();
+						if (v && !/^wss?:\/\//i.test(v)) v = "wss://" + v;
+						try { if (!v || v === DEFAULT_URL) localStorage.removeItem(KEY); else localStorage.setItem(KEY, v); } catch (e) { }
+						close();
+					}
+					["keydown", "keyup", "keypress"].forEach(function (t) {
+						wrap.addEventListener(t, function (e) {
+							e.stopPropagation();
+							if (t === "keydown" && e.key === "Enter") save();
+							if (t === "keydown" && e.key === "Escape") close();
+						});
+					});
+					document.getElementById("chromium_wisp_save").onclick = save;
+					document.getElementById("chromium_wisp_cancel").onclick = close;
+					document.getElementById("chromium_wisp_reset").onclick = function () { input.value = DEFAULT_URL; };
+					setTimeout(function () { try { input.focus(); input.select(); } catch (e) { } }, 0);
+				}
+				if (!globalThis.wispcraft) {
+					// An empty account store reads as "signed out", so the game logs in with the
+					// In-Game Account Switcher account (or offline) instead of refusing to connect.
+					var w = { showSettingsUI: function () { setTimeout(showSettings, 0); }, authstore: {} };
+					Object.defineProperty(w, "wispUrl", { enumerable: true, get: current, set: function (v) { try { localStorage.setItem(KEY, String(v)); } catch (e) { } } });
+					globalThis.wispcraft = w;
+				}
+			})();
+			/* chromium-paste-v1 */
+			// Chromium Client: paste without permission prompts or freezes.
+			// The game cancels the browser's Ctrl/Cmd+V default action, so no paste event
+			// ever fires and every paste goes through readText(), which needs a permission
+			// and suspends the whole game until it settles (forever if the prompt or the
+			// manual panel is not visible, e.g. in fullscreen). Instead, let the browser
+			// do a real paste first (allowed without any permission), remember the text,
+			// then hand the key press to the game; its readText() call gets the text at once.
+			var pasteCache = null;
+			function cachePaste(text) { pasteCache = { text: text == null ? "" : String(text), time: Date.now() }; }
+			function takeCachedPaste() {
+				if (pasteCache && Date.now() - pasteCache.time < 5000) { var t = pasteCache.text; pasteCache = null; return t; }
+				pasteCache = null;
+				return null;
+			}
+			function isPasteChord(e) {
+				return (e.ctrlKey || e.metaKey) && !e.altKey && (e.code === "KeyV" || e.key === "v" || e.key === "V");
+			}
+			function isRealEditable(node) {
+				return !!node && (node.tagName === "TEXTAREA" || node.tagName === "INPUT" || node.isContentEditable === true);
+			}
+			function forwardPasteChord(src) {
+				var ev;
+				try {
+					ev = new KeyboardEvent("keydown", { key: src.key || "v", code: src.code || "KeyV", ctrlKey: !!src.ctrlKey,
+						metaKey: !!src.metaKey, shiftKey: !!src.shiftKey, altKey: false, bubbles: true, cancelable: true });
+					Object.defineProperty(ev, "keyCode", { get: function () { return 86; } });
+					Object.defineProperty(ev, "which", { get: function () { return 86; } });
+					ev.__chromiumForwarded = true;
+				} catch (e) { return; }
+				var target = (src.target && src.target.dispatchEvent && src.target !== window) ? src.target : document.body || window;
+				try { target.dispatchEvent(ev); } catch (e) {}
+			}
+			window.addEventListener("keydown", function (e) {
+				if (e.__chromiumForwarded || !isPasteChord(e) || isRealEditable(e.target)) return;
+				if (document.getElementById("eagler_clipboard_panel")) return;
+				// Keep the game from cancelling this key press so the browser fires "paste".
+				try { e.stopImmediatePropagation(); } catch (x) {}
+				if (e.repeat) return;
+				var handled = false;
+				function onPaste(pe) {
+					if (handled) return;
+					handled = true;
+					var text = "";
+					try { text = (pe.clipboardData && (pe.clipboardData.getData("text/plain") || pe.clipboardData.getData("text"))) || ""; } catch (x) {}
+					try { pe.preventDefault(); } catch (x) {}
+					cachePaste(text);
+					forwardPasteChord(e);
+				}
+				document.addEventListener("paste", onPaste, true);
+				setTimeout(function () {
+					document.removeEventListener("paste", onPaste, true);
+					if (!handled) {
+						// No paste event (empty or non-text clipboard): still deliver the key press.
+						handled = true;
+						forwardPasteChord(e);
+					}
+				}, 0);
+			}, true);
+			/* chromium-escape-v1 */
+			// Chromium Client: Escape froze/crashed the game in menus (e.g. Options > Skin
+			// Customization > Esc). The platform ran a fresh Escape press straight from the
+			// browser's key event, re-entering the game while its main loop was paused; closing
+			// a menu then saves options to IndexedDB, two async waits got mixed up and the
+			// wasm trapped ("illegal cast"). It also made one press close two menus. Hand the
+			// press to the platform as a queued key event instead, so the game handles it in
+			// its own loop like every other key.
+			window.addEventListener("keydown", function (e) {
+				if (e.__chromiumEscape || e.repeat || !(e.key === "Escape" || e.code === "Escape")) return;
+				if (document.getElementById("eagler_clipboard_panel") || isRealEditable(e.target)) return;
+				var ev;
+				try {
+					ev = new KeyboardEvent("keydown", { key: "Escape", code: "Escape", repeat: true, bubbles: true, cancelable: true,
+						shiftKey: !!e.shiftKey, ctrlKey: !!e.ctrlKey, altKey: !!e.altKey, metaKey: !!e.metaKey });
+					Object.defineProperty(ev, "keyCode", { get: function () { return 27; } });
+					Object.defineProperty(ev, "which", { get: function () { return 27; } });
+					ev.__chromiumEscape = true;
+				} catch (x) { return; }
+				try { e.stopImmediatePropagation(); e.preventDefault(); } catch (x) {}
+				var target = (e.target && e.target.dispatchEvent && e.target !== window) ? e.target : document.body || window;
+				try { target.dispatchEvent(ev); } catch (x) {}
+			}, true);
+			// The manual panel can only be used when it is visible and the mouse is free.
+			function freeTheScreen() {
+				try { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); } catch (e) {}
+				try {
+					var fs = document.fullscreenElement;
+					if (fs && fs !== document.documentElement && fs !== document.body && document.exitFullscreen) document.exitFullscreen();
+				} catch (e) {}
+			}
+			// Never keep the game waiting on the manual panel: answer right away with "" and,
+			// once the player submits the panel, replay Ctrl+V so the game reads that text.
+			function pasteLater(resolve) {
+				resolve("");
+				freeTheScreen();
+				clipboardPanel({
+					title: "Paste into the game",
+					hint: "Your browser blocked automatic paste. Click in the box below, press Ctrl+V (Cmd+V on macOS), then press Paste.",
+					text: "",
+					paste: true,
+					done: function (text) {
+						if (text == null) return;
+						cachePaste(text);
+						forwardPasteChord({ key: "v", code: "KeyV", ctrlKey: true, metaKey: false, shiftKey: false, target: document.body });
+					}
+				});
+			}
+			function readClipboard() {
+				var cached = takeCachedPaste();
+				if (cached !== null) return Promise.resolve(cached);
+				if (!realRead) {
+					note("readText unavailable; showing the manual paste panel");
+					return new Promise(function (resolve) { pasteLater(resolve); });
+				}
+				return new Promise(function (resolve) {
+					var settled = false;
+					var finalize = function (value) {
+						if (settled) return;
+						settled = true;
+						clearTimeout(timer);
+						resolve(value);
+					};
+					var timer = setTimeout(function () {
+						if (settled) return;
+						note("readText did not settle; answering empty and showing the manual paste panel");
+						pasteLater(finalize);
+					}, READ_TIMEOUT_MS);
+					try {
+						realRead().then(function (value) {
+							finalize(typeof value === "string" ? value : "");
+						}, function (error) {
+							note("readText was blocked (" + ((error && (error.name || error.message)) || error) + "); showing the manual paste panel");
+							if (!settled) pasteLater(finalize);
+						});
+					} catch (error) {
+						note("readText threw (" + error + "); showing the manual paste panel");
+						pasteLater(finalize);
+					}
+				});
+			}
+			try {
+				var target = realClipboard;
+				if (!target) {
+					target = {};
+					Object.defineProperty(navigator, "clipboard", { value: target, configurable: true });
+				}
+				Object.defineProperty(target, "writeText", { value: writeClipboard, configurable: true, writable: true });
+				Object.defineProperty(target, "readText", { value: readClipboard, configurable: true, writable: true });
+				note("shim installed");
+			} catch (e) {
+				note("shim could not be installed: " + e);
+			}
+		})();
+
+		// TeaVM may construct WeakReference(null), which native WeakRef rejects.
+		(function () {
+			var RealWeakRef = window.WeakRef;
+			window.WeakRef = class {
+				constructor(t) { try { this._r = new RealWeakRef(t); } catch (e) { this._r = { deref: function () { return t; } }; } }
+				deref() { return this._r.deref(); }
+			};
+		})();
+
+		// Audio unlock.
+		(function () {
+			var Real = window.AudioContext || window.webkitAudioContext;
+			if (!Real) return;
+			var live = [];
+			function Wrapped() { var c = arguments.length ? new Real(arguments[0]) : new Real(); live.push(c); return c; }
+			Wrapped.prototype = Real.prototype;
+			window.AudioContext = Wrapped;
+			if (window.webkitAudioContext) window.webkitAudioContext = Wrapped;
+			function resumeAll() { for (var i = 0; i < live.length; ++i) { try { if (live[i].state === "suspended") live[i].resume(); } catch (e) {} } }
+			window.addEventListener("mousedown", resumeAll, true);
+			window.addEventListener("keydown", resumeAll, true);
+			window.addEventListener("touchstart", resumeAll, true);
+		})();
+
+		// Wasm-GC workers have separate Java heaps. Normal mode deliberately does not
+		// guess an eager pool size here: the Java pool starts one isolate, observes
+		// frame/queue/heap headroom, and proves each additional worker with a measured
+		// trial. ?meshworkers=N remains an exact diagnostic A/B override only.
+		function chooseMeshWorkerCount() {
+			var match = /[?&]meshworkers=([1-4])(?:&|$)/.exec(window.location.search);
+			if (match) return Number(match[1]);
+			return -1;
+		}
+		// The hosted release may point this at a signed bundle on a separate
+		// large-file origin. An empty value keeps the preview download disabled.
+		window.eaglercraftXIwaBundleURL = "";
+		window.eaglercraftXOpts = {
+			container: "game_frame",
+			assetsURI: [
+				{ url: "assets.epk?v=__EAGLER_BUILD_ID__", path: "" },
+				{ url: "sounds.epk?v=__EAGLER_BUILD_ID__", path: "" }
+			],
+			localesURI: "lang/",
+			worldsDB: "worlds",
+			resourcePacksDB: "resourcePacks",
+			crashOnUncaughtExceptions: true,
+			enableEPKVersionCheck: false,
+			allowBootMenu: false,
+			inputSelfTest: false,
+			webgl2SelfTest: false,
+			// Use data URLs instead of the blob-origin probe.
+			disableBlobURLs: true,
+			// ?singlethread disables all workers; ?nomesh disables mesh workers.
+			singleThreadMode: true,
+				serverWorker: window.location.search.indexOf("singlethread") < 0,
+				meshWorkers: window.location.search.indexOf("singlethread") < 0
+					&& window.location.search.indexOf("nomesh") < 0,
+				meshWorkerVerify: false,
+				perfDebug: window.__eaglerPerfEnabled,
+				chunkUnloadHardCap: window.__eaglerChunkUnloadHardCap,
+			// -1 means adaptive. Java also honors an embedder-supplied positive override.
+			meshWorkerCount: chooseMeshWorkerCount()
+		};
+
+		// Java updates the early boot UI and harness log.
+		window.__eaglerBoot = function (pct, text) {
+			try { window.__log.push("BOOTSTAGE:" + pct + ":" + text); } catch (e) {}
+			try { window.__eaglerCrashJournal.stage("boot-" + pct + "-" + (text || "")); } catch (e) {}
+			try {
+				var st = document.getElementById("boot_status");
+				if (st && text) { st.textContent = text; }
+				var load = document.getElementById("loading_screen");
+				if (load && typeof pct === "number" && pct >= 80) {
+					load.classList.add("minecraft-stage");
+				}
+			} catch (e) {}
+		};
+		(function () {
+			var total = Number("__EAGLER_ASSET_TOTAL_BYTES__") || 0;
+			var loadedByUrl = Object.create(null);
+			window.__eaglerAssetDownloadProgress = function (url, loaded) {
+				loadedByUrl[String(url).replace(/[?#].*$/, "")] = Math.max(0, Number(loaded) || 0);
+				var sum = 0;
+				for (var key in loadedByUrl) sum += loadedByUrl[key];
+				if (total > 0) sum = Math.min(sum, total);
+				var mb = 1024 * 1024;
+				var pct = total > 0 ? 30 + Math.floor(30 * sum / total) : 30;
+				window.__eaglerBoot(pct, "Downloading assets… " + (sum / mb).toFixed(1)
+					+ " MB / " + (total / mb).toFixed(1) + " MB");
+			};
+		})();
+		// Top Servers in Multiplayer: set in Chromium Panel, read by chromium.TopServers. The last copy is
+		// kept so the list still shows offline.
+		(function () {
+			var KEY = "chromium.topServers";
+			try { var c = JSON.parse(localStorage.getItem(KEY) || "null"); if (c && typeof c.length === "number") window.__chromiumTopServers = c; } catch (e) {}
+			var url = (location.protocol === "https:" && /(^|\.)chromiumclient\.com$/.test(location.hostname)) ? "/api/servers" : "https://chromiumclient.com/api/servers";
+			try {
+				fetch(url, { credentials: "omit", cache: "no-cache" }).then(function (r) { return r.json(); }).then(function (d) {
+					if (d && d.servers && typeof d.servers.length === "number") {
+						window.__chromiumTopServers = d.servers;
+						try { localStorage.setItem(KEY, JSON.stringify(d.servers)); } catch (e) {}
+					}
+				}).catch(function () {});
+			} catch (e) {}
+		})();
+		// Chromium Client reporter: sends every crash, and play statistics (load time, FPS, servers,
+		// mods, device), to chromiumclient.com for Chromium Panel. ?notelemetry turns it off.
+		(function () {
+			if (/[?&]notelemetry\b/.test(location.search)) return;
+			var BASE = (location.protocol === "https:" && /(^|\.)chromiumclient\.com$/.test(location.hostname))
+				? "/api/t/" : "https://chromiumclient.com/api/t/";
+			var BUILD = "__EAGLER_BUILD_ID__";
+			var KEY_DEV = "chromium.telemetry.device", KEY_SENT = "chromium.telemetry.reported";
+			function rnd() {
+				try {
+					var a = new Uint8Array(12); crypto.getRandomValues(a);
+					return Array.prototype.map.call(a, function (b) { return (b + 256).toString(16).slice(1); }).join("");
+				} catch (e) { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+			}
+			function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+			function put(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+			var KEY_VIS = "chromium.telemetry.vis", lastVis0 = (get(KEY_VIS) || "").split("|");
+			function markVis() {
+				try {
+					var j = window.__eaglerCrashJournal && window.__eaglerCrashJournal.snapshot();
+					if (j && j.sessionId) put(KEY_VIS, j.sessionId + "|" + (document.hidden ? 1 : 0));
+				} catch (e) {}
+			}
+			markVis();
+			document.addEventListener("visibilitychange", markVis);
+			var dev = get(KEY_DEV);
+			if (!dev) { dev = rnd(); put(KEY_DEV, dev); }
+			var sid = rnd();
+			var hash = new URLSearchParams((location.hash || "").replace(/^#/, ""));
+			var mods = (hash.get("mods") || "").split(",").filter(Boolean).slice(0, 80);
+			var engine = (decodeURIComponent(location.pathname).match(/Chromium-Client-([a-z]+)\.html/i) || [])[1] || "unknown";
+			var servers = [], started = false, readyAt = 0, visibleMs = 0, lastVis = 0, sentCrashes = 0;
+
+			function send(path, data, beacon) {
+				var body = JSON.stringify(data);
+				try {
+					if (beacon && navigator.sendBeacon && body.length < 60000
+							&& navigator.sendBeacon(BASE + path, new Blob([body], { type: "text/plain" }))) return;
+					fetch(BASE + path, { method: "POST", body: body, headers: { "Content-Type": "text/plain" },
+						keepalive: body.length < 60000, mode: "cors", credentials: "omit" }).catch(function () {});
+				} catch (e) {}
+			}
+
+			// servers the game connects to (host only; relays and this site are left out)
+			try {
+				var WS = window.WebSocket;
+				if (WS) {
+					var Wrapped = function (url, protocols) {
+						var ws = protocols === undefined ? new WS(url) : new WS(url, protocols);
+						try {
+							var h = new URL(String(url), location.href).host.toLowerCase();
+							if (h && !/relay|chromiumclient\.com|localhost|127\.0\.0\.1/.test(h) && servers.indexOf(h) < 0) {
+								servers.push(h);
+								if (servers.length > 12) servers.shift();
+							}
+						} catch (e) {}
+						return ws;
+					};
+					Wrapped.prototype = WS.prototype;
+					["CONNECTING", "OPEN", "CLOSING", "CLOSED"].forEach(function (k) { Wrapped[k] = WS[k]; });
+					window.WebSocket = Wrapped;
+				}
+			} catch (e) {}
+
+			function gpu() {
+				try {
+					var c = document.createElement("canvas"), gl = c.getContext("webgl2") || c.getContext("webgl");
+					if (!gl) return null;
+					var x = gl.getExtension("WEBGL_debug_renderer_info");
+					var r = x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+					var lose = gl.getExtension("WEBGL_lose_context");
+					if (lose) lose.loseContext();
+					return String(r).slice(0, 120);
+				} catch (e) { return null; }
+			}
+
+			// frame times while the game is visible
+			var deltas = [], lastFrame = 0, stalls = 0;
+			function frame(t) {
+				if (!document.hidden) {
+					if (lastFrame) {
+						var d = t - lastFrame;
+						if (d < 5000) { deltas.push(d); if (deltas.length > 20000) deltas.splice(0, 10000); }
+						if (d >= 1000) stalls++;
+					}
+					lastFrame = t;
+				} else lastFrame = 0;
+				requestAnimationFrame(frame);
+			}
+			function perf() {
+				var out = { stalls: stalls };
+				if (deltas.length > 30) {
+					var s = deltas.slice().sort(function (a, b) { return a - b; });
+					var sum = 0; for (var i = 0; i < s.length; i++) sum += s[i];
+					out.fps = Math.round(10000 * s.length / sum) / 10;
+					out.fpsLow = Math.round(10000 / s[Math.floor(s.length * 0.99)]) / 10;
+					out.p95 = Math.round(s[Math.floor(s.length * 0.95)] * 10) / 10;
+				}
+				deltas = [];
+				try { if (performance.memory) out.heapMB = Math.round(performance.memory.usedJSHeapSize / 1048576); } catch (e) {}
+				try { var p = window.__meshWorkerPool; if (p) out.mesh = p.ready | 0; } catch (e) {}
+				return out;
+			}
+			function playMs() {
+				return visibleMs + (lastVis && !document.hidden ? performance.now() - lastVis : 0);
+			}
+			document.addEventListener("visibilitychange", function () {
+				if (!started) return;
+				if (document.hidden) { if (lastVis) visibleMs += performance.now() - lastVis; lastVis = 0; }
+				else lastVis = performance.now();
+			});
+
+			function start() {
+				if (started) return;
+				started = true;
+				readyAt = performance.now();
+				lastVis = document.hidden ? 0 : readyAt;
+				var scr = "";
+				try { scr = screen.width + "x" + screen.height + "@" + (window.devicePixelRatio || 1); } catch (e) {}
+				send("s", { t: "start", sid: sid, dev: dev, build: BUILD, engine: engine, mods: mods, loadMs: Math.round(readyAt),
+					cores: navigator.hardwareConcurrency || 0, mem: navigator.deviceMemory || 0, gpu: gpu(), screen: scr,
+					launcher: hash.has("launcher") });
+				requestAnimationFrame(frame);
+				setInterval(function () {
+					send("s", { t: "beat", sid: sid, dev: dev, perf: perf(), playMs: Math.round(playMs()), servers: servers });
+				}, 120000);
+			}
+			function end() {
+				if (started) send("s", { t: "end", sid: sid, dev: dev, perf: perf(), playMs: Math.round(playMs()), servers: servers }, true);
+			}
+			window.addEventListener("pagehide", end);
+
+			function journalTail() {
+				try {
+					var j = window.__eaglerCrashJournal && window.__eaglerCrashJournal.snapshot();
+					return j ? "\n\n---- journal ----\nstage: " + j.stage + "\nstate: " + j.state + "\nstalls: " + (j.stallCount || 0)
+						+ "\ntelemetry: " + JSON.stringify(j.telemetry) + "\n\n---- log tail ----\n" + (j.logTail || []).slice(-80).join("\n") : "";
+				} catch (e) { return ""; }
+			}
+			function crash(kind, text, stage) {
+				if (sentCrashes >= 3) return;
+				sentCrashes++;
+				end();
+				var body = { sid: sid, dev: dev, build: BUILD, engine: engine, kind: kind, mods: mods, stage: stage || null,
+					servers: servers, report: String(text).slice(0, 380000) };
+				try {
+					fetch(BASE + "c", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "text/plain" },
+						mode: "cors", credentials: "omit", keepalive: body.report.length < 50000 }).catch(function () {});
+				} catch (e) {}
+			}
+
+			// hook the crash handlers the page already has
+			var J = window.__eaglerCrashJournal;
+			if (J) {
+				var stage0 = J.stage;
+				J.stage = function (name) {
+					var r = stage0.apply(this, arguments);
+					if (name === "game-ready") start();
+					return r;
+				};
+				var fatal0 = J.fatal;
+				J.fatal = function (kind, error) {
+					var r = fatal0.apply(this, arguments);
+					if (kind === "wasm-trap" || kind === "memory-pressure")
+						crash(kind, String(error && (error.stack || error.message) || error) + journalTail());
+					return r;
+				};
+			}
+			var persist0 = window.__eaglerPersistCrashReport;
+			if (persist0) window.__eaglerPersistCrashReport = function (text) {
+				var r = persist0.apply(this, arguments);
+				crash("java-crash", text, "game");
+				return r;
+			};
+			var shell0 = window.__eaglerShowShellCrash;
+			if (shell0) window.__eaglerShowShellCrash = function (error) {
+				var r = shell0.apply(this, arguments);
+				crash("shell-crash", String(error && (error.stack || error.message) || error) + journalTail());
+				return r;
+			};
+
+			// the last session's tab died without closing (out of memory, "Aw, Snap!", frozen and killed)
+			try {
+				var prev = window.__eaglerPreviousJournal;
+				var sent = (get(KEY_SENT) || "").split(",");
+				var bgGone = document.wasDiscarded || (lastVis0[0] === prev.sessionId && lastVis0[1] === "1");
+				if (prev && prev.state === "running" && prev.sessionId && sent.indexOf(prev.sessionId) < 0 && !bgGone
+						&& Date.now() - (prev.heartbeat || 0) > 15000 && Date.now() - (prev.heartbeat || 0) < 3 * 3600000) {
+					put(KEY_SENT, sent.concat(prev.sessionId).slice(-20).join(","));
+					var t = "The game tab stopped without closing (out of memory, a browser crash, or killed while frozen).\n"
+						+ "Description: Tab stopped\nlast stage: " + prev.stage + "\nup for: " + Math.round((prev.heartbeat - prev.startedAt) / 1000) + " s\n"
+						+ "stalls: " + (prev.stallCount || 0) + "\nuser agent: " + prev.userAgent + "\ncores: " + prev.hardwareConcurrency
+						+ "  memory: " + prev.deviceMemory + " GB\nurl: " + prev.url + "\ntelemetry: " + JSON.stringify(prev.telemetry)
+						+ "\n\n---- log tail ----\n" + (prev.logTail || []).slice(-80).join("\n");
+					setTimeout(function () { crash("tab-died", t, prev.stage); sentCrashes = 0; }, 5000);
+				}
+			} catch (e) {}
+		})();
+	</script>
+	<script type="text/javascript" src="classes.wasm-runtime.js?v=__EAGLER_BUILD_ID__"></script>
+	<script type="text/javascript" src="worker-bootstrap.js?v=__EAGLER_BUILD_ID__"></script>
+	<script type="module">
+		(async () => {
+			try {
+				// Compile once so worker instances can reuse the module.
+				let tv;
+				try {
+					if (typeof window.__eaglerWasmGCInstantiate !== "function") {
+						throw new Error("worker-bootstrap.js helper missing");
+					}
+					let module;
+					const meshModulePromise = WebAssembly.compileStreaming(
+							fetch("mesh-worker.wasm?v=__EAGLER_BUILD_ID__"), { builtins: ["js-string"] }
+						).catch(async (meshStreamErr) => {
+							window.__log.push("W:[shell] mesh compileStreaming failed (" + meshStreamErr + "), falling back to byte fetch");
+							const meshResp = await fetch("mesh-worker.wasm?v=__EAGLER_BUILD_ID__");
+							return WebAssembly.compile(await meshResp.arrayBuffer(), { builtins: ["js-string"] });
+						});
+					const serverModulePromise = __EAGLER_SERVER_WORKER_AVAILABLE__ ? WebAssembly.compileStreaming(
+						fetch("server-worker.wasm?v=__EAGLER_BUILD_ID__"), { builtins: ["js-string"] }
+					).catch(async (serverStreamErr) => {
+						window.__log.push("W:[shell] server compileStreaming failed (" + serverStreamErr + "), falling back to byte fetch");
+						try {
+							const serverResp = await fetch("server-worker.wasm?v=__EAGLER_BUILD_ID__");
+							return await WebAssembly.compile(await serverResp.arrayBuffer(), { builtins: ["js-string"] });
+						} catch (serverByteErr) {
+							window.__log.push("W:[shell] dedicated server Wasm unavailable (" + serverByteErr + "); using full image for server worker");
+							return null;
+						}
+					}) : Promise.resolve(null);
+					try {
+						module = await WebAssembly.compileStreaming(fetch("classes.wasm?v=__EAGLER_BUILD_ID__"), { builtins: ["js-string"] });
+						window.__log.push("L:[shell] wasm compileStreaming path OK");
+					} catch (streamErr) {
+						window.__log.push("L:[shell] compileStreaming failed (" + streamErr + "), falling back to byte fetch");
+						const resp = await fetch("classes.wasm?v=__EAGLER_BUILD_ID__");
+						const bytes = await resp.arrayBuffer();
+						window.__log.push("L:[shell] fetched classes.wasm " + bytes.byteLength + " bytes");
+						module = await WebAssembly.compile(bytes, { builtins: ["js-string"] });
+					}
+					// Finish the two worker images concurrently with the full client. Keep the
+					// large client module local; worker bootstrap reads the smaller globals.
+					const workerModules = await Promise.all([meshModulePromise, serverModulePromise]);
+					window.__eaglerWasmModule = module;
+					window.__eaglerMeshWasmModule = workerModules[0];
+					window.__eaglerServerWasmModule = workerModules[1];
+					window.__log.push(__EAGLER_SERVER_WORKER_AVAILABLE__
+						? "L:[shell] dedicated mesh + server Wasm compiled"
+						: "L:[shell] dedicated mesh Wasm + shared full-image server module compiled");
+					window.__eaglerWasmRuntimeURL = new URL("classes.wasm-runtime.js?v=__EAGLER_BUILD_ID__", location.href).href;
+					window.__eaglerWasmWorkerBootstrapURL = new URL("worker-bootstrap.js?v=__EAGLER_BUILD_ID__", location.href).href;
+					if (typeof window.__eaglerWasmServerWorkerBootstrapURL !== "string") {
+						window.__eaglerWasmServerWorkerBootstrapURL = window.__eaglerWasmWorkerBootstrapURL;
+					}
+					tv = await window.__eaglerWasmGCInstantiate(module, { installImports(i) {} });
+				} catch (helperErr) {
+					// Fall back to TeaVM loading without workers.
+					window.__log.push("W:[shell] compile-once path unavailable (" + helperErr + "); TeaVM.wasmGC.load fallback (workers disabled)");
+					window.__eaglerWasmModule = null;
+					window.__eaglerMeshWasmModule = null;
+					window.__eaglerServerWasmModule = null;
+					tv = await TeaVM.wasmGC.load("classes.wasm?v=__EAGLER_BUILD_ID__", { installImports(i) {} });
+					window.__log.push("L:[shell] wasm compileStreaming path OK");
+				}
+				window.__loaded = true;
+				window.__eaglerCrashJournal.stage("wasm-instantiated");
+				window.__tv = tv; // Exposes Wasm memory to diagnostics.
+				window.__log.push("L:[shell] wasm compiled + instantiated");
+				try { await window.__chromiumPacksReady; } catch (e) { }
+				const main = tv.exports && tv.exports.main;
+				if (typeof main !== "function") { window.__log.push("E:[shell] no exports.main"); return; }
+
+				// Remove the splash after the first frame.
+				const load = document.getElementById("loading_screen");
+				const t0 = Date.now();
+				let eagtekGone = false;
+				(function poll() {
+					const crashed = document.querySelector("._eaglercraftX_crash_element");
+					if (crashed !== null || Date.now() - t0 > 300000) {
+						if (load && load.parentNode) { load.parentNode.removeChild(load); }
+						document.body.style.backgroundColor = "black";
+						return;
+					}
+					// The first real frame is Minecraft's native red Mojang loading
+					// overlay. Fade the 1.8 Wasm-GC shell away to reveal it.
+					if (!eagtekGone && window.__eaglerGameReady === true) {
+						window.__eaglerCrashJournal.stage("game-ready");
+						eagtekGone = true;
+						if (load) {
+							load.classList.add("is-ready");
+							setTimeout(function () { load.style.display = "none"; }, 200);
+						}
+						document.body.style.backgroundColor = "black";
+						return;
+					}
+					setTimeout(poll, 150);
+				})();
+
+				// Let the early-load layer paint before synchronous startup.
+				setTimeout(() => {
+					try {
+						window.__eaglerCrashJournal.stage("java-main");
+						main([]);
+						window.__log.push("L:[shell] main([]) returned");
+					} catch (e) {
+						window.__err = (e && (e.name + ": " + e.message)) || String(e);
+						console.error("SHELL_ERR " + window.__err + (e && e.stack ? "\n" + e.stack : ""));
+						window.__eaglerShowShellCrash(e);
+					}
+				}, 60);
+			} catch (e) {
+				window.__err = (e && (e.name + ": " + e.message)) || String(e);
+				console.error("SHELL_ERR " + window.__err + (e && e.stack ? "\n" + e.stack : ""));
+				window.__eaglerShowShellCrash(e);
+			}
+		})();
+	</script>
+</head>
+<body style="position:fixed;inset:0;margin:0;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;background-color:black;">
+	<div id="loading_screen" style="margin:0px;position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147483646;background-color:white;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;">
+			<div style="text-align:center;">
+				<img id="boot_image" src="data:image/png;base64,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" alt="Chromium Client" />
+				<div id="mojang_stage" aria-hidden="true"><span class="half left"></span><span class="half right"></span></div>
+				<div id="boot_status">Loading Chromium Client…</div>
+				<div id="boot_privacy" style="position:fixed;left:16px;right:16px;bottom:4px;text-align:center;font:11px/1.3 system-ui,sans-serif;color:#9a9a9a">Crash reports and play statistics (device, FPS, mods, servers, username in crash reports) are sent to Chromium Client so problems can be fixed.</div>
+			</div>
+		</div>
+	<div id="game_frame" style="position:fixed;inset:0;margin:0;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;background-color:black;"></div>
+	<div id="rotate_device" role="status" aria-live="polite">
+		<div class="phone" aria-hidden="true"></div>
+		<div><strong>Rotate your device</strong>Chromium Client requires landscape mode on phones.</div>
+	</div>
+</body>
+</html>

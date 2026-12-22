@@ -1,0 +1,220 @@
+<script id="chromium-framegen">/* Chromium Client frame generation, part of Performance Mode.
+ * When the game draws fewer frames than the screen shows, an extra frame is made in between: the last world picture is
+ * turned to where the camera is heading (from how it turned over the last two real frames), and the hand and HUD are
+ * laid on top unmoved. Runs on its own thread, so it keeps going while the game is busy with a frame. */
+(function () {
+  "use strict";
+  // Part of Performance Mode: it runs whenever Performance Mode is on (the in-game button or the launcher switch).
+  function enabled() { try { return !!(window.chromiumPerf && window.chromiumPerf.on); } catch (e) { return false; } }
+  if (typeof OffscreenCanvas === "undefined" || !window.Worker) return;
+
+  var WORKER = "(" + function () {
+    var gl, cv, progWarp, progCopy, texW, texF, vao, haveFrame = false;
+    var seenOk = false, R1 = null, R0 = null, t1 = 0, t0 = 0, arrived = 0, P = null, lastReal = 0, shown = 0, active = false, mode = "warp";
+    var VS = "#version 300 es\nout vec2 uv;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));uv=p;gl_Position=vec4(p*2.0-1.0,0.0,1.0);}";
+    var FS_COPY = "#version 300 es\nprecision highp float;in vec2 uv;uniform sampler2D F;out vec4 o;void main(){o=texture(F,vec2(uv.x,1.0-uv.y));}";
+    var FS_WARP = "#version 300 es\nprecision highp float;in vec2 uv;uniform sampler2D W;uniform sampler2D F;uniform mat3 M;uniform vec2 k;out vec4 o;" +
+      "void main(){vec2 n=uv*2.0-1.0;vec3 d=M*vec3(n.x*k.x,n.y*k.y,-1.0);vec2 q=vec2(d.x/(-d.z)/k.x,d.y/(-d.z)/k.y)*0.5+0.5;" +
+      "vec2 s=vec2(uv.x,1.0-uv.y);q=clamp(q,vec2(0.0005),vec2(0.9995));vec4 w0=texture(W,s);vec4 f=texture(F,s);vec4 w=texture(W,vec2(q.x,1.0-q.y));" +
+      "float hud=step(0.03,max(max(abs(f.r-w0.r),abs(f.g-w0.g)),abs(f.b-w0.b)));o=mix(w,f,hud);}";
+    function sh(t, s) { var x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; }
+    function prog(fs) { var p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; }
+    function tex() { var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }
+    function up(t, bm) { gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bm); bm.close(); }
+    // rotation helpers (3x3, column-major like GL)
+    function mul(a, b) { var r = new Float32Array(9); for (var c = 0; c < 3; c++) for (var i = 0; i < 3; i++) r[c * 3 + i] = a[i] * b[c * 3] + a[3 + i] * b[c * 3 + 1] + a[6 + i] * b[c * 3 + 2]; return r; }
+    function tr(a) { return new Float32Array([a[0], a[3], a[6], a[1], a[4], a[7], a[2], a[5], a[8]]); }
+    function axisAngle(R) { var c = Math.max(-1, Math.min(1, (R[0] + R[4] + R[8] - 1) / 2)), ang = Math.acos(c); if (ang < 1e-6) return [0, 0, 1, 0]; var s = 2 * Math.sin(ang); return [(R[5] - R[7]) / s, (R[6] - R[2]) / s, (R[1] - R[3]) / s, ang]; }
+    function fromAxis(x, y, z, a) { var c = Math.cos(a), s = Math.sin(a), t = 1 - c; return new Float32Array([t * x * x + c, t * x * y + s * z, t * x * z - s * y, t * x * y - s * z, t * y * y + c, t * y * z + s * x, t * x * z + s * y, t * y * z - s * x, t * z * z + c]); }
+    function draw(now) {
+      self.requestAnimationFrame(draw);
+      if (!active || !haveFrame) return;
+      if (lastReal > shown) { // a real frame arrived: show it as it is
+        gl.useProgram(progCopy); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texF);
+        gl.drawArrays(gl.TRIANGLES, 0, 3); shown = lastReal; return;
+      }
+      if (mode !== "warp" || !R1 || !R0 || !P || t1 <= t0) return;
+      var ahead = Math.min(performance.now() - arrived, 80); if (ahead < 4) return;
+      // how the camera turned between the last two real frames, carried on for the time since the last one
+      var dR = mul(R1, tr(R0)), aa = axisAngle(dR), rate = aa[3] / Math.max(1, t1 - t0);
+      if (rate * ahead > 0.6) return; // a flick: don't guess
+      var step = fromAxis(aa[0], aa[1], aa[2], rate * ahead);
+      var Rn = mul(step, R1);
+      // screen ray now -> world -> screen ray in the last real frame
+      var M = mul(R1, tr(Rn));
+      gl.useProgram(progWarp);
+      gl.uniformMatrix3fv(gl.getUniformLocation(progWarp, "M"), false, M);
+      gl.uniform2f(gl.getUniformLocation(progWarp, "k"), 1 / P[0], 1 / P[1]);
+      gl.uniform1i(gl.getUniformLocation(progWarp, "W"), 0); gl.uniform1i(gl.getUniformLocation(progWarp, "F"), 1);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texW); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texF);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      self.postMessage({ gen: 1 });
+    }
+    self.onmessage = function (e) {
+      var m = e.data;
+      try {
+        if (m.canvas) {
+          cv = m.canvas; gl = cv.getContext("webgl2", { alpha: false, antialias: false, desynchronized: true });
+          progWarp = prog(FS_WARP); progCopy = prog(FS_COPY); texW = tex(); texF = tex(); vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+          gl.useProgram(progCopy); gl.uniform1i(gl.getUniformLocation(progCopy, "F"), 0);
+          self.requestAnimationFrame(draw); return;
+        }
+        if (m.size) { cv.width = m.size[0]; cv.height = m.size[1]; gl.viewport(0, 0, m.size[0], m.size[1]); }
+        if ("active" in m) active = m.active;
+        if (m.mode) mode = m.mode;
+        if (m.F) {
+          if (m.W) up(texW, m.W); up(texF, m.F);
+          if (!seenOk) { // a captured frame can come out empty (all black); never show those
+            gl.useProgram(progCopy); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texF); gl.drawArrays(gl.TRIANGLES, 0, 3);
+            var px = new Uint8Array(4), lit = 0, W = cv.width, H = cv.height;
+            [[0.5, 0.5], [0.25, 0.3], [0.75, 0.3], [0.25, 0.7], [0.75, 0.7]].forEach(function (p) {
+              gl.readPixels(Math.floor(W * p[0]), Math.floor(H * p[1]), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+              if (px[0] + px[1] + px[2] > 6) lit++;
+            });
+            if (lit >= 2) { seenOk = true; self.postMessage({ ok: 1 }); } else { self.postMessage({ black: 1 }); return; }
+          }
+          if (m.R) { R0 = R1; t0 = t1; R1 = new Float32Array(m.R); t1 = m.t; arrived = performance.now(); }
+          if (m.P) P = m.P;
+          haveFrame = true; lastReal = m.t;
+        }
+      } catch (err) { self.postMessage({ error: String(err && err.message || err) }); }
+    };
+  } + ")()";
+
+  var game = null, gl = null, worker = null, overlay = null, failed = false, act = false, good = false, blacks = 0;
+  var sent = 0, label = null, shownGen = 0, cur = null, lens = null, presented = false, frames = [], gens = 0, keepFb = null, keepTex = null, keepW = 0, keepH = 0;
+  function fail(why) { failed = true; act = false; try { console.warn("[Chromium frame gen] off: " + why); if (overlay) overlay.style.display = "none"; if (worker) worker.terminate(); } catch (e) { } }
+
+  function start(canvas, ctx) {
+    game = canvas; gl = ctx;
+    overlay = document.createElement("canvas");
+    overlay.id = "chromiumFrameGen";
+    overlay.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:2147483000;display:none";
+    (document.body || document.documentElement).appendChild(overlay);
+    var off = overlay.transferControlToOffscreen();
+    worker = new Worker(URL.createObjectURL(new Blob([WORKER], { type: "text/javascript" })));
+    worker.onmessage = function (e) { if (e.data.error) fail(e.data.error); else if (e.data.gen) gens++; else if (e.data.ok) good = true; else if (e.data.black && ++blacks >= 5) fail("captured frames came out black"); };
+    worker.postMessage({ canvas: off }, [off]);
+    var size = function () { if (!failed) worker.postMessage({ size: [game.width, game.height] }); };
+    size(); new ResizeObserver(size).observe(game);
+        window.chromiumFrameGen = { made: function () { return act && good ? shownGen : 0; }, stats: function () { return { on: act, gameFps: frames.length, madePerSecond: shownGen, lens: !!lens, sent: sent }; }, off: function () { fail("turned off"); } };
+    setInterval(function () { var t = performance.now(); frames = frames.filter(function (x) { return t - x < 1000; }); shownGen = gens; gens = 0; }, 1000);
+    // only while playing (mouse captured) and whenever a frame is late
+    setInterval(function () {
+      if (failed) return;
+      act = enabled() && (document.pointerLockElement === game || window.__fgForce === true) && frames.length > 0;   // fills in whenever the game misses the screen's next refresh
+      overlay.style.display = act && good ? "block" : "none";
+      if (!label) { label = document.createElement("div"); label.style.cssText = "position:fixed;left:6px;bottom:6px;z-index:2147483001;pointer-events:none;font:600 11px system-ui,sans-serif;color:#cfc6ff;background:rgba(10,10,14,.55);padding:3px 7px;border-radius:6px"; (document.body || document.documentElement).appendChild(label); }
+      label.style.display = act && good ? "block" : "none"; label.textContent = "Frame gen +" + shownGen + " fps";
+      worker.postMessage({ active: act });
+    }, 250);
+  }
+
+  // copies between the screen and our spare picture; the game's own state is put back afterwards
+  function blit(from, to, w, h) {
+    var rf = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING), df = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING), sc = gl.isEnabled(gl.SCISSOR_TEST);
+    if (sc) gl.disable(gl.SCISSOR_TEST);
+    oBindFb.call(gl, gl.READ_FRAMEBUFFER, from); oBindFb.call(gl, gl.DRAW_FRAMEBUFFER, to);
+    gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    oBindFb.call(gl, gl.READ_FRAMEBUFFER, rf); oBindFb.call(gl, gl.DRAW_FRAMEBUFFER, df);
+    if (sc) gl.enable(gl.SCISSOR_TEST);
+  }
+  function keep(w, h) {
+    if (keepFb && keepW === w && keepH === h) return;
+    var tb = gl.getParameter(gl.TEXTURE_BINDING_2D), df = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING);
+    if (!keepTex) keepTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, keepTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    if (!keepFb) keepFb = gl.createFramebuffer();
+    oBindFb.call(gl, gl.DRAW_FRAMEBUFFER, keepFb);
+    gl.framebufferTexture2D(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, keepTex, 0);
+    oBindFb.call(gl, gl.DRAW_FRAMEBUFFER, df); gl.bindTexture(gl.TEXTURE_2D, tb);
+    keepW = w; keepH = h;
+  }
+
+  var P2 = WebGL2RenderingContext.prototype;
+  var oGet = HTMLCanvasElement.prototype.getContext;
+  var seen = [];
+  HTMLCanvasElement.prototype.getContext = function (type) {
+    var c = oGet.apply(this, arguments);
+    if (!game && c && type === "webgl2" && seen.indexOf(c) < 0) seen.push(c);
+    return c;
+  };
+  var oBindFb = P2.bindFramebuffer, drawFb = null;
+  P2.bindFramebuffer = function (t, fb) { if (this === gl && (t === this.FRAMEBUFFER || t === this.DRAW_FRAMEBUFFER)) drawFb = fb; return oBindFb.apply(this, arguments); };
+  // the game's own canvas (Eaglercraft also makes small test canvases while starting up)
+  function mine(ctx) {
+    if (failed) return false;
+    if (gl) return ctx === gl;
+    if (seen.indexOf(ctx) < 0 || !enabled()) return false;
+    var cv = ctx.canvas;
+    if (!cv || !cv.isConnected || cv.width < 64 || String(cv.className).indexOf("_eaglercraftX_canvas_element") < 0) return false;
+    try { start(cv, ctx); } catch (e) { fail(e.message); return false; }
+    return true;
+  }
+
+  // a new frame's 3D pass starts: the screen now holds the finished previous frame, send it with its world picture
+  function frameStart(P) {
+    var t = performance.now(); frames.push(t);
+    var done = cur; cur = { P: P, R: null, W: null };
+    if (!act || !done || !done.R || !done.P) return;
+    try {
+      var F = createImageBitmap(game);
+      Promise.all([F, done.W || Promise.resolve(null)]).then(function (b) {
+        if (failed) { b.forEach(function (x) { if (x) x.close(); }); return; }
+        var msg = { F: b[0], t: t, R: done.R, P: done.P }, tl = [b[0]];
+        if (b[1]) { msg.W = b[1]; tl.push(b[1]); }
+        worker.postMessage(msg, tl); sent++;
+      }).catch(function (e) { fail(e.message); });
+    } catch (e) { fail(e.message); }
+  }
+
+  var oSub = P2.bufferSubData;
+  function floats16(d, srcOff, len) { // the first 16 numbers being uploaded, wherever they sit in the game's memory
+    if (!d || !d.buffer) return null;
+    var bpe = d.BYTES_PER_ELEMENT || 1, start = d.byteOffset + (srcOff || 0) * bpe;
+    var bytes = len ? len * bpe : d.byteLength - (srcOff || 0) * bpe;
+    if (bytes < 64) return null;
+    var v = new DataView(d.buffer, start, 64), f = new Float32Array(16);
+    for (var i = 0; i < 16; i++) f[i] = v.getFloat32(i * 4, true);
+    return f;
+  }
+  P2.bufferSubData = function (t, off, d, srcOff, len) {
+    if (t === this.UNIFORM_BUFFER && mine(this)) {
+      try {
+        var f = floats16(d, srcOff, len);
+        if (f) {
+          if (f[11] === -1 && f[15] === 0 && f[0] > 0 && f[5] > 0) lens = [f[0], f[5]];                 // the 3D camera lens (sent when it changes)
+          else if (off === 0 && f[15] === 1 && f[12] === 0 && f[13] === 0 && f[14] === 0 &&
+                   Math.abs(f[0] * f[0] + f[1] * f[1] + f[2] * f[2] - 1) < 0.01) {                      // which way the camera looks: a new frame's 3D pass
+            if (presented || !cur) { presented = false; frameStart(lens || [1.428 * game.height / Math.max(1, game.width), 1.428]); }
+            if (!cur.R) cur.R = [f[0], f[1], f[2], f[4], f[5], f[6], f[8], f[9], f[10]];
+          }
+        }
+      } catch (e) { }
+    }
+    return oSub.apply(this, arguments);
+  };
+  var oDrawA = P2.drawArrays;
+  P2.drawArrays = function () {
+    if (this === gl && drawFb === null && !failed) presented = true;   // a finished frame going to the screen
+    return oDrawA.apply(this, arguments);
+  };
+  var oClear = P2.clear;
+  P2.clear = function (bits) {
+    if (mine(this) && act && cur && cur.R && !cur.W && bits === this.DEPTH_BUFFER_BIT) { // the world is finished, the hand and HUD come next
+      try {
+        var fb = this.getParameter(this.DRAW_FRAMEBUFFER_BINDING), w = game.width, h = game.height;
+        if (fb) {
+          keep(w, h);
+          blit(null, keepFb, w, h);              // keep what the screen shows now
+          blit(fb, null, w, h);                  // put the world on the screen just long enough to take a picture
+          cur.W = createImageBitmap(game);
+          blit(keepFb, null, w, h);              // and put the screen back
+        }
+      } catch (e) { fail(e.message); }
+    }
+    return oClear.apply(this, arguments);
+  };
+})();
+</script>

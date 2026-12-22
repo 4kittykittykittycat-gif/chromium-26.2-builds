@@ -1,0 +1,7 @@
+{
+  "modmenu.descriptionTranslation.simplestrokes": "A simpler and better alternative to other keystrokes mods.",
+  "screen.simplestrokes.title": "SimpleStrokes Position & Size",
+  "screen.simplestrokes.help": "Drag to move • pull any corner to resize",
+  "screen.simplestrokes.size": "Size: %s%%",
+  "button.simplestrokes.reset": "Reset"
+}

@@ -1,0 +1,99 @@
+{
+  "yacl3.config.health-indicator-plus:config.enabled": "Включить мод",
+  "yacl3.config.health-indicator-plus:config.enabled.desc": "Главный переключатель индикаторов здоровья. При включении здоровье отображается для всех игроков и мобов в соответствии с настройками ниже.",
+
+  "yacl3.config.health-indicator-plus:config.overrideTip.desc": "Удерживайте клавишу обхода для временного отображения здоровья всех сущностей",
+
+  "yacl3.config.health-indicator-plus:config.playersLabel.desc": "Индикаторы здоровья игроков",
+
+  "yacl3.config.health-indicator-plus:config.show_players": "Показывать здоровье игроков",
+  "yacl3.config.health-indicator-plus:config.show_players.desc": "Отображать индикаторы здоровья над всеми игроками",
+
+  "yacl3.config.health-indicator-plus:config.self": "Показывать свое здоровье",
+  "yacl3.config.health-indicator-plus:config.self.desc": "Отображает индикатор здоровья над вами в режиме от третьего лица",
+
+  "yacl3.config.health-indicator-plus:config.disabledPlayersHint.desc": "Имена игроков через запятую для скрытия (например, Steve,Alex)",
+
+  "yacl3.config.health-indicator-plus:config.disabled_players": "Отключенные игроки",
+  "yacl3.config.health-indicator-plus:config.disabled_players.desc": "Список имен игроков через запятую, которым НЕ должен отображаться индикатор здоровья. Без учета регистра.",
+
+  "yacl3.config.health-indicator-plus:config.mobsLabel.desc": "Индикаторы здоровья мобов",
+
+  "yacl3.config.health-indicator-plus:config.show_mobs": "Показывать здоровье мобов",
+  "yacl3.config.health-indicator-plus:config.show_mobs.desc": "Главный переключатель индикаторов здоровья мобов",
+
+  "yacl3.config.health-indicator-plus:config.show_passive_mobs": "Показывать мирных мобов",
+  "yacl3.config.health-indicator-plus:config.show_passive_mobs.desc": "Показывать здоровье над мирными мобами (коровы, овцы и т.д.)",
+
+  "yacl3.config.health-indicator-plus:config.show_hostile_mobs": "Показывать враждебных мобов",
+  "yacl3.config.health-indicator-plus:config.show_hostile_mobs.desc": "Показывать здоровье над враждебными мобами (зомби, скелеты и т.д.)",
+
+  "yacl3.config.health-indicator-plus:config.category.appearance": "Внешний вид",
+  "yacl3.config.health-indicator-plus:config.category.appearance.desc": "Настройки внешнего вида индикаторов здоровья",
+
+  "yacl3.config.health-indicator-plus:config.indicator_type": "Тип индикатора",
+  "yacl3.config.health-indicator-plus:config.indicator_type.desc": "Выберите отображение в виде сердец или чисел",
+
+  "yacl3.config.health-indicator-plus:config.icons_per_row": "Иконок в строке",
+  "yacl3.config.health-indicator-plus:config.icons_per_row.desc": "Максимальное количество иконок в одной строке",
+
+  "yacl3.config.health-indicator-plus:config.use_vanilla_textures": "Использовать ванильные текстуры",
+  "yacl3.config.health-indicator-plus:config.use_vanilla_textures.desc": "Использовать текстуры Minecraft по умолчанию вместо пользовательских",
+
+  "yacl3.config.health-indicator-plus:config.number_color": "Цвет чисел",
+  "yacl3.config.health-indicator-plus:config.number_color.desc": "Цвет текста чисел здоровья",
+
+  "yacl3.config.health-indicator-plus:config.render_number_display_shadow": "Тень чисел",
+  "yacl3.config.health-indicator-plus:config.render_number_display_shadow.desc": "Отображать тень за числами здоровья",
+
+  "yacl3.config.health-indicator-plus:config.render_number_display_background_color": "Фон чисел",
+  "yacl3.config.health-indicator-plus:config.render_number_display_background_color.desc": "Отображать фон за числами здоровья",
+
+  "yacl3.config.health-indicator-plus:config.number_display_background_color": "Цвет фона чисел",
+  "yacl3.config.health-indicator-plus:config.number_display_background_color.desc": "Цвет фона за числами здоровья",
+
+  "yacl3.config.health-indicator-plus:config.percentage_based_health": "Здоровье в процентах",
+  "yacl3.config.health-indicator-plus:config.percentage_based_health.desc": "Отображать здоровье в процентах вместо абсолютных значений",
+
+  "yacl3.config.health-indicator-plus:config.max_health": "Макс. здоровье",
+  "yacl3.config.health-indicator-plus:config.max_health.desc": "Максимальное значение здоровья для расчета процентов",
+
+  "yacl3.config.health-indicator-plus:config.size": "Размер",
+  "yacl3.config.health-indicator-plus:config.size.desc": "Масштаб иконок индикатора здоровья",
+
+  "yacl3.config.health-indicator-plus:config.display_offset": "Смещение отображения",
+  "yacl3.config.health-indicator-plus:config.display_offset.desc": "Вертикальное смещение индикатора здоровья",
+
+  "yacl3.config.health-indicator-plus:config.offset_step_size": "Шаг смещения",
+  "yacl3.config.health-indicator-plus:config.offset_step_size.desc": "Величина изменения смещения при нажатии клавиши",
+
+  "yacl3.config.health-indicator-plus:config.force_higher_offset_for_players": "Увеличенное смещение для игроков",
+  "yacl3.config.health-indicator-plus:config.force_higher_offset_for_players.desc": "Добавить дополнительное смещение, чтобы избежать наложения на имена игроков",
+
+  "yacl3.config.health-indicator-plus:config.category.messages": "Сообщения и команды",
+  "yacl3.config.health-indicator-plus:config.category.messages.desc": "Настройки сообщений и команд",
+
+  "yacl3.config.health-indicator-plus:config.message_type": "Тип сообщений",
+  "yacl3.config.health-indicator-plus:config.message_type.desc": "Где отображать сообщения мода",
+
+  "yacl3.config.health-indicator-plus:config.colored_messages": "Цветные сообщения",
+  "yacl3.config.health-indicator-plus:config.colored_messages.desc": "Использовать цветные сообщения для уведомлений",
+
+  "yacl3.config.health-indicator-plus:config.enable_commands": "Включить команды",
+  "yacl3.config.health-indicator-plus:config.enable_commands.desc": "Включить клиентские команды",
+
+  "yacl3.config.health-indicator-plus:config.category.keybinds": "Управление",
+  "yacl3.config.health-indicator-plus:config.category.keybinds.desc": "Настройки управления",
+
+  "yacl3.config.health-indicator-plus:config.toggle_enabled_key": "Клавиша включения",
+  "yacl3.config.health-indicator-plus:config.toggle_enabled_key.desc": "Клавиша для включения/выключения мода",
+
+  "yacl3.config.health-indicator-plus:config.increase_offset_key": "Клавиша увеличения смещения",
+  "yacl3.config.health-indicator-plus:config.increase_offset_key.desc": "Клавиша для увеличения смещения отображения",
+
+  "yacl3.config.health-indicator-plus:config.decrease_offset_key": "Клавиша уменьшения смещения",
+  "yacl3.config.health-indicator-plus:config.decrease_offset_key.desc": "Клавиша для уменьшения смещения отображения",
+
+  "yacl3.config.health-indicator-plus:config.open_config_key": "Клавиша открытия настроек",
+  "yacl3.config.health-indicator-plus:config.open_config_key.desc": "Клавиша для открытия экрана настроек"
+}

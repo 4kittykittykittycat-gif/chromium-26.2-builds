@@ -1,0 +1,50 @@
+{
+	"schema_version": 1,
+	"quilt_loader": {
+		"group": "de.cristelknight.cristellib",
+		"id": "cristellib",
+		"version": "3.1.13",
+		"metadata": {
+			"name": "Cristel Lib",
+			"description": "A Library mod for easy structure config and runtime datapacks.",
+			"contributors": {
+				"Cristelknight": "Owner"
+			},
+			"contact": {
+				"homepage": "https://modrinth.com/mod/cristel-lib",
+				"issues": "https://github.com/Cristelknight/Cristel-Lib/issues",
+				"sources": "https://github.com/Cristelknight999/Cristel-Lib"
+			},
+			"license": "CC-BY-NC-ND-4.0",
+			"icon": "pack.png"
+		},
+		"intermediate_mappings": "net.fabricmc:intermediary",
+		"entrypoints": {
+			"main": "de.cristelknight.cristellib.CristelLibFabric",
+			"client": "de.cristelknight.cristellib.client.CristelLibFabricClient",
+			"cristellib": "de.cristelknight.cristellib.api.BuiltInAPI",
+			"modmenu": "de.cristelknight.cristellib.client.ModMenuIntegration"
+		},
+		"depends": [
+			{
+				"id": "quilt_loader",
+				"versions": ">=0.30.0-beta.8"
+			},
+			{
+				"id": "fabric-api",
+				"versions": "*"
+			},
+			{
+				"id": "minecraft",
+				"versions": ">=26.2"
+			}
+		],
+		"jars": [
+			"META-INF/jars/jankson-1.2.3.jar"
+		]
+	},
+	"mixin": [
+		"cristellib.mixins.json",
+		"cristellib.fabric.mixins.json"
+	]
+}

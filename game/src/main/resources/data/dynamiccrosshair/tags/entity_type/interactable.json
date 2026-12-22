@@ -1,0 +1,26 @@
+{
+  "values": [
+    "#dynamiccrosshair:always_interactable",
+    {
+      "id": "#c:boats",
+      "required": false
+    },
+    {
+      "id": "#c:minecarts",
+      "required": false
+    },
+    "minecraft:item_frame",
+    "minecraft:cat",
+    "minecraft:wolf",
+    "minecraft:parrot",
+    "minecraft:horse",
+    "minecraft:donkey",
+    "minecraft:mule",
+    "minecraft:skeleton_horse",
+    "minecraft:zombie_horse",
+    "minecraft:villager",
+    "minecraft:wandering_trader",
+    "minecraft:allay",
+    "minecraft:sulfur_cube"
+  ]
+}

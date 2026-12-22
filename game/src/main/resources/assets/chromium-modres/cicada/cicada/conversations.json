@@ -1,0 +1,97 @@
+{
+  "mod_id": "cicada",
+
+  "conversations": {
+    "cicada:greetings": {
+      "priority": {
+        "priority": 100,
+        "override": 100
+      },
+      "lines": [
+        {
+          "order": 0,
+          "text": "Hello, anyone there?"
+        }
+      ]
+    },
+    "cicada:good_old_days": {
+      "priority": {
+        "priority": 10,
+        "override": 100
+      },
+      "lines": [
+        {
+          "order": 0,
+          "text": "Don't you miss the times when mods would converse with each other in the game log?"
+        }
+      ]
+    },
+
+    "cicada:christmas": {
+      "priority": {
+        "priority": 100,
+        "override": 100
+      },
+      "condition": {
+        "type": "cicada:date",
+        "month": 12
+      },
+      "lines": [
+        {
+          "order": 0,
+          "text": "Merry Christmas!"
+        }
+      ]
+    },
+    "cicada:new_year": {
+      "priority": {
+        "priority": 1000,
+        "override": 100
+      },
+      "condition": {
+        "type": "cicada:date",
+        "month": 1,
+        "day": 1
+      },
+      "lines": [
+        {
+          "order": 0,
+          "text": "Happy New Year!"
+        }
+      ]
+    },
+
+    "cicada:bclib": {
+      "priority": {
+        "priority": 100,
+        "override": 100
+      },
+      "condition": {
+        "type": "cicada:mod_loaded",
+        "mod_id": "bclib"
+      },
+      "lines": [
+        {
+          "order": 0,
+          "text": "Oh hi there BCLib, try not to cause any trouble will ya?"
+        }
+      ]
+    },
+
+    "cicada:testmod": {
+      "priority": {
+        "priority": 1000
+      },
+      "condition": {
+        "type": "cicada:mod_participates",
+        "mod_id": "cicada-test"
+      },
+      "lines": [
+        {
+          "order": 0,
+          "text": "Oh hi there TestMod, hows it going?"
+        }
+      ]
+    }
+  }
+}

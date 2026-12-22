@@ -1,0 +1,40 @@
+{
+  "key.category.rescale.bindings": "Rescale",
+  "key.rescale.edit_mode": "Редактор рук (Модель виду)",
+  "config.rescale.title": "Налаштування масштабування",
+  "config.rescale.category.general": "Загальне",
+  "config.rescale.option.enabled": "Увімкнути мод",
+  "config.rescale.option.preset": "Пресет співвідношення сторін",
+  "config.rescale.option.preset.tooltip": "Виберіть стандартне співвідношення або оберіть 'Свій варіант', щоб використати значення нижче.",
+  "config.rescale.option.customRatio": "Своє співвідношення сторін",
+  "config.rescale.option.customRatio.tooltip": "Використовується лише якщо обрано пресет 'Свій варіант'. Приклади: 1.33 = 4:3, 1.77 = 16:9 (чим менше значення, тим сильніше розтягування)",
+  "config.rescale.option.preset.CUSTOM": "Свій варіант",
+  "config.rescale.option.preset.R_16_9": "16:9 (Стандарт)",
+  "config.rescale.option.preset.R_16_10": "16:10 (Ноутбук)",
+  "config.rescale.option.preset.R_4_3": "4:3 (CS:GO)",
+  "config.rescale.option.preset.R_5_4": "5:4 (Квадрат)",
+  "config.rescale.option.viewModel": "Налаштування рук (Від першої особи)",
+  "config.rescale.option.viewModel.enabled": "Увімкнути налаштування рук",
+  "config.rescale.option.viewModel.enabled.tooltip": "Дозволяє налаштовувати положення, поворот та масштаб рук.",
+  "config.rescale.category.position": "Позиція (Зміщення)",
+  "config.rescale.category.rotation": "Поворот",
+  "config.rescale.category.scale": "Масштаб",
+  "config.rescale.option.viewModel.posX": "Зміщення X (Вліво/Вправо)",
+  "config.rescale.option.viewModel.posX.tooltip": "Переміщує руку вбік.",
+  "config.rescale.option.viewModel.posY": "Зміщення Y (Вгору/Вниз)",
+  "config.rescale.option.viewModel.posY.tooltip": "Переміщує руку по вертикалі.",
+  "config.rescale.option.viewModel.posZ": "Зміщення Z (Глибина)",
+  "config.rescale.option.viewModel.posZ.tooltip": "Переміщує руку вперед/назад.",
+
+  "config.rescale.option.viewModel.rotX": "Обертання X (Нахил)",
+  "config.rescale.option.viewModel.rotX.tooltip": "Нахиляє руку вперед або назад.",
+
+  "config.rescale.option.viewModel.rotY": "Обертання Y (Поворот)",
+  "config.rescale.option.viewModel.rotY.tooltip": "Повертає руку вправо або вліво.",
+
+  "config.rescale.option.viewModel.rotZ": "Обертання Z (Бічний нахил)",
+  "config.rescale.option.viewModel.rotZ.tooltip": "Нахиляє руку вбоки.",
+
+  "config.rescale.option.viewModel.scale": "Розмір рук (%)",
+  "config.rescale.option.viewModel.scale.tooltip": "100 = Звичайний розмір."
+}

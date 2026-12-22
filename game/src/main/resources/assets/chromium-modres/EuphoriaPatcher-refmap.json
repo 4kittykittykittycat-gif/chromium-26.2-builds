@@ -1,0 +1,32 @@
+{
+  "mappings": {
+    "com/euphoriapatches/euphoria_patcher/fabric/mixin/ClientTickMixinYarn": {
+      "m_91398_()V": "Lnet/minecraft/class_310;m_91398_()V",
+      "runTick()V": "Lnet/minecraft/class_310;runTick()V",
+      "tick": "Lnet/minecraft/class_310;method_1574()V",
+      "tick()V": "Lnet/minecraft/class_310;method_1574()V"
+    },
+    "com/euphoriapatches/euphoria_patcher/fabric/mixin/EuphoriaPatcherMixin": {
+      "main([Ljava/lang/String;)V": "Lnet/minecraft/client/main/Main;main([Ljava/lang/String;)V"
+    },
+    "com/euphoriapatches/euphoria_patcher/fabric/mixin/ReloadShadersOnDimensionChangeMixinYarn": {
+      "setWorld": "Lnet/minecraft/class_310;method_18097(Lnet/minecraft/class_638;)V"
+    }
+  },
+  "data": {
+    "named:intermediary": {
+      "com/euphoriapatches/euphoria_patcher/fabric/mixin/ClientTickMixinYarn": {
+        "m_91398_()V": "Lnet/minecraft/class_310;m_91398_()V",
+        "runTick()V": "Lnet/minecraft/class_310;runTick()V",
+        "tick": "Lnet/minecraft/class_310;method_1574()V",
+        "tick()V": "Lnet/minecraft/class_310;method_1574()V"
+      },
+      "com/euphoriapatches/euphoria_patcher/fabric/mixin/EuphoriaPatcherMixin": {
+        "main([Ljava/lang/String;)V": "Lnet/minecraft/client/main/Main;main([Ljava/lang/String;)V"
+      },
+      "com/euphoriapatches/euphoria_patcher/fabric/mixin/ReloadShadersOnDimensionChangeMixinYarn": {
+        "setWorld": "Lnet/minecraft/class_310;method_18097(Lnet/minecraft/class_638;)V"
+      }
+    }
+  }
+}

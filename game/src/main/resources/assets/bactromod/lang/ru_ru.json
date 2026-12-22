@@ -1,0 +1,58 @@
+{
+  "bactromod.options.title": "Настройки BactroMod",
+
+  "bactromod.options.itemScalingFactors": "Item scaling",
+  "bactromod.options.itemScalingFactors.desc": "Scales different items in size when rendered in hand to reduce coverage of view.",
+  "bactromod.options.itemScalingFactors.itemDesc": "Scale of item %s in hand in first person.",
+
+  "bactromod.options.gammaMultiplier": "Усиление яркости",
+  "bactromod.options.gammaMultiplier.desc": "Усиливает яркость в несколько раз.",
+
+  "bactromod.options.pumpkinBlur": "Текстура тыквы",
+  "bactromod.options.pumpkinBlur.desc": "Отключает чёрную текстуру, которая накладывается при надевании тыквы.",
+
+  "bactromod.options.fireOffset": "Расположение огня",
+  "bactromod.options.fireOffset.desc": "Двигает текстуру огня по высоте. Вам нужно поставить отрицательное значение, чтобы опустить текстуру.",
+
+  "bactromod.options.shieldOffset": "Расположение щита",
+  "bactromod.options.shieldOffset.desc": "Двигает текстуру щита от первого лица по высоте. Вам нужно поставить отрицательное значение, чтобы опустить текстуру.",
+
+  "bactromod.options.showMapWhileInBoat": "Карта в лодке",
+  "bactromod.options.showMapWhileInBoat.desc": "Позволяет видеть карты во время движения на лодке.",
+
+  "bactromod.options.lavaFog": "Туман в лаве",
+  "bactromod.options.lavaFog.desc": "Отключает затуманенность при погружении в лаву.",
+
+  "bactromod.options.powderSnowFog": "Туман в рыхлом снеге",
+  "bactromod.options.powderSnowFog.desc": "Отключает затуманенность при погружении в рыхлый снег.",
+
+  "bactromod.options.blindnessFog": "Туман от слепоты",
+  "bactromod.options.blindnessFog.desc": "Отключает затуманенность от эффекта слепоты",
+
+  "bactromod.options.darknessFog": "Туман от тьмы",
+  "bactromod.options.darknessFog.desc": "Отключает затуманенность от эффекта тьмы.",
+
+  "bactromod.options.waterFog": "Туман в воде",
+  "bactromod.options.waterFog.desc": "Отключает затуманенность при погружении в воду.",
+
+  "bactromod.options.dimensionBossFog": "Густой туман",
+  "bactromod.options.dimensionBossFog.desc": "Отключает густой туман (например в Незере).",
+
+  "bactromod.options.atmosphericFog": "Туман на повехности",
+  "bactromod.options.atmosphericFog.desc": "Отключает туман на повехности.",
+
+  "bactromod.options.renderDistanceFog": "Render-distance fog",
+  "bactromod.options.renderDistanceFog.desc": "Disables fog at render-distance border.",
+
+  "bactromod.options.fixShieldRiptideTrident": "Исправить неправильно тягун-трезубец щит положение.",
+  "bactromod.options.fixShieldRiptideTrident.desc": "Исправить неправильно тягун-трезубец щит положение в воде или дожде.",
+
+  "bactromod.options.ignoreOpGamemodeSwitcher": "F3+F4 OP Ignore",
+  "bactromod.options.ignoreOpGamemodeSwitcher.desc": "Opens game-mode switcher when pressing F3+F4 regardless of OP status.",
+
+  "bactromod.options.nightVision": "Night Vision Effect",
+  "bactromod.options.nightVision.desc": "Toggles the Night Vision status effect.",
+
+  "modmenu.summaryTranslation.bactromod": "Небольшой мод с новыми функциями и оптимизациями для игры.",
+  "modmenu.descTranslation.bactromod": "Небольшой мод с новыми функциями и оптимизациями для игры."
+}

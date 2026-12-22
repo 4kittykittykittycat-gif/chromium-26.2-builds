@@ -1,0 +1,41 @@
+{
+  "key.cathud.toggle": "Toggle CAT HUD",
+  "key.category.cathud.general": "CAT HUD",
+
+  "cathud.config.title": "CAT HUD",
+  "cathud.config.category.general": "General",
+  "cathud.config.enabled": "Enabled",
+  "cathud.config.showRibbon": "Show Compass Ribbon",
+  "cathud.config.showText": "Show Coordinates & Time",
+  "cathud.config.use24HourFormat": "Use 24-Hour Time",
+  "cathud.config.textShadow": "Text Drop Shadow",
+  "cathud.config.ribbonBackground": "Background Strip",
+  "cathud.config.ribbonBackgroundColor": "Background Strip Color",
+  "cathud.config.showSeparatorLines": "Show Separator Lines",
+
+  "cathud.config.category.position": "Position & Size",
+  "cathud.config.scale": "HUD Scale",
+  "cathud.config.offsetX": "X Offset (from screen center)",
+  "cathud.config.offsetY": "Y Offset (from top of screen)",
+  "cathud.config.shadowOffsetX": "Shadow X Offset",
+  "cathud.config.shadowOffsetY": "Shadow Y Offset",
+
+  "cathud.config.category.ribbon": "Ribbon",
+  "cathud.config.ribbonWidth": "Ribbon Width",
+  "cathud.config.degreesVisible": "Degrees Visible Across Ribbon",
+  "cathud.config.highlightTolerance": "Highlight Tolerance (degrees)",
+
+  "cathud.config.category.colors": "Colors",
+  "cathud.config.ribbonLabelColor": "Ribbon Label Color",
+  "cathud.config.ribbonDimColor": "Ribbon Edge-Fade Color",
+  "cathud.config.textLabelColor": "Text Label Color",
+  "cathud.config.textValueColor": "Text Value Color",
+  "cathud.config.shadowColor": "Shadow Color",
+  "cathud.config.separatorLineColor": "Separator Line Color",
+
+  "cathud.config.category.directions": "Directions",
+  "cathud.config.northColor": "North Color",
+  "cathud.config.southColor": "South Color",
+  "cathud.config.eastColor": "East Color",
+  "cathud.config.westColor": "West Color"
+}

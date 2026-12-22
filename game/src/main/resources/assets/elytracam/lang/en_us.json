@@ -1,0 +1,43 @@
+{
+  "text.autoconfig.elytracam.title": "Elytra Cam Configuration",
+  "text.autoconfig.elytracam.option.transitionSpeed": "Takeoff Zoom Speed",
+  "text.autoconfig.elytracam.option.transitionSpeed.@Tooltip": "Higher = Faster zoom snap. Lower = Slower, more cinematic.",
+  "text.autoconfig.elytracam.option.returnTransitionSpeed": "Landing Zoom Speed",
+  "text.autoconfig.elytracam.option.returnTransitionSpeed.@Tooltip": "How fast the camera zooms back into your eyes upon landing.",
+  "text.autoconfig.elytracam.option.transitionDelayTicks": "Flight Delay (Ticks)",
+  "text.autoconfig.elytracam.option.transitionDelayTicks.@Tooltip": "Ticks of gliding before the camera zooms out.",
+  "text.autoconfig.elytracam.option.rocketOnlyTrigger": "Rocket-Only Trigger",
+  "text.autoconfig.elytracam.option.rocketOnlyTrigger.@Tooltip": "Only shift into 3rd person AFTER using a firework rocket.",
+  "text.autoconfig.elytracam.option.persistentFlightMode": "Persistent Flight Mode",
+  "text.autoconfig.elytracam.option.persistentFlightMode.@Tooltip": "Using a rocket locks you into 3rd person until you land.",
+  "text.autoconfig.elytracam.option.enableAutoThirdPerson": "Enable Auto 3rd Person",
+  "text.autoconfig.elytracam.option.enableAutoThirdPerson.@Tooltip": "Automatically transition to 3rd person during elytra flight. Can also be toggled with the shortcut key in Controls -> Key Binds.",
+  
+  "text.autoconfig.elytracam.option.enableCameraRoll": "Enable Camera Roll",
+  "text.autoconfig.elytracam.option.enableCameraRoll.@Tooltip": "Master toggle for camera roll effects. Can also be toggled with the shortcut key in Controls -> Key Binds.",
+  "text.autoconfig.elytracam.option.showToggleNotification": "Show Toggle Notification",
+  "text.autoconfig.elytracam.option.showToggleNotification.@Tooltip": "Displays an actionbar message when toggling features via shortcut keys.",
+
+  "text.autoconfig.elytracam.option.enableThirdPersonRoll": "Enable 3rd Person Roll",
+  "text.autoconfig.elytracam.option.enableThirdPersonRoll.@Tooltip": "Dynamically tilts the camera while gliding in 3rd person.",
+  "text.autoconfig.elytracam.option.thirdPersonRollMultiplier": "3rd Person Roll Speed",
+  
+  "text.autoconfig.elytracam.option.enableFirstPersonRoll": "Enable 1st Person Roll",
+  "text.autoconfig.elytracam.option.enableFirstPersonRoll.@Tooltip": "Dynamically tilts the camera while gliding in 1st person.",
+  "text.autoconfig.elytracam.option.firstPersonRollMultiplier": "1st Person Roll Speed",
+  
+  "text.autoconfig.elytracam.option.maxRollLimit": "Max Roll Angle Limit",
+  "text.autoconfig.elytracam.option.maxRollLimit.@Tooltip": "The maximum angle (in degrees) the camera is allowed to tilt.",
+  
+  "text.autoconfig.elytracam.option.enableDynamicFov": "Enable Dynamic Warp FOV",
+  "text.autoconfig.elytracam.option.enableDynamicFov.@Tooltip": "Briefly increases FOV when using a rocket for a warp-speed effect.",
+  "text.autoconfig.elytracam.option.fovBoostAmount": "Warp FOV Amount",
+
+  "key.category.elytracam.main": "Elytra Cam",
+  "key.elytracam.toggle_roll": "Toggle Camera Roll",
+  "key.elytracam.toggle_perspective": "Toggle Auto 3rd Person",
+  "text.elytracam.roll.enabled": "Elytra Cam: Camera Roll Enabled",
+  "text.elytracam.roll.disabled": "Elytra Cam: Camera Roll Disabled",
+  "text.elytracam.perspective.enabled": "Elytra Cam: Auto 3rd Person Enabled",
+  "text.elytracam.perspective.disabled": "Elytra Cam: Auto 3rd Person Disabled"
+}

@@ -1,0 +1,49 @@
+{
+  "key.category.rescale.bindings": "Rescale",
+  "key.rescale.edit_mode": "Редактор рук (View Model)",
+
+  "config.rescale.title": "Настройки масштабирования",
+  "config.rescale.category.general": "Основное",
+  "config.rescale.option.enabled": "Включить мод",
+
+  "config.rescale.option.preset": "Пресет соотношения сторон",
+  "config.rescale.option.preset.tooltip": "Выберите стандартное соотношение или «Вручную», чтобы использовать настройку ниже.",
+
+  "config.rescale.option.customRatio": "Пользовательское значение соотношения",
+  "config.rescale.option.customRatio.tooltip": "Используется только если выбран пресет «Вручную». Примеры: 1.33 = 4:3, 1.77 = 16:9 (чем меньше значение тем больше растяг)",
+
+  "config.rescale.option.preset.CUSTOM": "Вручную",
+  "config.rescale.option.preset.R_16_9": "16:9 (по умолчанию)",
+  "config.rescale.option.preset.R_16_10": "16:10 (ноутбук)",
+  "config.rescale.option.preset.R_4_3": "4:3 (CS:GO)",
+  "config.rescale.option.preset.R_5_4": "5:4 (квадрат)",
+
+  "config.rescale.option.viewModel": "Настройки рук от первого лица",
+  "config.rescale.option.viewModel.enabled": "Включить настройки рук от первого лица",
+  "config.rescale.option.viewModel.enabled.tooltip": "Разрешить изменение положения, поворота и масштаба рук.",
+
+  "config.rescale.category.position": "Положение (смещение)",
+  "config.rescale.category.rotation": "Поворот",
+  "config.rescale.category.scale": "Масштаб",
+
+  "config.rescale.option.viewModel.posX": "Смещение по X (влево/вправо)",
+  "config.rescale.option.viewModel.posX.tooltip": "Сдвигает руку вбок.",
+
+  "config.rescale.option.viewModel.posY": "Смещение по Y (вверх/вниз)",
+  "config.rescale.option.viewModel.posY.tooltip": "Сдвигает руку по вертикали.",
+
+  "config.rescale.option.viewModel.posZ": "Смещение по Z (глубина)",
+  "config.rescale.option.viewModel.posZ.tooltip": "Сдвигает руку вперёд/назад.",
+
+  "config.rescale.option.viewModel.rotX": "Вращение по X (наклон)",
+  "config.rescale.option.viewModel.rotX.tooltip": "Наклоняет руку вперёд или назад.",
+
+  "config.rescale.option.viewModel.rotY": "Вращение по Y (поворот)",
+  "config.rescale.option.viewModel.rotY.tooltip": "Поворачивает руку вправо или влево.",
+
+  "config.rescale.option.viewModel.rotZ": "Вращение по Z (наклон вбок)",
+  "config.rescale.option.viewModel.rotZ.tooltip": "Наклоняет руку в стороны.",
+
+  "config.rescale.option.viewModel.scale": "Размер рук (%)",
+  "config.rescale.option.viewModel.scale.tooltip": "100 = Нормальный размер."
+}

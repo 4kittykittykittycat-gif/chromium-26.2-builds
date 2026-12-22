@@ -1,0 +1,58 @@
+{
+  "key.fpsdisplay.toggle_hud": "Toggle FPS HUD",
+  "key.category.fpsdisplay.keybinds": "FPS Display Keybinds",
+
+  "config.fpsdisplay.title": "FPS Display Settings",
+
+  "config.fpsdisplay.category.general": "General",
+  "config.fpsdisplay.category.appearance": "Appearance",
+
+  "config.fpsdisplay.group.hud": "HUD",
+  "config.fpsdisplay.enable_fps": "Enable HUD",
+  "config.fpsdisplay.enable_fps.description": "Enables the FPS Display",
+
+  "config.fpsdisplay.enable_advanced_stats": "Advanced Stats",
+  "config.fpsdisplay.enable_advanced_stats.description": "Show 1% and 0.1% lows",
+
+  "config.fpsdisplay.show_fps_text": "Show 'FPS' Text",
+  "config.fpsdisplay.show_fps_text.description": "Show the 'FPS' text before the numerical value",
+
+  "config.fpsdisplay.group.positioning": "Positioning",
+  "config.fpsdisplay.x_offset": "X Offset",
+  "config.fpsdisplay.x_offset.description": "Controls the X Offset from the left",
+
+  "config.fpsdisplay.y_offset": "Y Offset",
+  "config.fpsdisplay.y_offset.description": "Controls the Y Offset from the top",
+
+  "config.fpsdisplay.hud_scale": "HUD Scale",
+  "config.fpsdisplay.hud_scale.description": "The scale of the HUD elements, including the background",
+
+  "config.fpsdisplay.text_shadow": "Text Shadow",
+  "config.fpsdisplay.text_shadow.description": "Renders a shadow behind text",
+
+  "config.fpsdisplay.text_color": "Text Color",
+  "config.fpsdisplay.text_color.description": "Color for the text",
+
+  "config.fpsdisplay.bg_color": "Background Color",
+  "config.fpsdisplay.bg_color.description": "Color for the background",
+
+  "config.fpsdisplay.group.frametime_graph": "Frametime Graph",
+  "config.fpsdisplay.enable_frametime_graph": "Enable Frametime Graph",
+  "config.fpsdisplay.enable_frametime_graph.description": "Shows a scrolling RTSS-style frametime bar graph below the FPS text",
+  "config.fpsdisplay.graph_width": "Graph Width",
+  "config.fpsdisplay.graph_width.description": "Width of the frametime graph in pixels",
+  "config.fpsdisplay.graph_height": "Graph Height",
+  "config.fpsdisplay.graph_height.description": "Height of the frametime graph in pixels",
+  "config.fpsdisplay.graph_max_ms": "Graph Max (ms)",
+  "config.fpsdisplay.graph_max_ms.description": "Y-axis ceiling of the graph in milliseconds; bars reaching this height represent the worst frametimes",
+  "config.fpsdisplay.graph_color": "Good Frame Color",
+  "config.fpsdisplay.graph_color.description": "Bar color for frames under the yellow threshold",
+  "config.fpsdisplay.yellow_threshold_fps": "Yellow Threshold (FPS)",
+  "config.fpsdisplay.yellow_threshold_fps.description": "Framerate threshold below which bars turn yellow (e.g., 60 FPS = 16.7 ms)",
+  "config.fpsdisplay.red_threshold_fps": "Red Threshold (FPS)",
+  "config.fpsdisplay.red_threshold_fps.description": "Framerate threshold below which bars turn red (e.g., 30 FPS = 33.3 ms)",
+  "config.fpsdisplay.yellow_color": "Yellow Frame Color",
+  "config.fpsdisplay.yellow_color.description": "Bar color for frames in the yellow range",
+  "config.fpsdisplay.red_color": "Red Frame Color",
+  "config.fpsdisplay.red_color.description": "Bar color for frames in the red range"
+}

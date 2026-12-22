@@ -1,0 +1,40 @@
+{
+  "key.category.rescale.bindings": "Rescale",
+  "key.rescale.edit_mode": "Trình chỉnh sửa tay (Góc nhìn nhân vật)",
+  "config.rescale.title": "Cài đặt tỷ lệ",
+  "config.rescale.category.general": "Chung",
+  "config.rescale.option.enabled": "Bật Mod",
+  "config.rescale.option.preset": "Tỷ lệ khung hình mẫu",
+  "config.rescale.option.preset.tooltip": "Chọn tỷ lệ tiêu chuẩn hoặc chọn 'Tùy chỉnh' để sử dụng cài đặt bên dưới.",
+  "config.rescale.option.customRatio": "Giá trị tỷ lệ tùy chỉnh",
+  "config.rescale.option.customRatio.tooltip": "Chỉ sử dụng khi chọn 'Tùy chỉnh'. Ví dụ: 1.33 = 4:3, 1.77 = 16:9 (giá trị càng nhỏ, màn hình càng bị kéo giãn)",
+  "config.rescale.option.preset.CUSTOM": "Tùy chỉnh",
+  "config.rescale.option.preset.R_16_9": "16:9 (Mặc định)",
+  "config.rescale.option.preset.R_16_10": "16:10 (Laptop)",
+  "config.rescale.option.preset.R_4_3": "4:3 (CS:GO)",
+  "config.rescale.option.preset.R_5_4": "5:4 (Hình vuông)",
+  "config.rescale.option.viewModel": "Cài đặt tay (Góc nhìn thứ nhất)",
+  "config.rescale.option.viewModel.enabled": "Bật cài đặt tay",
+  "config.rescale.option.viewModel.enabled.tooltip": "Cho phép điều chỉnh vị trí, độ xoay và kích thước của tay.",
+  "config.rescale.category.position": "Vị trí (Khoảng cách)",
+  "config.rescale.category.rotation": "Độ xoay",
+  "config.rescale.category.scale": "Tỷ lệ kích thước",
+  "config.rescale.option.viewModel.posX": "Trục X (Trái/Phải)",
+  "config.rescale.option.viewModel.posX.tooltip": "Di chuyển tay sang hai bên.",
+  "config.rescale.option.viewModel.posY": "Trục Y (Lên/Xuống)",
+  "config.rescale.option.viewModel.posY.tooltip": "Di chuyển tay theo chiều dọc.",
+  "config.rescale.option.viewModel.posZ": "Trục Z (Chiều sâu)",
+  "config.rescale.option.viewModel.posZ.tooltip": "Di chuyển tay ra trước/sau.",
+
+  "config.rescale.option.viewModel.rotX": "Quay trục X (Nghiêng)",
+  "config.rescale.option.viewModel.rotX.tooltip": "Nghiêng tay về phía trước hoặc phía sau.",
+
+  "config.rescale.option.viewModel.rotY": "Quay trục Y (Xoay ngang)",
+  "config.rescale.option.viewModel.rotY.tooltip": "Xoay tay sang trái hoặc phải.",
+
+  "config.rescale.option.viewModel.rotZ": "Quay trục Z (Nghiêng bên)",
+  "config.rescale.option.viewModel.rotZ.tooltip": "Nghiêng tay sang hai bên.",
+
+  "config.rescale.option.viewModel.scale": "Kích thước tay (%)",
+  "config.rescale.option.viewModel.scale.tooltip": "100 = Kích thước bình thường."
+}

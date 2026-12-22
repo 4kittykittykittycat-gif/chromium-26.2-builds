@@ -1,0 +1,40 @@
+{
+  "key.category.rescale.bindings": "Қайта масштабтау",
+  "key.rescale.edit_mode": "Қолдар редакторы (View Model)",
+  "config.rescale.title": "Масштабтау параметрлері",
+  "config.rescale.category.general": "Негізгі",
+  "config.rescale.option.enabled": "Модты іске қосу",
+  "config.rescale.option.preset": "Көрініс арақатынасының пресеті",
+  "config.rescale.option.preset.tooltip": "Стандартты арақатынасты таңдаңыз немесе төмендегі параметрді қолдану үшін «Қолмен» таңдаңыз.",
+  "config.rescale.option.customRatio": "Қолмен енгізілген арақатынас мәні",
+  "config.rescale.option.customRatio.tooltip": "Тек «Қолмен» пресеті таңдалған кезде қолданылады. Мысалдар: 1.33 = 4:3, 1.77 = 16:9 (мән неғұрлым кіші болса, соғұрлым созылады)",
+  "config.rescale.option.preset.CUSTOM": "Қолмен",
+  "config.rescale.option.preset.R_16_9": "16:9 (әдепкі)",
+  "config.rescale.option.preset.R_16_10": "16:10 (ноутбук)",
+  "config.rescale.option.preset.R_4_3": "4:3 (CS:GO)",
+  "config.rescale.option.preset.R_5_4": "5:4 (шаршы)",
+  "config.rescale.option.viewModel": "Бірінші жақтың қолдарының параметрлері",
+  "config.rescale.option.viewModel.enabled": "Бірінші жақтың қолдарының параметрлерін іске қосу",
+  "config.rescale.option.viewModel.enabled.tooltip": "Қолдардың орнын, бұрышын және масштабын өзгертуге рұқсат беру.",
+  "config.rescale.category.position": "Орналасу (ығысу)",
+  "config.rescale.category.rotation": "Бұру",
+  "config.rescale.category.scale": "Масштаб",
+  "config.rescale.option.viewModel.posX": "X бойынша ығысу (солға/оңға)",
+  "config.rescale.option.viewModel.posX.tooltip": "Қолды жағына қарай жылжытады.",
+  "config.rescale.option.viewModel.posY": "Y бойынша ығысу (жоғары/төмен)",
+  "config.rescale.option.viewModel.posY.tooltip": "Қолды вертикаль бойынша жылжытады.",
+  "config.rescale.option.viewModel.posZ": "Z бойынша ығысу (тереңдік)",
+  "config.rescale.option.viewModel.posZ.tooltip": "Қолды алға/артқа қарай жылжытады.",
+
+  "config.rescale.option.viewModel.rotX": "X бойынша бұру (Еңкейту)",
+  "config.rescale.option.viewModel.rotX.tooltip": "Қолды алға немесе артқа еңкейтеді.",
+
+  "config.rescale.option.viewModel.rotY": "Y бойынша бұру (Айналым)",
+  "config.rescale.option.viewModel.rotY.tooltip": "Қолды оңға немесе солға бұрады.",
+
+  "config.rescale.option.viewModel.rotZ": "Z бойынша бұру (Жанына еңкейту)",
+  "config.rescale.option.viewModel.rotZ.tooltip": "Қолды жанына қарай еңкейтеді.",
+
+  "config.rescale.option.viewModel.scale": "Қолдардың өлшемі (%)",
+  "config.rescale.option.viewModel.scale.tooltip": "100 = Қалыпты өлшем."
+}

@@ -1,0 +1,100 @@
+{
+  "yacl3.config.health-indicator-plus:config.category.general": "General",
+  "yacl3.config.health-indicator-plus:config.category.general.desc": "Core settings for the mod",
+  "yacl3.config.health-indicator-plus:config.category.general.group.toggle": "Toggle",
+  "yacl3.config.health-indicator-plus:config.category.general.group.toggle.desc": "Enable or disable the mod and individual features",
+  "yacl3.config.health-indicator-plus:config.category.general.group.players": "Players",
+  "yacl3.config.health-indicator-plus:config.category.general.group.players.desc": "Player health indicator settings",
+  "yacl3.config.health-indicator-plus:config.category.general.group.mobs": "Mobs",
+  "yacl3.config.health-indicator-plus:config.category.general.group.mobs.desc": "Mob health indicator settings",
+
+  "yacl3.config.health-indicator-plus:config.enabled": "Enable Mod",
+  "yacl3.config.health-indicator-plus:config.enabled.desc": "Master toggle for health indicators",
+
+  "yacl3.config.health-indicator-plus:config.show_players": "Show Players Health",
+  "yacl3.config.health-indicator-plus:config.show_players.desc": "Show health indicators above players",
+
+  "yacl3.config.health-indicator-plus:config.self": "Show Your Own Health",
+  "yacl3.config.health-indicator-plus:config.self.desc": "Display a health bar above yourself in third person",
+
+  "yacl3.config.health-indicator-plus:config.disabled_players": "Disabled Players",
+  "yacl3.config.health-indicator-plus:config.disabled_players.desc": "Comma-separated player names to hide (e.g. Steve,Alex)",
+
+  "yacl3.config.health-indicator-plus:config.show_mobs": "Show Mobs Health",
+  "yacl3.config.health-indicator-plus:config.show_mobs.desc": "Master toggle for mob health indicators",
+
+  "yacl3.config.health-indicator-plus:config.show_passive_mobs": "Show Passive Mobs",
+  "yacl3.config.health-indicator-plus:config.show_passive_mobs.desc": "Show health above passive mobs (cows, sheep, etc.)",
+
+  "yacl3.config.health-indicator-plus:config.show_hostile_mobs": "Show Hostile Mobs",
+  "yacl3.config.health-indicator-plus:config.show_hostile_mobs.desc": "Show health above hostile mobs (zombies, skeletons, etc.)",
+
+  "yacl3.config.health-indicator-plus:config.category.appearance": "Appearance",
+  "yacl3.config.health-indicator-plus:config.category.appearance.desc": "Visual settings for health indicators",
+
+  "yacl3.config.health-indicator-plus:config.indicator_type": "Indicator Type",
+  "yacl3.config.health-indicator-plus:config.indicator_type.desc": "Choose between hearts or number display",
+
+  "yacl3.config.health-indicator-plus:config.icons_per_row": "Icons Per Row",
+  "yacl3.config.health-indicator-plus:config.icons_per_row.desc": "Maximum number of icons displayed per row",
+
+  "yacl3.config.health-indicator-plus:config.use_vanilla_textures": "Use Vanilla Textures",
+  "yacl3.config.health-indicator-plus:config.use_vanilla_textures.desc": "Use vanilla Minecraft textures instead of custom ones",
+
+  "yacl3.config.health-indicator-plus:config.number_color": "Number Color",
+  "yacl3.config.health-indicator-plus:config.number_color.desc": "Color of the health number text",
+
+  "yacl3.config.health-indicator-plus:config.render_number_display_shadow": "Render Number Shadow",
+  "yacl3.config.health-indicator-plus:config.render_number_display_shadow.desc": "Render a shadow behind the health number",
+
+  "yacl3.config.health-indicator-plus:config.render_number_display_background_color": "Render Number Background",
+  "yacl3.config.health-indicator-plus:config.render_number_display_background_color.desc": "Render a background behind the health number",
+
+  "yacl3.config.health-indicator-plus:config.number_display_background_color": "Number Background Color",
+  "yacl3.config.health-indicator-plus:config.number_display_background_color.desc": "Color of the health number background",
+
+  "yacl3.config.health-indicator-plus:config.percentage_based_health": "Percentage Based Health",
+  "yacl3.config.health-indicator-plus:config.percentage_based_health.desc": "Display health as a percentage instead of absolute values",
+
+  "yacl3.config.health-indicator-plus:config.max_health": "Max Health",
+  "yacl3.config.health-indicator-plus:config.max_health.desc": "Maximum health value for percentage calculation",
+
+  "yacl3.config.health-indicator-plus:config.size": "Size",
+  "yacl3.config.health-indicator-plus:config.size.desc": "Scale of the health indicator icons",
+
+  "yacl3.config.health-indicator-plus:config.display_offset": "Display Offset",
+  "yacl3.config.health-indicator-plus:config.display_offset.desc": "Vertical offset for the health indicator display",
+
+  "yacl3.config.health-indicator-plus:config.offset_step_size": "Offset Step Size",
+  "yacl3.config.health-indicator-plus:config.offset_step_size.desc": "Amount to change offset per key press",
+
+  "yacl3.config.health-indicator-plus:config.force_higher_offset_for_players": "Force Higher Offset for Players",
+  "yacl3.config.health-indicator-plus:config.force_higher_offset_for_players.desc": "Add extra offset to avoid overlapping with player names",
+
+  "yacl3.config.health-indicator-plus:config.category.messages": "Messages & Commands",
+  "yacl3.config.health-indicator-plus:config.category.messages.desc": "Message and command settings",
+
+  "yacl3.config.health-indicator-plus:config.message_type": "Message Type",
+  "yacl3.config.health-indicator-plus:config.message_type.desc": "Where to display mod messages",
+
+  "yacl3.config.health-indicator-plus:config.colored_messages": "Colored Messages",
+  "yacl3.config.health-indicator-plus:config.colored_messages.desc": "Use colored messages for toggle notifications",
+
+  "yacl3.config.health-indicator-plus:config.enable_commands": "Enable Commands",
+  "yacl3.config.health-indicator-plus:config.enable_commands.desc": "Enable client-side commands",
+
+  "yacl3.config.health-indicator-plus:config.category.keybinds": "Keybinds",
+  "yacl3.config.health-indicator-plus:config.category.keybinds.desc": "Keybind settings",
+
+  "yacl3.config.health-indicator-plus:config.toggle_enabled_key": "Toggle Enabled Key",
+  "yacl3.config.health-indicator-plus:config.toggle_enabled_key.desc": "Key to toggle the mod on/off",
+
+  "yacl3.config.health-indicator-plus:config.increase_offset_key": "Increase Offset Key",
+  "yacl3.config.health-indicator-plus:config.increase_offset_key.desc": "Key to increase the display offset",
+
+  "yacl3.config.health-indicator-plus:config.decrease_offset_key": "Decrease Offset Key",
+  "yacl3.config.health-indicator-plus:config.decrease_offset_key.desc": "Key to decrease the display offset",
+
+  "yacl3.config.health-indicator-plus:config.open_config_key": "Open Config Key",
+  "yacl3.config.health-indicator-plus:config.open_config_key.desc": "Key to open the config screen"
+}

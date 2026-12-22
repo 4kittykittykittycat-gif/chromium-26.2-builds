@@ -423,8 +423,10 @@ public final class NativeImage implements AutoCloseable {
    // Eagler: PNG-encode into a byte array for the VFS-backed world icon writer
    public byte[] asPngBytes() throws IOException {
       this.checkAllocated();
+      if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive() && this.format == NativeImage.Format.RGBA) {
+         return eaglercraftonline.Png.encode(this);
+      }
 
-      this.checkAllocated();
       java.io.ByteArrayOutputStream result = new java.io.ByteArrayOutputStream();
 
       try (WritableByteChannel out = java.nio.channels.Channels.newChannel(result)) {

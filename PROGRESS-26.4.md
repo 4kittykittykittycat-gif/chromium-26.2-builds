@@ -31,4 +31,5 @@ What we added to 26.2 (compared with the 26.2 U1 base) and where it is in 26.4. 
 | Mods and extras screen | - | | no mods in 26.4, left out |
 | Own storage names | x | | `v264_worlds`, `v264_resourcePacks`, `_eaglercraftX_264`; crash report keys too |
 | Compiler B-056 (numbers, boats) | x | | on top of 26.4's own fixes (native Math, arraycopy) |
-| Compiler B-057, B-058, B-060, B-061 | | | waiting for "tested" in chromium-1.20's BUGS.md |
+| Compiler B-057, B-058, B-060, B-061 | x | | marked tested in chromium-1.20; same package as 26.2 U5 |
+| World pictures in the world list | x | | new: never worked in a browser |

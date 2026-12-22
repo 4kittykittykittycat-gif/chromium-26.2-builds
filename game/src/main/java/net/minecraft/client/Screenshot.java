@@ -131,6 +131,9 @@ public class Screenshot {
                   }
 
                   callback.accept(image);
+               } catch (RuntimeException e) {
+                  // reading the picture back can fail in a browser: no screenshot then, but the game goes on
+                  LOGGER.warn("Couldn't read the picture back", e);
                }
 
                buffer.close();

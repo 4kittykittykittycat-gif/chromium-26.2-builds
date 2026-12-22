@@ -68,6 +68,7 @@ public class JdkMethodInjector implements ClassHolderTransformer {
 		{ "IntegerInject", "java.lang.Integer", false },
 		{ "LongInject", "java.lang.Long", false },
 		{ "MathInject", "java.lang.Math", false },
+		{ "DurationInject", "java.time.Duration", false },
 		{ "ReaderInject", "java.io.Reader", false },
 		{ "RuntimeInject", "java.lang.Runtime", false },
 		{ "SecurityManagerInject", "java.lang.SecurityManager", false },
@@ -142,10 +143,6 @@ public class JdkMethodInjector implements ClassHolderTransformer {
 		// parameter 'I'" when MC's Connection (SimpleChannelInboundHandler<Packet>) is
 		// constructed at LocalChannel connect. Replace with the accept-everything matcher.
 		{ "TypeParameterMatcherInject", "io.netty.util.internal.TypeParameterMatcher" },
-		// TThrowable.getSuppressed() reads a null `suppressed` array for native/JS-wrapped
-		// exceptions -> "reading 'data'" crash inside netty rethrowIfFailed, masking the real
-		// cause at every failed syncUninterruptibly. Return empty so it can never crash.
-		{ "ThrowableInject", "java.lang.Throwable" },
 		// TFormatter runs configureFormat() (defaultArgumentIndex++) before it knows the
 		// conversion, so the no-arg %% conversion eats an argument slot and later conversions
 		// read past the args array (JS undefined -> getClass() "reading 'constructor'").
@@ -254,9 +251,6 @@ public class JdkMethodInjector implements ClassHolderTransformer {
 		Map.entry("java.util.zip.Inflater", List.of(
 			"inflate(Ljava/nio/ByteBuffer;)I",
 			"setInput(Ljava/nio/ByteBuffer;)V"
-		)),
-		Map.entry("java.time.Duration", List.of(
-			"toSeconds()J"
 		)),
 		Map.entry("java.util.Collections", List.of(
 			"unmodifiableSequencedSet(Ljava/util/SequencedSet;)Ljava/util/SequencedSet;"

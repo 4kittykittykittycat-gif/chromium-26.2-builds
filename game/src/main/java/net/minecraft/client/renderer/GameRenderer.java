@@ -572,23 +572,23 @@ public class GameRenderer implements AutoCloseable, TrackedWaypoint.Projector, R
          long time = Util.getMillis();
          if (time - this.lastScreenshotAttempt >= 1000L) {
             this.lastScreenshotAttempt = time;
+            if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
+               // Eagler: the world icon is a PNG blob on the VFS (worlds/<id>/icon.png), written by eaglercraftonline.Png.
+               // One picture for a world that has none yet, once its surroundings are drawn. Never tried again in this
+               // session, so a graphics driver that can't read the picture back costs one missing icon and nothing else.
+               String eoLevel = net.lax1dude.eaglercraft.v1_8.sp.SingleplayerServerController26.eoLevelId();
+               if (eoLevel == null || net.lax1dude.eaglercraft.v1_8.sp.server.EaglerVFSWorldStorage.hasWorldIcon(eoLevel)) {
+                  this.hasWorldScreenshot = true;
+               } else if (this.minecraft.gui.screen() == null && this.minecraft.levelExtractor.countRenderedSections() > 10
+                  && this.minecraft.levelRenderer.hasRenderedAllSections()) {
+                  this.hasWorldScreenshot = true;
+                  this.takeAutoScreenshotEagler(eoLevel);
+               }
+               return;
+            }
+
             IntegratedServer server = this.minecraft.getSingleplayerServer();
             if (server != null && !server.isStopped()) {
-               if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
-                  // Eagler: the world icon is a PNG blob on the VFS (worlds/<id>/icon.png);
-                  // the icon READ side arrives with the VFS world listing increment.
-                  // NOTE(web): the CAPTURE side is disabled — NativeImage.asPngBytes (STBImage
-                  // stbi_write_png) is unsupported in the browser runtime, so this auto-screenshot
-                  // can never produce an icon; worse, its per-second GPU framebuffer readback
-                  // (Screenshot.takeScreenshot -> WebGL2 copyTextureToBuffer -> buffer.map) can
-                  // intermittently NPE and crash the render loop mid-play ("Unreported exception
-                  // thrown!"). So set hasWorldScreenshot=true to stop the ret/readback loop.
-                  // Existing icons are still recognized via hasWorldIcon above. Re-enable capture
-                  // only once a browser PNG encoder is wired into NativeImage.asPngBytes.
-                  this.hasWorldScreenshot = true;
-                  return;
-               }
-
                server.getWorldScreenshotFile().ifPresent(path -> {
                   if (Files.isRegularFile(path)) {
                      this.hasWorldScreenshot = true;
@@ -647,7 +647,7 @@ public class GameRenderer implements AutoCloseable, TrackedWaypoint.Projector, R
             try (NativeImage scaled = new NativeImage(64, 64, false)) {
                screenshot.resizeSubRectTo(x, y, width, height, scaled);
                net.lax1dude.eaglercraft.v1_8.sp.server.EaglerVFSWorldStorage.writeWorldIcon(eaglerLevelId, scaled.asPngBytes());
-            } catch (IOException e) {
+            } catch (Exception e) {
                LOGGER.warn("Couldn't save auto screenshot", e);
             } finally {
                screenshot.close();

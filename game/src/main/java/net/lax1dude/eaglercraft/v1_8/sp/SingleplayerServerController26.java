@@ -315,7 +315,15 @@ public class SingleplayerServerController26 {
 		nextDistanceRampAtMillis = 0L;
 	}
 
+	private static String eoLevel;
+
+	/** Folder name of the world that is open, for its icon. */
+	public static String eoLevelId() {
+		return eoLevel;
+	}
+
 	private static void sendWorkerLaunch(String worldName) {
+		eoLevel = worldName;
 		if(ClientPlatformSingleplayer.isServerWorkerMode()) {
 			String owner = "";
 			try {

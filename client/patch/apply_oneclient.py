@@ -428,6 +428,8 @@ def main() -> int:
     if failures:
         print(f"{failures} hook(s) could not be applied", file=sys.stderr)
         return 1
+    import subprocess
+    subprocess.run([sys.executable, str(CLIENT / "compiler" / "apply_compiler.py"), str(ws)], check=True)
     print("OneClient hooks applied")
     return 0
 

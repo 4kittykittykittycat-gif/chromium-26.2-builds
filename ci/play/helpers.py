@@ -18,6 +18,7 @@ def pos():
 def lockin():
     for i in range(9):
         if locked(): return True
+        if i == 2: click(640,426,2) # Respawn, if dead (between the buttons of every other menu)
         if i in (3, 5, 7): key('Escape', .8) # still in some menu
         if not locked(): click(30,600,.5) # nothing is there in any menu
     return locked()

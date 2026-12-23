@@ -223,7 +223,7 @@ withOperationLock(path.join(generated, "standalone-link-cache"), cacheOwner => {
         outputDirectory,
         "server-worker.wasm",
         "ADVANCED",
-        diagnostic ? "false" : "true",
+        (diagnostic || process.env.EAGLER_KEEP_NAMES === "1") ? "false" : "true",
       ], { stdio: "inherit" });
     },
   });

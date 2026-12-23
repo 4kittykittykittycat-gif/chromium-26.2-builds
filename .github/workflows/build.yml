@@ -2,6 +2,7 @@ name: Function names of Lunar's world server (for finding bugs)
 on:
   push:
     branches: [names-lunar]
+concurrency: { group: nl, cancel-in-progress: true }
 permissions:
   contents: write
 jobs:
@@ -41,5 +42,5 @@ jobs:
       - name: Only the names
         env: { GITHUB_TOKEN: "${{ github.token }}" }
         run: |
-          mkdir -p out; python3 ci/names.py target_teavm_wasm_gc_server/build/generated/teavm/wasm-gc/classes.wasm out/names.html
+          mkdir -p out; python3 ci/names.py "$(find target_teavm_wasm_gc_server/build -name "*.wasm" -size +5M | head -1)" out/names.html
           bash ci/publish.sh names-out lunar

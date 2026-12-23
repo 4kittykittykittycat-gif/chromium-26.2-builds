@@ -57,6 +57,7 @@ public class EaglerProfileScreen26 extends Screen {
 
 	protected int selectedSlot;
 	private boolean newSkinWaitSteveOrAlex = false;
+	private boolean skinWasLocked;
 
 	public EaglerProfileScreen26(Screen parent) {
 		super(Component.translatableWithFallback("editProfile.title", "Edit Profile"));
@@ -84,6 +85,20 @@ public class EaglerProfileScreen26 extends Screen {
 		this.newSkinWaitSteveOrAlex = false;
 		if(this.minecraft != null) {
 			this.rebuildWidgets();
+		}
+	}
+
+	/**
+	 * Eaglercraft Online: an account brings its own skin, and it can arrive while this screen is open. Follow it, instead
+	 * of putting back the skin that was chosen when the screen was opened.
+	 */
+	private void followAccountSkin() {
+		if(eaglercraftonline.EaglercraftOnlineAccounts.skinLocked()) {
+			int slot = EaglerProfile.presetSkinId == -1 ? EaglerProfile.customSkinId
+					: (EaglerProfile.presetSkinId + EaglerProfile.customSkins.size());
+			if(slot >= 0 && slot < totalSlots()) {
+				this.selectedSlot = slot;
+			}
 		}
 	}
 
@@ -139,6 +154,8 @@ public class EaglerProfileScreen26 extends Screen {
 
 	@Override
 	protected void init() {
+		this.followAccountSkin();
+		this.skinWasLocked = eaglercraftonline.EaglercraftOnlineAccounts.skinLocked();
 		if(newSkinWaitSteveOrAlex && selectedSlot >= 0 && selectedSlot < EaglerProfile.customSkins.size()) {
 			initModelChooser();
 		}else {
@@ -223,14 +240,14 @@ public class EaglerProfileScreen26 extends Screen {
 			}));
 		}, this.font)).setVisible(!eaglercraftonline.EaglercraftOnlineAccounts.skinLocked());
 		this.addRenderableWidget(Button.builder(ADD_SKIN, btn -> EagRuntime.displayFileChooser("image/png", "png"))
-				.bounds(x - 1, y + 110, 71, 20).build());
+				.bounds(x - 1, y + 110, 71, 20).build()).setVisible(!eaglercraftonline.EaglercraftOnlineAccounts.skinLocked());
 		this.addRenderableWidget(Button.builder(CLEAR_SKINS, btn -> {
 			EaglerProfile.clearCustomSkins();
 			selectedSlot = 0;
 			safeProfile();
 			EaglerProfile.save();
 			this.rebuildWidgets();
-		}).bounds(x + 70, y + 110, 72, 20).build());
+		}).bounds(x + 70, y + 110, 72, 20).build()).setVisible(!eaglercraftonline.EaglercraftOnlineAccounts.skinLocked());
 
 		this.addRenderableWidget(Button.builder(Component.translatable("gui.done"), btn -> this.onDone())
 				.bounds(this.width / 2 - 100, doneButtonY(this.height), 200, 20).build());
@@ -370,6 +387,11 @@ public class EaglerProfileScreen26 extends Screen {
 
 	@Override
 	public void tick() {
+		boolean locked = eaglercraftonline.EaglercraftOnlineAccounts.skinLocked();
+		if(locked != this.skinWasLocked) {
+			this.rebuildWidgets();
+		}
+		this.followAccountSkin();
 		if(EagRuntime.fileChooserHasResult()) {
 			FileChooserResult result = EagRuntime.getFileChooserResult();
 			if(result != null && !newSkinWaitSteveOrAlex) {
@@ -424,6 +446,7 @@ public class EaglerProfileScreen26 extends Screen {
 	}
 
 	protected void safeProfile() {
+		this.followAccountSkin();
 		int customLen = EaglerProfile.customSkins.size();
 		if(selectedSlot >= 0 && selectedSlot < customLen) {
 			EaglerProfile.presetSkinId = -1;

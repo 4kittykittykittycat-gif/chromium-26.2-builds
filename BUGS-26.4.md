@@ -159,3 +159,9 @@ Each one: what happens, how to make it happen, the cause, the fix, and the build
 **What:** Safe Mode for a world with a broken data pack crashes the world: only the page knew about it, not the world server. The report window also covered the text and half the button, and the reason was hidden by "Unknown format conversion: n".
 **Fix:** the world server falls back to Safe Mode too. The window sits between the text and the button. The reason shows.
 **Checked again in:** -
+
+## 264-28 | fixed, not checked yet | account
+**What:** after signing in with Microsoft, Edit Profile says "Uses your account's skin" but shows and wears a default skin until the page is reloaded.
+**Cause:** the screen kept the skin that was chosen when it was opened, and Done wrote that one back over the account's skin.
+**Fix:** the screen follows the account's skin. "Add Skin" and "Clear List" are hidden while an account's skin is worn. After a failed sign-in there is "Try again".
+**Checked again in:** -

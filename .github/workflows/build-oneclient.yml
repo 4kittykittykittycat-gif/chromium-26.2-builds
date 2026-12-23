@@ -61,6 +61,7 @@ jobs:
           python3 client/eaglercraftonline/apply_eo.py workspace --update "$(cat client/eaglercraftonline/VERSION)" --port-label "Unofficial port, not endorsed by Polyfrost" --mods-screen "p -> new eagler.oneclient.gui.ModsScreen(p)"
           python3 client/patch/fixes_u6.py workspace client/patch/fixes_u6.patch --game-only
           python3 client/patch/fixes_u7.py workspace
+          python3 client/patch/fixes_u8.py workspace
 
       - name: Compile
         working-directory: workspace
@@ -132,6 +133,7 @@ jobs:
           python3 client/eaglercraftonline/apply_eo.py workspace --update "$(cat client/eaglercraftonline/VERSION)" --port-label "Unofficial port, not endorsed by Polyfrost" --mods-screen "p -> new eagler.oneclient.gui.ModsScreen(p)"
           python3 client/patch/fixes_u6.py workspace client/patch/fixes_u6.patch --game-only
           python3 client/patch/fixes_u7.py workspace
+          python3 client/patch/fixes_u8.py workspace
 
       - name: Reuse an earlier link of the same sources
         id: cached
@@ -205,6 +207,7 @@ jobs:
           python3 client/eaglercraftonline/apply_eo.py workspace --update "$(cat client/eaglercraftonline/VERSION)" --port-label "Unofficial port, not endorsed by Polyfrost" --mods-screen "p -> new eagler.oneclient.gui.ModsScreen(p)"
           python3 client/patch/fixes_u6.py workspace client/patch/fixes_u6.patch --game-only
           python3 client/patch/fixes_u7.py workspace
+          python3 client/patch/fixes_u8.py workspace
 
       - name: Linked client
         uses: actions/cache/restore@v4

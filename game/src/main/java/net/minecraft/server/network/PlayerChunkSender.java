@@ -102,6 +102,7 @@ public class PlayerChunkSender {
 
                   for (LevelChunk chunk : chunksToSend) {
                      sendChunk(connection, level, chunk);
+                     chunkMap.lightFollowsChunk(chunk.getPos());
                      this.sentChunks.add(chunk.getPos().pack());
                   }
 

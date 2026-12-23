@@ -6,6 +6,7 @@ src = src.replace("(()=>{window.__errs=[];", "(()=>{const A=window.AudioContext;
 exec(compile(src, "play.py", "exec"), globals())
 BACKMIN = 10
 def res(n, ok, note=""): print("RESULT", "PASS" if ok else "FAIL", n, note, flush=True)
+LOGF = []; pg.on("console", lambda m: LOGF.append(m.text[:4000]))
 docmd("/gamemode creative", "ode")
 # game rules, commands, screens, light, sound, resizing, background; needs: a creative world, helpers, C, shot, res
 import re, time
@@ -27,8 +28,12 @@ def out():
         if locked(): break
         key("Escape", 1); lockin()
 def step(name, f):
+    if os.environ.get("ONLY") and os.environ["ONLY"] not in name: return
+    n = len(LOGF)
     try: r = f(); r = r if isinstance(r, tuple) else (r,); res(name, *r)
     except Exception as e: res(name, False, repr(e)[:200]); shot("r_err"); out()
+    c = [i for i, l in enumerate(LOGF[n:]) if "Unreported" in l or "Out of memory" in l]
+    if c: wait(40); print("CRASH in", name); print("\n".join(LOGF[n:][max(0, c[0] - 3):c[0] + 70])); sys.stdout.flush(); os._exit(1)
 docmd("/tp @s 0.5 202 0.5 0 30", "eleported"); docmd("/fill -8 199 -8 8 199 8 stone", "illed", 12); docmd("/tp @s 0.5 200 0.5 0 30", "eleported"); say("/time set noon", .5); say("/weather clear", .5)
 def tabc():
     base(); key("/", 1); typ("gamem"); wait(.8); key("Tab", 1); typ(" sur"); wait(.6); key("Tab", .8); shot("r_tab"); key("Enter", 1.5); return iff("if entity @s[gamemode=survival]")

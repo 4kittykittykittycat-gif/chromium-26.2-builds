@@ -66,4 +66,4 @@ def mobs2():
 step("every mob and thing once", mobs2)
 print("page errors:", errs(), [l for l in logs if l.startswith("PAGEERR")][:5], flush=True); print("CRASHES", [l[:200] for l in logs if "Out of memory" in l or "Unreported" in l][:3])
 print("ERRORS", "\n".join(sorted({l[l.find("]:"):][:220] for l in LOGF if "/ERROR]" in l and "EPK" not in l}))[:3000]); sys.stdout.flush(); os._exit(0)
-# U9
+# U9, again with the platform checked

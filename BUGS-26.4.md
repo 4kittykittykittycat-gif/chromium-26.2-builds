@@ -203,3 +203,10 @@ Each one: what happens, how to make it happen, the cause, the fix, and the build
 **Cause:** TeaVM's library: `get` on an empty `Map.copyOf(...)` calculates `% 0` (`containsKey` has the check, `get` doesn't). 26.2 has the same library, but asks it in another way there.
 **Fix:** corrected `TTemplateCollections` in `runtime-fixes.jar`, source in `wasm-toolchain/chromium-compiler/fixes`. It also fixes keys with the smallest possible hash code (wrong place in the table, crash). **For the other versions built with TeaVM 0.13.1 too.**
 **Checked again in:** -
+
+## 264-35 | fixed | graphics
+**What:** a freshly placed floor is pitch black in daylight in one chunk, and stays so. All 26.2 versions share the code (seen on OneClient U9).
+**How:** change many blocks in an area that has only just loaded (command, explosion, another player). More likely on slow computers.
+**Cause:** the game takes only about 10 light packets per frame. A block that changes while its chunk still waits for its light starts that section at zero light, and the server doesn't send light again to players in the middle of their view.
+**Fix:** before a block changes, the waiting light of its chunk and the neighbors is applied (`ClientLevel.applyQueuedLight`).
+**Checked again in:** -

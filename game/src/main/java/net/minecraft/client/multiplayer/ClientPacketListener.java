@@ -832,7 +832,7 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
       int z = packet.z();
       this.level.getChunkSource().replaceWithPacketData(x, z, packet.chunkData());
       ClientboundLightUpdatePacketData lightData = packet.lightData();
-      this.level.queueLightUpdate(() -> {
+      this.level.queueLightUpdate(x, z, () -> {
          this.applyLightData(x, z, lightData, false);
          LevelChunk chunk = this.level.getChunkSource().getChunk(x, z, false);
          if (chunk != null) {
@@ -888,7 +888,7 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
 
    private void queueLightRemoval(final ClientboundForgetLevelChunkPacket packet) {
       ChunkPos chunkPos = packet.pos();
-      this.level.queueLightUpdate(() -> {
+      this.level.queueLightUpdate(chunkPos.x(), chunkPos.z(), () -> {
          LevelLightEngine lightEngine = this.level.getLightEngine();
          lightEngine.setLightEnabled(chunkPos, false);
 
@@ -2392,7 +2392,7 @@ public class ClientPacketListener extends ClientCommonPacketListenerImpl impleme
       int x = packet.x();
       int z = packet.z();
       ClientboundLightUpdatePacketData lightData = packet.lightData();
-      this.level.queueLightUpdate(() -> this.applyLightData(x, z, lightData, true));
+      this.level.queueLightUpdate(x, z, () -> this.applyLightData(x, z, lightData, true));
    }
 
    private void applyLightData(final int x, final int z, final ClientboundLightUpdatePacketData lightData, final boolean scheduleRebuild) {

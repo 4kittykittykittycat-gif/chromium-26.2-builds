@@ -526,8 +526,18 @@
 		if (/^[A-Za-z0-9_]{3,16}$/.test(name)) b.mcName = name;
 		return fetch(API + "/api/inbox", { method: "POST", credentials: "omit", cache: "no-store", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: JSON.stringify(b) }).then(function (r) { return r.json(); });
 	}
-	/* arg: "<server address or empty>\t<name in game>". Returns "name:kind" lines (kind: owner, media, player). */
-	window.__eaglercraftOnlineTag = function (arg) {
+	/* My own logo shows everywhere, also in singleplayer and without an account. Its color is what the account server said
+	   last, kept on this device; gray until it has answered once. */
+	function mine() { try { var k = localStorage.getItem("chromium.tag.mine"); return "!me:" + (k === "owner" || k === "media" ? k : "player"); } catch (e) { return "!me:player"; } }
+	function keepMine(here, name) {
+		name = String(name || "").toLowerCase();
+		(here || []).forEach(function (h) {
+			if (h && name && h.mc === name) try { localStorage.setItem("chromium.tag.mine", h.icon === "owner" || h.icon === "media" ? h.icon : "player"); } catch (e) { }
+		});
+	}
+	/* arg: "<server address or empty>\t<name in game>". Returns "name:kind" lines (kind: owner, media, player); "!me" is me. */
+	window.__eaglercraftOnlineTag = function (arg) { return mine() + "\n" + others(arg); };
+	function others(arg) {
 		var p = String(arg).split("\t"), key = serverKey(p[0]), name = p[1] || "", now = Date.now(), tok = token();
 		if (key !== S.key) { S.key = key; S.out = ""; S.at = 0; S.wait = 0; }
 		if (!tok) { S.out = ""; return ""; }
@@ -542,20 +552,21 @@
 			S.busy = false; S.told = true;
 			if (S.key !== key) return;
 			if (!d || !d.ok) { S.out = ""; return; }
+			keepMine(d.here, name);
 			S.out = (d.here || []).filter(function (h) { return h && /^[a-z0-9_]{3,16}$/.test(h.mc); })
 				.map(function (h) { return h.mc + ":" + (h.icon === "owner" || h.icon === "media" ? h.icon : "player"); }).join("\n");
 		}, function () { S.busy = false; if (S.key === key) S.wait = RETRY; });
 		return S.out;
-	};
+	}
 	/* Premade Fabric draws the tag with Chromium Social, which posts to /api/inbox by itself. Two things it can't know are
 	   put right on the way out: a private realm's code is swapped for its hidden number, and a host counts as being on
 	   their own realm. The answer is kept so the chat tag can use it too. */
-	var seen = { key: null, out: "", addr: "" };
+	var seen = { key: null, out: "", addr: "", name: "" };
 	window.__eaglercraftOnlineTagSeen = function (arg) {
 		var p = String(arg).split("\t"), key = serverKey(p[0]);
-		seen.addr = p[0];
+		seen.addr = p[0]; seen.name = p[1] || "";
 		if (key !== seen.key) { seen.key = key; seen.out = ""; }
-		return key ? seen.out : "";
+		return mine() + "\n" + (key && token() ? seen.out : "");
 	};
 	var realFetch = window.fetch;
 	window.fetch = function (input, init) {
@@ -582,6 +593,7 @@
 			try {
 				r.clone().json().then(function (d) {
 					if (!d || !d.ok || !d.here || seen.key !== key) return;
+					keepMine(d.here, seen.name);
 					seen.out = d.here.filter(function (h) { return h && /^[a-z0-9_]{3,16}$/.test(h.mc); })
 						.map(function (h) { return h.mc + ":" + (h.icon === "owner" || h.icon === "media" ? h.icon : "player"); }).join("\n");
 				}, function () { });

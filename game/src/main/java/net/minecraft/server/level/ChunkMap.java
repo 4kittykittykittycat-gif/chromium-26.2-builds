@@ -1550,6 +1550,28 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
       this.chunkStatusListener.onChunkStatusChange(pos, status);
    }
 
+   /** Eaglercraft Online: called when a chunk is sent, see ChunkHolder.sendLightToEveryone. */
+   public void lightFollowsChunk(final ChunkPos center) {
+      java.util.List<ChunkHolder> holders = new java.util.ArrayList<>(9);
+      boolean changed = false;
+
+      for (int x = -1; x <= 1; x++) {
+         for (int z = -1; z <= 1; z++) {
+            ChunkHolder holder = this.getVisibleChunkIfPresent(ChunkPos.pack(center.x() + x, center.z() + z));
+            if (holder != null) {
+               holders.add(holder);
+               changed |= holder.changedRecently();
+            }
+         }
+      }
+
+      if (changed) {
+         for (ChunkHolder holder : holders) {
+            holder.sendLightToEveryone();
+         }
+      }
+   }
+
    public void waitForLightBeforeSending(final ChunkPos centerChunk, final int chunkRadius) {
       int affectedLightChunkRadius = chunkRadius + 1;
       ChunkPos.rangeClosed(centerChunk, affectedLightChunkRadius).forEach(chunkPos -> {

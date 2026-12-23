@@ -147,3 +147,10 @@ Each one: what happens, how to make it happen, the cause, the fix, and the build
 **Cause:** the browser build couldn't look for packs inside the game's own files.
 **Fix:** it can now.
 **Checked again in:** -
+
+## 264-26 | fixed, not checked yet | worlds, freeze
+**What:** after a world has crashed, Singleplayer hangs on "Starting Integrated Server" until the page is reloaded. Cancel is grey.
+**How:** let a world crash (for example with the data pack from 264-23), press Continue, open Singleplayer.
+**Cause:** the crashed world server was kept and never answers.
+**Fix:** it is thrown away once you're back in the menu, and the next world gets a new one. Cancel works after 6 seconds.
+**Checked again in:** -

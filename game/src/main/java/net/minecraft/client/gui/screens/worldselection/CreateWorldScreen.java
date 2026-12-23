@@ -609,13 +609,22 @@ public class CreateWorldScreen extends Screen {
       return Optional.empty();
    }
 
-   public static Path createTempDataPackDirFromExistingWorld(final Path sourcePackDir, final Minecraft minecraft) {
+   public static Path createTempDataPackDirFromExistingWorld(final Path worldPackDir, final Minecraft minecraft) {
+      Path sourcePackDir = worldPackDir;
       if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
-         // Eagler: the real-FS datapacks dir doesn't exist for VFS worlds and world
-         // datapacks aren't supported in hosted mode yet — recreate without them
-         return null;
+         // Eaglercraft Online: browser worlds keep their data packs in worlds/<name>/datapacks
+         sourcePackDir = net.lax1dude.eaglercraft.v1_8.sp.server.EaglerVFSWorldStorage.worldDatapackFolder(
+            worldPackDir.toAbsolutePath().normalize().getParent().getFileName().toString()
+         );
+         if (sourcePackDir == null) {
+            return null;
+         }
       }
 
+      return copyToTempDataPackDir(sourcePackDir, minecraft);
+   }
+
+   private static Path copyToTempDataPackDir(final Path sourcePackDir, final Minecraft minecraft) {
       MutableObject<Path> tempDataPackDir = new MutableObject();
 
       try (Stream<Path> dataPackContents = Files.walk(sourcePackDir)) {

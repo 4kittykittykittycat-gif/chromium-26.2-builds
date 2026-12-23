@@ -64,7 +64,7 @@ public class EaglerIntegratedServerStartupScreen extends Screen {
 		setCentered(elapsedWidget, elapsed > 3L
 				? Component.translatableWithFallback("singleplayer.integratedStartup.elapsed", "(%ss)", elapsed)
 				: Component.empty(), this.height / 2 - 16);
-		cancelButton.active = elapsed >= 6L && state == SingleplayerServerController26.STATE_WORKER_BOOTING;
+		cancelButton.active = elapsed >= 6L; // whatever it waits for, there is a way back
 	}
 
 	private void setCentered(StringWidget widget, Component message, int y) {

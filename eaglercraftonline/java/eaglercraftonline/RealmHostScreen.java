@@ -36,7 +36,7 @@ public class RealmHostScreen extends Screen {
 		if (this.wasHosting) {
 			this.button("Copy Code", cx - 100, cy + 24, 98, () -> EaglercraftOnlineNet.call("__eaglercraftOnlineCopy", RealmHost.getCode().toLowerCase() + ".eaglerhost.xyz"));
 			this.button("Close Realm", cx + 2, cy + 24, 98, () -> {
-				RealmHost.stop();
+				RealmHost.closeNicely();
 				this.rebuildWidgets();
 			});
 			this.button("Players & Bans", cx - 100, cy + 48, 200, () -> this.minecraft.gui.setScreen(new RealmPlayersScreen(this)));

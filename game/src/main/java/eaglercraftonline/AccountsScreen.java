@@ -100,7 +100,7 @@ public class AccountsScreen extends Screen {
 		private final AccountsScreen parent;
 		private final String kind;
 		private String[] st = new String[] { "busy", "", "", "Getting a code from Microsoft...", "" };
-		private boolean started;
+		private boolean started, wasError;
 
 		public SignInScreen(AccountsScreen parent, String kind) {
 			super(Component.literal("Login with " + kindName(kind)));
@@ -115,6 +115,17 @@ public class AccountsScreen extends Screen {
 				EaglercraftOnlineAccounts.start(this.kind);
 			}
 			int cx = this.width / 2, cy = this.height / 2;
+			this.wasError = "error".equals(this.st[0]);
+			if (this.wasError) {
+				this.addRenderableWidget(Button.builder(Component.literal("Try again"), b -> {
+					EaglercraftOnlineAccounts.cancel();
+					this.st = new String[] { "busy", "", "", "Getting a code from Microsoft...", "" };
+					this.started = false;
+					this.rebuildWidgets();
+				}).bounds(cx - 100, cy + 18, 200, 20).build());
+				this.addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, b -> this.onClose()).bounds(cx - 100, cy + 42, 200, 20).build());
+				return;
+			}
 			this.addRenderableWidget(Button.builder(Component.literal("Open microsoft.com/link"), b -> {
 				if ("wait".equals(this.st[0])) EagRuntime.openLink(this.st[2] + (this.st[2].contains("?") ? "&" : "?") + "otc=" + this.st[1]);
 			}).bounds(cx - 100, cy + 18, 200, 20).build());
@@ -127,6 +138,7 @@ public class AccountsScreen extends Screen {
 		@Override
 		public void tick() {
 			this.st = EaglercraftOnlineAccounts.state();
+			if ("error".equals(this.st[0]) != this.wasError) this.rebuildWidgets();
 			if ("done".equals(this.st[0])) {
 				String name = this.st[4];
 				EaglercraftOnlineAccounts.cancel();

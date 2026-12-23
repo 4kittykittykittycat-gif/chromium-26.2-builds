@@ -126,6 +126,7 @@ public class PackSelectionScreen extends Screen {
 
    @Override
    public void onClose() {
+      eaglercraftonline.EaglercraftOnlineNet.call("__eaglercraftOnlineDrop", "");
       this.model.commit();
       this.closeWatcher();
    }
@@ -143,31 +144,26 @@ public class PackSelectionScreen extends Screen {
    @Override
    protected void init() {
       boolean browser = EaglerHosted.isBrowserRuntime();
-      this.layout.setHeaderHeight(4 + 9 + 4 + 9 + 4 + 15 + (browser ? 4 + 9 : 0) + 4);
+      this.layout.setHeaderHeight(4 + 9 + 4 + 9 + 4 + 15 + 4);
       LinearLayout header = this.layout.addToHeader(LinearLayout.vertical().spacing(4));
       header.defaultCellSetting().alignHorizontallyCenter();
       header.addChild(new StringWidget(this.getTitle(), this.font));
-      header.addChild(new StringWidget(DRAG_AND_DROP, this.font));
+      StringWidget dropInfo = header.addChild(new StringWidget(DRAG_AND_DROP, this.font)); // also says how an import is going
       this.search = header.addChild(new EditBox(this.font, 0, 0, 200, 15, Component.empty()));
       this.search.setHint(SEARCH);
       this.search.setResponder(this::updateFilteredEntries);
       if (browser) {
-         this.browserStatus = header.addChild(
-            new StringWidget(Component.translatableWithFallback("resourcePack.browser.ready", "Ready to import ZIP packs"), this.font)
-               .setMaxWidth(Math.min(420, Math.max(120, this.width - 20)))
-         );
+         this.browserStatus = dropInfo.setMaxWidth(Math.min(420, Math.max(120, this.width - 20)));
       }
       this.availablePackList = this.layout.addToContents(new TransferableSelectionList(this.minecraft, this, 200, this.height - 66, AVAILABLE_TITLE));
       this.selectedPackList = this.layout.addToContents(new TransferableSelectionList(this.minecraft, this, 200, this.height - 66, SELECTED_TITLE));
       LinearLayout footer = this.layout.addToFooter(LinearLayout.horizontal().spacing(8));
       if (browser) {
-         this.importButton = footer.addChild(Button.builder(Component.translatableWithFallback("resourcePack.browser.import", "Import Pack..."), button -> {
+         this.importButton = footer.addChild(Button.builder(OPEN_PACK_FOLDER_TITLE, button -> {
             this.waitingForBrowserImport = true;
             this.browserStatusTicks = 0;
-            this.setBrowserStatus(Component.translatableWithFallback("resourcePack.browser.choose", "Choose a ZIP resource pack...").getString());
             EagRuntime.displayFileChooser(null, "zip");
-         }).tooltip(Tooltip.create(Component.translatableWithFallback("resourcePack.browser.importTooltip",
-            "Import a resource pack or compatible Eagler shader pack ZIP"))).build());
+         }).tooltip(Tooltip.create(Component.literal("Choose a pack (.zip) on your computer"))).build());
       } else {
          footer.addChild(
             Button.builder(OPEN_PACK_FOLDER_TITLE, button -> Util.getPlatform().openPath(this.packDir))
@@ -231,6 +227,12 @@ public class PackSelectionScreen extends Screen {
 
    @Override
    public void tick() {
+      // files dragged into the window, one after the other
+      if (EaglerHosted.isBrowserRuntime() && !this.browserImportInProgress && !this.browserDiscoveryPending && !EagRuntime.fileChooserIsReading()
+            && "1".equals(eaglercraftonline.EaglercraftOnlineNet.call("__eaglercraftOnlineDrop", "1"))) {
+         this.waitingForBrowserImport = true;
+         EagRuntime.displayFileChooser(null, "zip");
+      }
       if (this.waitingForBrowserImport && EagRuntime.fileChooserIsReading()) {
          this.setBrowserStatus(formatReadProgress());
       }
@@ -240,8 +242,7 @@ public class PackSelectionScreen extends Screen {
          if (result != null) {
             this.importBrowserPack(result);
          } else {
-            this.setBrowserStatus(Component.translatableWithFallback("resourcePack.browser.cancelled", "Import cancelled").getString());
-            this.browserStatusTicks = 80;
+            this.clearBrowserStatus();
          }
       }
       if (this.browserImportInProgress) {
@@ -254,7 +255,7 @@ public class PackSelectionScreen extends Screen {
          this.tryFinishBrowserImportDiscovery();
       }
       if (this.browserStatusTicks > 0 && --this.browserStatusTicks == 0 && !this.browserImportInProgress && !this.waitingForBrowserImport) {
-         this.setBrowserStatus(Component.translatableWithFallback("resourcePack.browser.ready", "Ready to import ZIP packs").getString());
+         this.clearBrowserStatus();
       }
       this.updateBrowserButtons();
       if (this.watcher != null) {
@@ -343,6 +344,28 @@ public class PackSelectionScreen extends Screen {
       }
    }
 
+   private void clearBrowserStatus() {
+      if (this.browserStatus != null) {
+         this.browserStatus.setMessage(DRAG_AND_DROP);
+         this.browserStatus.setX((this.width - this.browserStatus.getWidth()) / 2);
+      }
+   }
+
+   private void refuseBrowserPack(final String name, final String why) {
+      this.setBrowserStatus(shortenStatusName(name) + ": " + why);
+      this.browserStatusTicks = 240;
+      SystemToast.add(this.minecraft.gui.toastManager(), new SystemToast.SystemToastId(), Component.literal("Pack not added"), Component.literal(Character.toUpperCase(why.charAt(0)) + why.substring(1) + "."));
+   }
+
+   private static boolean isResourcePackDir(final Path dir) {
+      return normalizeBrowserPath(dir.toString()).startsWith("resourcepacks");
+   }
+
+   /** Resource packs have a database of their own, everything else is in the worlds database. */
+   private static IEaglerFilesystem openPackFilesystem(final Path dir) {
+      return Filesystem.getHandleFor(isResourcePackDir(dir) ? EagRuntime.getConfiguration().getResourcePacksDB() : EagRuntime.getConfiguration().getWorldsDB());
+   }
+
    private void updateBrowserButtons() {
       boolean busy = this.browserImportInProgress || this.browserDiscoveryPending || EagRuntime.fileChooserIsReading();
       if (this.importButton != null) {
@@ -416,13 +439,31 @@ public class PackSelectionScreen extends Screen {
 
    private void failBrowserOperation(final Exception failure) {
       LOGGER.error("Browser resource-pack operation failed: {} {}", this.browserOperationVerb, this.browserOperationName, failure);
-      String detail = rootCauseMessage(failure);
+      String detail = plainReason(failure);
+      if (this.browserOperationVerb.equals("Importing")) {
+         this.refuseBrowserPack(this.browserOperationName, detail);
+         return;
+      }
       this.setBrowserStatus(Component.translatableWithFallback("resourcePack.browser.operationFailed", "%s failed: %s",
          operationVerbText(), detail).getString());
       this.browserStatusTicks = 240;
       SystemToast.add(this.minecraft.gui.toastManager(), new SystemToast.SystemToastId(),
          Component.translatableWithFallback("resourcePack.browser.operationFailedTitle", "%s failed", operationVerbText()),
          Component.literal(detail));
+   }
+
+   private static String plainReason(final Throwable failure) {
+      String message = rootCauseMessage(failure);
+      if (message.contains("pack.mcmeta")) {
+         return "this zip isn't a pack (no pack.mcmeta in it)";
+      }
+      if (message.contains("ZipException") || message.contains("EOFException") || message.contains("DataFormat")) {
+         return "this zip file is broken";
+      }
+      if (message.contains("indexeddb")) {
+         return "your browser has no room left for it";
+      }
+      return message;
    }
 
    private static String rootCauseMessage(final Throwable failure) {
@@ -440,7 +481,7 @@ public class PackSelectionScreen extends Screen {
       String originalName = result.fileName == null ? "pack.zip" : result.fileName;
       if (data == null || data.length < 4 || data.length > 262144000
             || data[0] != 'P' || data[1] != 'K') {
-         SystemToast.onPackCopyFailure(this.minecraft, "Select a valid ZIP pack (maximum 250 MiB)");
+         this.refuseBrowserPack(originalName, data != null && data.length > 262144000 ? "too big, 250 MB is the limit" : "this isn't a zip file");
          return;
       }
 
@@ -457,7 +498,6 @@ public class PackSelectionScreen extends Screen {
       }
 
       if (this.browserImportInProgress) {
-         SystemToast.onPackCopyFailure(this.minecraft, "A pack import is already running");
          return;
       }
 
@@ -478,7 +518,7 @@ public class PackSelectionScreen extends Screen {
          IEaglerFilesystem browserFilesystem = null;
          try {
             if (EaglerHosted.isBrowserRuntime()) {
-               browserFilesystem = Filesystem.getHandleFor(EagRuntime.getConfiguration().getWorldsDB());
+               browserFilesystem = openPackFilesystem(this.packDir);
             }
             FileUtil.createDirectoriesSafe(this.packDir);
             this.browserOperationPackId = this.unpackBrowserPack(importedData, this.packDir, importedName, browserFilesystem);
@@ -917,7 +957,7 @@ public class PackSelectionScreen extends Screen {
          Exception failure = null;
          IEaglerFilesystem browserFilesystem = null;
          try {
-            browserFilesystem = Filesystem.getHandleFor(EagRuntime.getConfiguration().getWorldsDB());
+            browserFilesystem = openPackFilesystem(this.packDir);
             Path destination = this.packDir.resolve(folder);
             browserFilesystem.eaglerDeleteRecursive(normalizeBrowserPath(destination.toString()));
          } catch (Exception ex) {

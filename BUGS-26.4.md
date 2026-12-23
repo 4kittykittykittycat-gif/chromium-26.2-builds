@@ -177,4 +177,22 @@ Each one: what happens, how to make it happen, the cause, the fix, and the build
 **How:** teleport somewhere new and change blocks there (command, explosion, falling sand, another player) while the area is still loading. Also beyond the simulation distance.
 **Cause:** the browser version sends a chunk as soon as it is complete, but block and light changes were only passed on once the chunk "ticks". Everything in between was lost.
 **Fix:** changes are passed on for every chunk that is complete (`ChunkHolder.getChunkToBroadcast`, `ServerChunkCache`).
+**Checked again in:** Lunar U7 (platform complete, player stays on it)
+
+## 264-31 | fixed | crash
+**What:** the game stands still and then crashes with "Out of memory", though there is plenty. Seen after a few minutes of typing commands with the chat open.
+**How:** Tab completion, then keep typing commands; more text on the screen makes it faster. The timing depends on when Chrome cleans up. All 26.2 versions have the same code.
+**Cause:** the build allows 32 MB of direct memory. Every frame took new buffers for the graphics card, and they only came back when Chrome cleaned up.
+**Fix:** the buffers are used again right away (`ShadowPool`), and up to 128 MB are allowed.
+**Checked again in:** -
+
+## 264-32 | fixed | crash
+**What:** after a crash the page stands still for 30 seconds before the crash screen shows. All 26.2 versions too.
+**Cause:** the emergency save waits for the world in a loop that never gave the browser a turn once drawing had stopped, so the world's "saved" never arrived.
+**Fix:** the loop pauses for a moment each round.
+**Checked again in:** -
+
+## 264-33 | fixed | small
+**What:** two errors in the browser console when switching fullscreen on and off ("superseded by a subsequent lock()", "Permissions check failed").
+**Fix:** a refused keyboard lock is ignored, as it only means that Escape works the browser's way.
 **Checked again in:** -

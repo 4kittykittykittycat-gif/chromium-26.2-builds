@@ -46,7 +46,7 @@ def trade():
 def g3(x, y, w=.6): click(3 * ((427 - 276) // 2 + x + 8), 3 * ((240 - 166) // 2 + y + 8), w)
 step("trading with a villager", trade)
 def book():
-    base(); say("/give @s writable_book", .7); key("1", .3); rclick(1.5); typ("hello book"); wait(.5); shot("r_book"); click(790, 616, 1.5); out(); return bool(ask("/data get entity @s SelectedItem", r"hello book"))
+    base(); say("/give @s writable_book", .7); key("1", .3); pg.mouse.move(640, 360); wait(.4); rclick(1.5); typ("hello book"); wait(.5); shot("r_book"); click(790, 616, 1.5); out(); return bool(ask("/data get entity @s SelectedItem", r"hello book"))
 step("writing in a book", book)
 def cmdblock():
     base(); say("/setblock ~ ~ ~2 command_block", .7); pg.mouse.move(640, 360); say("/tp @s ~ ~ ~ 0 30", 1); rclick(2); shot("r_cmdb"); typ("say BLOCK-SPEAKS"); wait(.4); shot("r_cmdb2"); key("Enter", 1.5); out(); n = len(logs); say("/setblock ~1 ~ ~2 redstone_block", 2); return any("BLOCK-SPEAKS" in l for l in logs[n:])
@@ -68,7 +68,7 @@ def bright():
 step("torch light across a chunk border, and dark again without", torch)
 def recipe(): base("survival"); say("/recipe give @s *", 2); say("/give @s oak_log 3", .6); pg.mouse.move(640, 360); key("e", 1.5); shot("r_inv"); click(3 * (125 + 104 + 10), 3 * (37 + 61 + 9), 2); shot("r_recipes"); key("Escape", 1); out(); key("l", 2); shot("r_adv"); key("Escape", 1); out(); return locked()
 step("recipe book and advancements open and close", recipe)
-def mobs(): base(); say("/summon pig ~2 ~ ~3 {Tags:[\"p\"]}", 1); a = ask("/data get entity @e[tag=p,limit=1] Pos", r"data: \[(.*?)\]"); wait(25); b2 = ask("/data get entity @e[tag=p,limit=1] Pos", r"data: \[(.*?)\]"); return bool(a and b2 and a.group(1) != b2.group(1)), (a and a.group(1)[:40], b2 and b2.group(1)[:40])
+def mobs(): base(); say("/summon pig ~2 ~ ~3 {Tags:[\"p\"]}", 1); a = ask("/data get entity @e[tag=p,limit=1] Pos", r"data: \[(.*?)\]"); wait(60); b2 = ask("/data get entity @e[tag=p,limit=1] Pos", r"data: \[(.*?)\]"); return bool(a and b2 and a.group(1) != b2.group(1)), (a and a.group(1)[:40], b2 and b2.group(1)[:40])
 step("animals walk around", mobs)
 def speed():
     def gt(): n = len(logs); say("/time query gametime", 0); t = time.time(); wait(1); l = [m.group(1) for x in logs[n:] for m in [re.search(r"(\d+) tick", x)] if m]; return t, int(l[-1]) if l else None

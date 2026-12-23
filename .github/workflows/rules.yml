@@ -30,5 +30,4 @@ jobs:
           git clone -q --depth 1 -b $br "https://github.com/$GITHUB_REPOSITORY" b; mkdir page; f=$(cat b/$v/latest.txt); cat b/$v/"$f"* > "page/$f"; (cd page && grep "$f" ../b/$v/SHA256SUMS | sha256sum -c)
           pip install -q playwright==1.63.0 pillow; python3 -m playwright install --with-deps chromium | tail -2; nproc
       - name: Play
-        env: { ONLY: recipe }
         run: python3 -u ci/rules/rules.py ${{ matrix.version }} page

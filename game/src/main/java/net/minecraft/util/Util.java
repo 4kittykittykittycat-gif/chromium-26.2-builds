@@ -191,7 +191,7 @@ public class Util {
    }
 
    public static String getFilenameFormattedDateTime() {
-      return FILENAME_DATE_TIME_FORMATTER.format(ZonedDateTime.now());
+      return FILENAME_DATE_TIME_FORMATTER.format(ZonedDateTime.now(eaglercraftonline.EaglercraftOnlineNet.zone(System.currentTimeMillis())));
    }
 
    private static TracingExecutor makeExecutor(final String name) {

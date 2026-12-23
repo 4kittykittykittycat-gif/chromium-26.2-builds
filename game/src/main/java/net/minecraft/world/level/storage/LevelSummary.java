@@ -207,7 +207,7 @@ public class LevelSummary implements Comparable<LevelSummary> {
    }
 
    public boolean canDelete() {
-      return true;
+      return !this.isLocked(); // Eaglercraft Online: not while another tab plays it
    }
 
    public enum BackupStatus {

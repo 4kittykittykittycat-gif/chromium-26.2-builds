@@ -7,6 +7,7 @@
 	"use strict";
 	if (window.__eaglercraftOnlineNet262) return;
 	window.__eaglercraftOnlineNet262 = true;
+	window.__eaglercraftOnlineSocket = window.WebSocket; // the browser's own: the login library, which loads next, replaces window.WebSocket
 	function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 	function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
 	function norm(u) { return String(u || "").toLowerCase().replace(/\/+$/, ""); }
@@ -23,6 +24,83 @@
 		if (w) put("wispcraft_wispurl", w);
 		else if (!get("wispcraft_wispurl") || norm(get("wispcraft_wispurl")) === norm("wss://anura.pro/")) put("wispcraft_wispurl", DEFAULT_WISP);
 	})();
+
+	// In your own world, closing or reloading the tab asks first (Ctrl+W is close to the sprint and walk keys)
+	var inWorld = false;
+	window.__eaglercraftOnlineInWorld = function (v) { inWorld = v === "1"; return ""; };
+	window.addEventListener("beforeunload", function (e) { if (inWorld) { e.preventDefault(); e.returnValue = "1"; } });
+
+	// One world, one tab. The browser gives the lock back by itself when a tab closes or crashes.
+	var myWorld = "", freeWorld = null, takenWorlds = {};
+	function lockName(w) { var o = window.eaglercraftXOpts || {}; return (o.worldsDB || "worlds") + "/" + w; }
+	function lookAtLocks() {
+		try {
+			navigator.locks.query().then(function (q) {
+				var t = {};
+				(q.held || []).forEach(function (l) { t[l.name] = 1; });
+				if (myWorld) delete t[lockName(myWorld)];
+				takenWorlds = t;
+			}, function () { });
+		} catch (e) { } // no locks in this browser: like before
+	}
+	lookAtLocks();
+	setInterval(function () { if (!inWorld) lookAtLocks(); }, 1000);
+	window.__eaglercraftOnlineWorldTaken = function (w) { return takenWorlds[lockName(w)] ? "1" : ""; };
+	window.__eaglercraftOnlineHoldWorld = function (w) {
+		if (freeWorld) { freeWorld(); freeWorld = null; }
+		myWorld = w || "";
+		if (w) try {
+			navigator.locks.request(lockName(w), { ifAvailable: true }, function (l) {
+				return l && myWorld === w ? new Promise(function (r) { freeWorld = r; }) : null;
+			}).catch(function () { });
+		} catch (e) { }
+		return "";
+	};
+
+	// Worlds need the browser's storage: say so when it is blocked, or almost full
+	var storage = "";
+	try {
+		var probe = indexedDB.open("eaglercraftonline_probe");
+		probe.onerror = function (e) { storage = "blocked"; try { e.preventDefault(); } catch (x) { } };
+		probe.onsuccess = function () { try { probe.result.close(); indexedDB.deleteDatabase("eaglercraftonline_probe"); } catch (x) { } };
+	} catch (e) { storage = "blocked"; }
+	setInterval(function () {
+		if (inWorld && storage === "" && navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(function (s) {
+			if (s.quota && s.quota - s.usage < 50e6) storage = "full";
+		}, function () { });
+	}, 20000);
+	// each warning is given once
+	window.__eaglercraftOnlineStorage = function (want) { if (storage !== want) return ""; storage = "said"; return "1"; };
+
+	// Packs dragged into the window (Resource Packs and Data Packs). Anywhere else a dropped file must not replace the game.
+	var dropped = window.__eaglercraftOnlineDroppedFiles = [], dropWanted = false;
+	window.addEventListener("dragover", function (e) { e.preventDefault(); });
+	window.addEventListener("drop", function (e) {
+		e.preventDefault();
+		var f = (e.dataTransfer && e.dataTransfer.files) || [];
+		if (dropWanted) for (var i = 0; i < f.length; i++) dropped.push(f[i]);
+	});
+	window.__eaglercraftOnlineDrop = function (v) {
+		dropWanted = v === "1";
+		if (!dropWanted) dropped.length = 0;
+		return dropped.length ? "1" : "";
+	};
+
+	var mouseHint = null;
+	window.__eaglercraftOnlineMouseHint = function (v) {
+		if (document.getElementById("chromium_relock_hint")) v = ""; // this build already has its own hint
+		if (!mouseHint) {
+			mouseHint = document.createElement("div");
+			mouseHint.textContent = "Click to keep playing";
+			mouseHint.style.cssText = "position:fixed;left:50%;top:58%;transform:translate(-50%,-50%);z-index:2147483600;pointer-events:none;padding:8px 16px;border-radius:999px;font:600 14px system-ui,sans-serif;color:#fff;background:rgba(20,20,30,.55);border:1px solid rgba(255,255,255,.25)";
+			(document.body || document.documentElement).appendChild(mouseHint);
+		}
+		mouseHint.style.display = v === "1" ? "block" : "none";
+		return "";
+	};
+
+	// minutes east of UTC at that moment, for dates in the world list and chat
+	window.__eaglercraftOnlineZone = function (ms) { return -new Date(+ms).getTimezoneOffset(); };
 
 	// "players today" has no server of ours to come from yet, so it shows a dash
 	window.__eaglercraftOnlineRegionList = function () {
@@ -290,7 +368,7 @@
 	function openDirect() {
 		return new Promise(function (resolve) {
 			var ws, t;
-			try { ws = new WebSocket("wss://" + REALMS_HUB + "/realm"); } catch (e) { return resolve(null); }
+			try { ws = new (window.__eaglercraftOnlineSocket || WebSocket)("wss://" + REALMS_HUB + "/realm"); } catch (e) { return resolve(null); }
 			ws.binaryType = "arraybuffer";
 			t = setTimeout(function () { try { ws.close(); } catch (e) { } resolve(null); }, 5000);
 			ws.onopen = function () { clearTimeout(t); resolve(ws); };

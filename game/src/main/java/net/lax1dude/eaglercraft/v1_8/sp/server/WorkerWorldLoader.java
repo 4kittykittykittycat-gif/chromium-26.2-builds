@@ -99,7 +99,19 @@ public class WorkerWorldLoader {
 			// VFS worlds are always current-version in hosted mode, so the raw unfixed data tag
 			// is used directly (the client's WorldOpenFlows skips file-fixing when EaglerHosted).
 			Dynamic<?> levelDataTag = access.getUnfixedDataTag(false);
-			worldStem = loadWorldStem(access, levelDataTag, packRepository);
+			WorldStem loaded;
+			try {
+				loaded = loadWorldStem(access, levelDataTag, packRepository, false);
+			} catch (Exception e) {
+				if (net.lax1dude.eaglercraft.v1_8.sp.server.EaglerVFSWorldStorage.worldDatapackFolder(worldName) == null) {
+					throw e;
+				}
+				// Eaglercraft Online: the page loads the same packs first and asked the player: this is "Safe Mode"
+				logger.warn("The data packs of '{}' don't load, using Safe Mode", worldName);
+				logger.warn(e);
+				loaded = loadWorldStem(access, levelDataTag, packRepository, true);
+			}
+			worldStem = loaded;
 			for (LevelStem levelStem : worldStem.registries().compositeAccess().lookupOrThrow(Registries.LEVEL_STEM)) {
 				levelStem.generator().validate();
 			}
@@ -132,8 +144,8 @@ public class WorkerWorldLoader {
 	 * worker green thread standing in for the client main-thread executor.
 	 */
 	private static WorldStem loadWorldStem(final LevelStorageSource.LevelStorageAccess access,
-			final Dynamic<?> levelDataTag, final PackRepository packRepository) throws Exception {
-		WorldLoader.PackConfig packConfig = LevelStorageSource.getPackConfig(levelDataTag, packRepository, false);
+			final Dynamic<?> levelDataTag, final PackRepository packRepository, final boolean safeMode) throws Exception {
+		WorldLoader.PackConfig packConfig = LevelStorageSource.getPackConfig(levelDataTag, packRepository, safeMode);
 		WorldLoader.InitConfig config = new WorldLoader.InitConfig(packConfig, Commands.CommandSelection.INTEGRATED,
 				LevelBasedPermissionSet.GAMEMASTER);
 		WorkerLoadExecutor exec = new WorkerLoadExecutor();

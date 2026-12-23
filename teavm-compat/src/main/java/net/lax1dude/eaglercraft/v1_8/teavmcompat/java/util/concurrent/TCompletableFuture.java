@@ -301,6 +301,11 @@ public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 	}
 
 	private void checkDone() {
+		// Eaglercraft Online: called from inside another future's callback, the step that completes this one may only be
+		// waiting in the queue. Data pack functions load like that.
+		while (!done && !completionQueue.isEmpty()) {
+			completionQueue.removeFirst().run();
+		}
 		if (!done) {
 			// no other thread exists that could complete this future later
 			throw new IllegalStateException(

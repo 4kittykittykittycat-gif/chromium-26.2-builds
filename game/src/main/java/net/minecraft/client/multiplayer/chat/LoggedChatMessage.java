@@ -4,7 +4,6 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.time.Instant;
-import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
@@ -67,7 +66,7 @@ public interface LoggedChatMessage extends LoggedChatEvent {
       }
 
       private Component getTimeComponent() {
-         ZonedDateTime dateTime = ZonedDateTime.ofInstant(this.message.timeStamp(), ZoneId.systemDefault());
+         ZonedDateTime dateTime = ZonedDateTime.ofInstant(this.message.timeStamp(), eaglercraftonline.EaglercraftOnlineNet.zone(this.message.timeStamp().toEpochMilli()));
          return Component.literal(dateTime.format(TIME_FORMATTER)).withStyle(ChatFormatting.ITALIC, ChatFormatting.GRAY);
       }
 

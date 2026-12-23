@@ -1,0 +1,51 @@
+name: 26.2 server test
+
+# Joins Mojang's real 26.2 server with the newest HTML of all four versions. Everything runs on this runner only.
+on:
+  push:
+    branches: ["main"]
+    paths: ["ci/server-test/**", ".github/workflows/server-test.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { branch: builds, dir: premade }
+          - { branch: builds-dawn, dir: dawn }
+          - { branch: builds-lunar, dir: lunar }
+          - { branch: builds-oneclient, dir: oneclient }
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: ci }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "25" }
+      - name: Get the page, the server and the tools
+        run: |
+          mkdir -p work/page; git clone -q --depth 1 -b ${{ matrix.branch }} "https://github.com/$GITHUB_REPOSITORY" work/b
+          f=$(cat work/b/${{ matrix.dir }}/latest.txt); cat work/b/${{ matrix.dir }}/"$f"* > "work/page/$f"; (cd work/page && grep "$f" ../b/${{ matrix.dir }}/SHA256SUMS | sha256sum -c)
+          python3 - <<'P'
+          import json,urllib.request as u,hashlib
+          g=lambda x:u.urlopen(x).read(); m=json.loads(g("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"))
+          v=json.loads(g(next(x["url"] for x in m["versions"] if x["id"]=="26.2"))); s=v["downloads"]["server"]; d=g(s["url"]); assert hashlib.sha1(d).hexdigest()==s["sha1"]
+          open("work/server.jar","wb").write(d); print("server.jar", len(d))
+          P
+          pip install -q playwright==1.63.0 pillow; python3 -m playwright install --with-deps chromium | tail -2; nproc; grep -m1 'model name' /proc/cpuinfo; npm install --no-audit --no-fund --prefix work ws
+          cp ci/server-test/wisp.cjs work/; (cd work && nohup node wisp.cjs > wisp.log 2>&1 &)
+      - name: What the server's login library asks for
+        run: |
+          cd work; unzip -q -o server.jar 'META-INF/libraries/com/mojang/authlib/*' -d lib; j=$(find lib -name 'authlib*.jar'); unzip -l "$j" | grep -i discover
+          c=$(unzip -l "$j" | awk '{print $4}' | grep -i 'session.*class$' | sed 's/\.class$//; s#/#.#g' | tr '\n' ' '); javap -p -c -constants -cp "$j" $c com.mojang.authlib.services.response.discovery.DiscoveryResponse com.mojang.authlib.EnvironmentParser 2>/dev/null | grep -E '// String |^(public|class|final)|SerializedName' | sort -u | head -90
+      - name: Test
+        run: python3 -u ci/server-test/test.py
+      - if: always()
+        run: cat work/wisp.log || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "server-test-${{ matrix.dir }}", path: result, retention-days: 3 }

@@ -87,6 +87,15 @@ public class ChunkHolder extends GenerationChunkHolder {
       return this.getTickingChunkFuture().getNow(UNLOADED_LEVEL_CHUNK).orElse(null);
    }
 
+   /**
+    * Eaglercraft Online: players get a chunk as soon as it is complete, before it ticks. Changes from then on
+    * have to reach them too, or a block placed in between stays invisible until the chunk is loaded again.
+    */
+   public @Nullable LevelChunk getChunkToBroadcast() {
+      LevelChunk ticking = this.getTickingChunk();
+      return ticking != null ? ticking : this.getFullChunkFuture().getNow(UNLOADED_LEVEL_CHUNK).orElse(null);
+   }
+
    public @Nullable LevelChunk getChunkToSend() {
       return !this.sendSync.isDone() ? null : this.getTickingChunk();
    }
@@ -125,7 +134,7 @@ public class ChunkHolder extends GenerationChunkHolder {
    }
 
    public boolean blockChanged(final BlockPos pos) {
-      LevelChunk chunk = this.getTickingChunk();
+      LevelChunk chunk = this.getChunkToBroadcast();
       if (chunk == null) {
          return false;
       }
@@ -150,7 +159,7 @@ public class ChunkHolder extends GenerationChunkHolder {
       }
 
       chunk.markUnsaved();
-      LevelChunk tickingChunk = this.getTickingChunk();
+      LevelChunk tickingChunk = this.getChunkToBroadcast();
       if (tickingChunk == null) {
          return false;
       }

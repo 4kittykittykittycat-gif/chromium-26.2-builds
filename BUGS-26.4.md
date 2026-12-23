@@ -210,3 +210,9 @@ Each one: what happens, how to make it happen, the cause, the fix, and the build
 **Cause:** the game takes only about 10 light packets per frame. A block that changes while its chunk still waits for its light starts that section at zero light, and the server doesn't send light again to players in the middle of their view.
 **Fix:** before a block changes, the waiting light of its chunk and the neighbors is applied (`ClientLevel.applyQueuedLight`).
 **Checked again in:** -
+
+## 264-36 | fixed | crash
+**What:** U10 throws you out of the world ("Internal Exception: NullPointerException") as soon as a block changes in an area that is still loading.
+**Cause:** the light fix (264-35) removes entries while going through an `ArrayDeque`. TeaVM's version of that moves the wrong way afterwards and reads empty places (B-015 of chromium-1.20). The game itself uses such lists in many places too.
+**Fix:** all the corrected collections and buffers of chromium-1.20 are in `runtime-fixes.jar` now (B-014, B-015, B-017, B-029): `ArrayDeque`, `BitSet` (lost bits when written out, light and saves use it), `PriorityQueue`, `TreeMap`, `LinkedList`, `AbstractList`, `Deflater`, `InflaterInputStream.skip`, and direct memory starts at zero. **For the other versions built with TeaVM 0.13.1 too.** U10 was never given to anyone.
+**Checked again in:** -

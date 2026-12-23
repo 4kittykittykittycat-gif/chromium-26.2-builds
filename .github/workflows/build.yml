@@ -7,7 +7,7 @@ name: Premade Fabric build
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md", "ci/play/**", "ci/server-test/**", ".github/workflows/play.yml", ".github/workflows/server-test.yml"]
+    paths-ignore: ["**.md", "ci/play/**", "ci/packs/**", ".github/workflows/packs.yml", "ci/server-test/**", ".github/workflows/play.yml", ".github/workflows/server-test.yml"]
   workflow_dispatch:
 
 permissions:

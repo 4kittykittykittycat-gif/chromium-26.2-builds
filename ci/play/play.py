@@ -13,10 +13,12 @@ threading.Thread(target=http.server.ThreadingHTTPServer(("127.0.0.1", 8123), fun
 page = os.path.basename(glob.glob(DIR + "/*.html")[0]); sys.argv[1] = page
 p = sync_playwright().start()
 b = p.chromium.launch(headless=True, channel="chromium", args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
-c = b.new_context(viewport={"width": 1280, "height": 720}); posts = []; logs = []
+c = b.new_context(viewport={"width": 427, "height": 240}); posts = []; logs = []
 for site in ("eaglercraft.online", "chromiumclient.com"): c.route(f"https://{site}/**", lambda r: r.fulfill(status=404, headers={"Access-Control-Allow-Origin": "*"}, body=""))
 c.add_init_script("(()=>{window.__errs=[];addEventListener('error',e=>{if(window.__errs.length<4)window.__errs.push(String(e.error&&e.error.stack||e.message))})})()")
 pg = c.new_page(); pg.set_default_timeout(150000)
+# All positions are for 1280x720. A runner without a graphics card draws 1 picture a second at that size, and about 40 at a third of it (same layout).
+move0 = pg.mouse.move; pg.mouse.move = lambda x, y, **k: move0(x / 3, y / 3, **k)
 pg.on("console", lambda m: logs.append(m.text[:300])); pg.on("pageerror", lambda e: (logs.append("PAGEERR " + str(e)[:300]), print("PAGEERR", str(e)[:600], flush=True)))
 def wait(s): pg.wait_for_timeout(int(s * 1000))
 def pic(q, n): print("PIC", n, base64.b64encode(q.screenshot(type="jpeg", quality=45)).decode(), flush=True)

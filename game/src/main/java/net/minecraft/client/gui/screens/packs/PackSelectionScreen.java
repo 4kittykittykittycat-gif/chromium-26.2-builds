@@ -369,7 +369,7 @@ public class PackSelectionScreen extends Screen {
    private void refuseBrowserPack(final String name, final String why) {
       this.setBrowserStatus(shortenStatusName(name) + ": " + why);
       this.browserStatusTicks = 240;
-      SystemToast.add(this.minecraft.gui.toastManager(), new SystemToast.SystemToastId(), Component.literal("Pack not added"), Component.literal(why));
+      SystemToast.add(this.minecraft.gui.toastManager(), new SystemToast.SystemToastId(), Component.literal("Pack not added"), Component.literal(Character.toUpperCase(why.charAt(0)) + why.substring(1) + "."));
    }
 
    private static boolean isResourcePackDir(final Path dir) {

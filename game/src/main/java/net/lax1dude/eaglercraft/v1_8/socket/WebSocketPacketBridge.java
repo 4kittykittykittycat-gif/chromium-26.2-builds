@@ -153,10 +153,8 @@ public final class WebSocketPacketBridge {
 			if (socket != null) {
 				socket.close();
 			}
-			String base = (directTCP ? Component.translatableWithFallback("multiplayer.connection.directTcpFailed", "Could not connect directly to Minecraft server") : eaglerUsername != null
-				? Component.translatableWithFallback("multiplayer.connection.eaglerWebSocketFailed", "Could not connect to direct EaglerX WebSocket")
-				: Component.translatableWithFallback("multiplayer.connection.relayWebSocketFailed", "Could not connect to relay WebSocket")).getString();
-			throw new IllegalStateException(detail == null ? base : base + ": " + detail);
+			LOGGER.warn("Connection failed: {}", detail);
+			throw new IllegalStateException(plainReason(detail, true));
 		}
 		try {
 			boolean eaglerFrames = eaglerUsername != null;
@@ -376,11 +374,8 @@ public final class WebSocketPacketBridge {
 	private void handleTransportClosed() {
 		String detail = socketCloseDetail(socket);
 		if (detail != null && connection.isConnected()) {
-			connection.disconnect(directTCP
-					? Component.translatableWithFallback("multiplayer.connection.directTcpClosed", "Direct TCP connection closed: %s", detail)
-					: eaglerFrames
-						? Component.translatableWithFallback("multiplayer.connection.eaglerWebSocketClosed", "Eagler WebSocket disconnected: %s", detail)
-						: Component.translatableWithFallback("multiplayer.connection.relayWebSocketClosed", "Relay WebSocket disconnected: %s", detail));
+			LOGGER.warn("Connection closed: {}", detail);
+			connection.disconnect(Component.literal(plainReason(detail, false)));
 		} else {
 			close();
 		}
@@ -412,6 +407,18 @@ public final class WebSocketPacketBridge {
 		transportQueueEndMax = 0;
 		transportPumpMaxFrames = 0;
 		transportBufferedAmountMax = 0;
+	}
+
+	/** Eaglercraft Online: what went wrong in words a player can use. The technical text goes to the log. */
+	private static String plainReason(String detail, boolean connecting) {
+		String d = detail == null ? "" : detail;
+		if (d.contains("blocks this destination")) return "This region doesn't allow that address. Try another region.";
+		if (d.contains("limit reached")) return "This region is full right now. Wait a minute, or try another region.";
+		if (d.contains("could not be reached") || d.contains("refused") || d.contains("rejected the destination")) return "Can't reach this server. Check the address, or it may be offline.";
+		if (d.contains("destination connection timed out")) return "The server didn't answer. It may be offline.";
+		if (d.contains("Wisp") && !d.contains("stream closed") || d.contains("(code 1006)") || d.contains("(code 1008)") || d.contains("(code 1011)")) return "Lost the connection to the region. Check your internet, or try another region.";
+		if (connecting) return "Couldn't connect. The server may be offline, or try another region.";
+		return "The server closed the connection.";
 	}
 
 	private static String socketCloseDetail(IWebSocketClient socket) {

@@ -86,6 +86,18 @@
 		return dropped.length ? "1" : "";
 	};
 
+	var mouseHint = null;
+	window.__eaglercraftOnlineMouseHint = function (v) {
+		if (!mouseHint) {
+			mouseHint = document.createElement("div");
+			mouseHint.textContent = "Click to keep playing";
+			mouseHint.style.cssText = "position:fixed;left:50%;top:58%;transform:translate(-50%,-50%);z-index:2147483600;pointer-events:none;padding:8px 16px;border-radius:999px;font:600 14px system-ui,sans-serif;color:#fff;background:rgba(20,20,30,.55);border:1px solid rgba(255,255,255,.25)";
+			(document.body || document.documentElement).appendChild(mouseHint);
+		}
+		mouseHint.style.display = v === "1" ? "block" : "none";
+		return "";
+	};
+
 	// minutes east of UTC at that moment, for dates in the world list and chat
 	window.__eaglercraftOnlineZone = function (ms) { return -new Date(+ms).getTimezoneOffset(); };
 

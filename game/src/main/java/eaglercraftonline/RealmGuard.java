@@ -266,6 +266,12 @@ public final class RealmGuard {
 			host.sendSystemMessage(Component.literal(BAN_LIST_MARKER + String.join(",", acc.banned)));
 			return;
 		}
+		if (sub.equals("close")) { // the Close Realm button
+			for (ServerPlayer sp : List.copyOf(server.getPlayerList().getPlayers())) {
+				if (isGuest(sp)) sp.connection.disconnect(Component.literal("The host closed the realm."));
+			}
+			return;
+		}
 		String name = a.length > 2 ? a[2].replaceAll("[^A-Za-z0-9_]", "") : "", key = name.toLowerCase();
 		if (name.isEmpty()) sub = "";
 		ServerPlayer target = null;

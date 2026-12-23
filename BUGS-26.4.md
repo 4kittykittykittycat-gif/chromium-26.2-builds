@@ -118,3 +118,32 @@ Each one: what happens, how to make it happen, the cause, the fix, and the build
 **Cause:** the login library replaces the browser's `WebSocket` with its own, and the direct connection to the Realms hub went through that one. It never connects.
 **Fix:** the page keeps the browser's own `WebSocket` before the library loads, and uses it for the hub.
 **Checked again in:** -
+
+## 264-21 | fixed, not checked yet | realms, servers
+**What:** unclear messages. A guest was cut off without a reason when the host closed the realm. Failed connections said things like "Relay WebSocket disconnected: closed normally without a server reason (code 1000)".
+**Fix:** guests see "The host closed the realm." The other messages are in plain words, the technical text is in the log.
+**Checked again in:** -
+
+## 264-22 | fixed, not checked yet | mouse
+**What:** after a server's resource pack has loaded, the camera doesn't move and nothing says why.
+**Cause:** browsers only capture the mouse shortly after a click.
+**Fix:** "Click to keep playing" shows whenever the game wants the mouse and doesn't have it, like in 26.2.
+**Checked again in:** -
+
+## 264-23 | fixed, not checked yet | worlds
+**What:** a world with a data pack that has functions crashes while loading: "CompletableFuture observed before completion".
+**Cause:** the browser's CompletableFuture runs callbacks from a queue. `join()` inside a callback gave up although the step it waited for was next in that queue. 26.2 has the same class.
+**Fix:** `join()` and `get()` run the queue first.
+**Checked again in:** -
+
+## 264-24 | fixed, not checked yet | settings
+**What:** "Default" is red in Resource Packs and Data Packs, as if it were for another version.
+**Cause:** the page's `pack.mcmeta` still has 26.2's number (88 instead of 104).
+**Fix:** the game's own data comes first, like the text "The default look and feel of Minecraft".
+**Checked again in:** -
+
+## 264-25 | fixed, not checked yet | worlds
+**What:** the Experiments screen is empty. Java 26.4 has three: villager trades, minecarts, redstone.
+**Cause:** the browser build couldn't look for packs inside the game's own files.
+**Fix:** it can now.
+**Checked again in:** -

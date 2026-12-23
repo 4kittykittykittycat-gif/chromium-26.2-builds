@@ -95,7 +95,7 @@ def join(addr, srv, tag, look=12):
     return ok
 def leave(srv, tag):
     at = len(srv.text())
-    pg.evaluate("()=>document.exitPointerLock()"); wait(3); shot(tag + "-pause"); click(640, 449, 5); shot(tag + "-left")
+    click(640, 300, 1); pg.evaluate("()=>document.exitPointerLock()"); wait(3); shot(tag + "-pause"); click(640, 449, 5); shot(tag + "-left")
     return srv.wait("left the game", 20, at)
 
 for n in (1, 2):

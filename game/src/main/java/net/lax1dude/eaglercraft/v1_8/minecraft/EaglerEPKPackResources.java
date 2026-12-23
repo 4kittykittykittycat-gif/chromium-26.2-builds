@@ -73,6 +73,48 @@ public class EaglerEPKPackResources implements PackResources {
 		this.assets = assets;
 	}
 
+	/**
+	 * Eaglercraft Online: the packs inside the game's own files (the experiments). root is like
+	 * "data/minecraft/datapacks/"; each folder below it with a pack.mcmeta is one pack.
+	 */
+	public static void discoverBundled(final String root, final Map<String, byte[]> assets,
+			final java.util.function.BiConsumer<String, net.minecraft.server.packs.repository.Pack.ResourcesSupplier> out) {
+		for (String key : assets.keySet()) {
+			if (!key.startsWith(root) || !key.endsWith("/pack.mcmeta")) {
+				continue;
+			}
+			final String id = key.substring(root.length(), key.length() - "/pack.mcmeta".length());
+			if (id.isEmpty() || id.indexOf('/') >= 0) {
+				continue;
+			}
+			final String prefix = root + id + "/";
+			final Map<String, byte[]> files = new java.util.HashMap<>();
+			for (Map.Entry<String, byte[]> entry : assets.entrySet()) {
+				if (entry.getKey().startsWith(prefix)) {
+					files.put(entry.getKey().substring(prefix.length()), entry.getValue());
+				}
+			}
+			out.accept(id, new net.minecraft.server.packs.repository.Pack.ResourcesSupplier() {
+				private EaglerEPKPackResources open(final PackLocationInfo location) {
+					Set<String> namespaces = new HashSet<>(discoverNamespaces(PackType.SERVER_DATA, Set.of(), files));
+					namespaces.addAll(discoverNamespaces(PackType.CLIENT_RESOURCES, Set.of(), files));
+					return new EaglerEPKPackResources(location, null, namespaces, files);
+				}
+
+				@Override
+				public net.minecraft.server.packs.PackMetadataResources openMetadata(final PackLocationInfo location) {
+					return this.open(location);
+				}
+
+				@Override
+				public java.util.stream.Stream<PackResources> openResources(final PackLocationInfo location,
+						final net.minecraft.server.packs.repository.Pack.Metadata metadata) {
+					return java.util.stream.Stream.of(this.open(location));
+				}
+			});
+		}
+	}
+
 	private IoSupplier<InputStream> supplierFor(final String key) {
 		final byte[] data = this.assets.get(key);
 		if (data == null) {
@@ -120,6 +162,11 @@ public class EaglerEPKPackResources implements PackResources {
 
 	@Override
 	public <T> T getMetadataSection(final MetadataSectionType<T> type) throws java.io.IOException {
+		// Eaglercraft Online: the game's own data first. The file still has 26.2's pack number, which made Default red.
+		T own = this.builtInMetadata == null ? null : this.builtInMetadata.getSection(type).orElse(null);
+		if (own != null) {
+			return own;
+		}
 		if (this.resourceMetadata == null) {
 			IoSupplier<InputStream> meta = this.getRootResource("pack.mcmeta");
 			if (meta == null) {
@@ -130,7 +177,7 @@ public class EaglerEPKPackResources implements PackResources {
 				}
 			}
 		}
-		return this.resourceMetadata.getSection(type).orElseGet(() -> this.builtInMetadata.getSection(type).orElse(null));
+		return this.resourceMetadata == null ? null : this.resourceMetadata.getSection(type).orElse(null);
 	}
 
 	@Override

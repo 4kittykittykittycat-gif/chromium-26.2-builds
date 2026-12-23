@@ -196,3 +196,10 @@ Each one: what happens, how to make it happen, the cause, the fix, and the build
 **What:** two errors in the browser console when switching fullscreen on and off ("superseded by a subsequent lock()", "Permissions check failed").
 **Fix:** a refused keyboard lock is ignored, as it only means that Escape works the browser's way.
 **Checked again in:** -
+
+## 264-34 | fixed | crash
+**What:** opening Advancements crashes the game ("/ by zero") as soon as you have one advancement with a tab. In a fresh world it opens fine, that's why it wasn't seen before.
+**How:** `/advancement grant @s everything` or just play a bit, then press L.
+**Cause:** TeaVM's library: `get` on an empty `Map.copyOf(...)` calculates `% 0` (`containsKey` has the check, `get` doesn't). 26.2 has the same library, but asks it in another way there.
+**Fix:** corrected `TTemplateCollections` in `runtime-fixes.jar`, source in `wasm-toolchain/chromium-compiler/fixes`. It also fixes keys with the smallest possible hash code (wrong place in the table, crash). **For the other versions built with TeaVM 0.13.1 too.**
+**Checked again in:** -

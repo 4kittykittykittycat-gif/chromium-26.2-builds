@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Chromium compiler fixes for the 26.x kits: java numbers, errors and library like real Java
-(chromium-1.20, BUGS.md: B-056, B-057, B-058, B-060, B-061).
+(chromium-1.20, BUGS.md: B-056, B-057, B-058, B-060, B-061; TTemplateCollections: 264-34).
 
   python3 apply_compiler.py <workspace>
 

@@ -5,7 +5,7 @@ import glob, http.server, functools, json, os, subprocess, sys, threading, time,
 from playwright.sync_api import sync_playwright
 W = os.path.abspath("work"); OUT = os.path.abspath("result"); os.makedirs(OUT, exist_ok=True)
 V = os.environ.get('V', 'premade')
-MP, LEAVE = {'dawn': (350, (575, 512)), 'oneclient': (435, (467, 449)), 'lunar': (425, (467, 449)), 'premade': (425, (521,))}[V] # where the buttons are
+MP, LEAVE = {'dawn': (350, (543,)), 'oneclient': (435, (467, 449)), 'lunar': (425, (467, 449)), 'premade': (425, (521,))}[V] # where the buttons are
 joins = {}; results = []; PF = 88 # pack format of 26.2
 UID = "069a79f444e94726a5befca90e38aaf5"[::-1]
 
@@ -102,6 +102,7 @@ def leave(srv, tag):
     click(640, 300, 1); pg.evaluate("()=>document.exitPointerLock()"); wait(3); shot(tag + "-pause"); 
     for y in LEAVE:
         click(640, y, 5)
+        if V == 'oneclient': click(405, 435, 4) # its Confirm Disconnect asks first
         if srv.wait("left the game", 6, at): break
     shot(tag + "-left"); return srv.wait("left the game", 12, at)
 
@@ -137,6 +138,7 @@ def pink():
 def pack(tag, url, sha, tabs):
     off.p.terminate(); off.p.wait(30)
     s = Server("pack-" + tag, 25570, False, f"resource-pack={url.replace(':', chr(92) + ':')}\nresource-pack-sha1={sha}\n"); globals()["off"] = s; s.wait("Done (", 240)
+    wait(60 if V == "premade" else 0) # it reloads its resources after a server with a pack
     at = len(s.text()); click(640, 593, 2)
     for i in range(30): key("Backspace", .03)
     typ(tag + ".test"); key("Enter", 9); shot(f"15-{tag}-question")

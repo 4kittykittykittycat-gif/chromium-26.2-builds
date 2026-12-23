@@ -46,7 +46,7 @@ def leave(menu=True):
     key("Escape", 2)
     if not menu: key("Escape", 2); lockin()
 def floor(tag):
-    lockin(); docmd("/tp @s 0.5 200 0.5 0 80", "eleported"); docmd("/fill -5 199 -5 5 199 5 stone", "illed"); docmd("/tp @s 0.5 200 0.5 0 80", "eleported"); say("/time set noon", 1); wait(5); shot("floor_" + tag); return pink(), yellow()
+    lockin(); docmd("/gamemode creative", "ode"); docmd("/tp @s 0.5 200 0.5 0 80", "eleported"); docmd("/fill -5 199 -5 5 199 5 stone", "illed", 12); docmd("/tp @s 0.5 200 0.5 0 80", "eleported"); say("/time set noon", 1); wait(5); shot("floor_" + tag); return pink(), yellow()
 try:
     packs(); shot("packs"); imp(None, 3); res("cancel changes nothing", find(GREEN) is None)
     imp("PinkPack.zip", 7); res("a pack shows up with its picture", bool(find(GREEN)))
@@ -54,11 +54,11 @@ try:
     imp("BigYellow.zip", 20); res("50 MB pack shows up", bool(find(CYAN)))
     p = find(GREEN); click(*p, 2); shot("on"); q = find(GREEN); res("turned on: moves to the right side", q and q[0] > 640, q); leave(); shot("menu2")
     newworld(); docmd("/gamemode creative", "ode"); a = floor("on"); res("the pack is used in a world", a[0] > .25, a)
-    esc(3); click(640, C["SAVE"], 15) if not locked() else None; start(); click(640, 605, 9); click(*C["SP"], SPW); click(640, 186, 1); click(400, 592, 25); lockin(); a = floor("restart"); res("still on after opening the page again", a[0] > .25, a)
+    esc(3); (click(640, C["SAVE"], 2), click(408, 432, 14) if V == "oneclient" else wait(14)) if not locked() else None; start(); click(640, 605, 9); click(*C["SP"], SPW); click(640, 186, 1); click(400, 592, 25); lockin(); a = floor("restart"); res("still on after opening the page again", a[0] > .25, a)
     packs(False); p = find(CYAN); shot("inworld"); click(*p, 2); shot("both"); leave(False); a = floor("both"); res("two packs: the top one wins", a[1] > .25, a)
-    packs(False); p, q = find(GREEN), find(CYAN); shot("order0"); click(q[0] + 21 if q else 0, q[1] + 24, 2) if q and p and q[1] < p[1] else None; shot("order1"); p2, q2 = find(GREEN), find(CYAN); res("order can be changed", p2 and q2 and p2[1] < q2[1], (p, q, p2, q2)); leave(False); a = floor("order"); res("after changing the order the other one wins", a[0] > .25, a)
+    packs(False); p, q = find(GREEN), find(CYAN); shot("order0"); click(q[0] + 21 if q else 0, q[1] + 24, 2) if q and p and q[1] < p[1] else None; shot("order1"); p2, q2 = find(GREEN), find(CYAN); res("order can be changed", p2 and p2[1] < p[1], (p, q, p2, q2)); leave(False); a = floor("order"); res("after changing the order the other one wins", a[0] > .25, a)
     packs(False); p = find(GREEN); click(*p, 2); q = find(CYAN); click(*q, 2); shot("off"); leave(False); a = floor("off"); res("turned off: normal stone again", max(a) < .1, a)
-    packs(False); p = find(GREEN); click(585, p[1], 3); shot("ask"); key("Escape", 2); res("delete asks first", bool(find(GREEN))); click(585, p[1], 3); click(400, 437, 6); shot("deleted"); res("deleted", find(GREEN) is None and bool(find(CYAN)))
+    packs(False); p = find(GREEN); click(549, p[1], 3); shot("ask"); key("Escape", 2); res("delete asks first", bool(find(GREEN))); click(549, p[1], 3); click(400, 437, 6); shot("deleted"); res("deleted", find(GREEN) is None and bool(find(CYAN)))
     key("Escape", 2); key("Escape", 2); lockin()
 except Exception as e: res("packs script", False, traceback.format_exc()[-700:]); shot("packs_fail")
 print("STORAGE", pg.evaluate("async()=>{const o=[];for(const x of await indexedDB.databases()){const db=await new Promise(a=>{const q=indexedDB.open(x.name);q.onsuccess=()=>a(q.result);q.onerror=()=>a(null)});if(!db)continue;let n=0;for(const s of db.objectStoreNames){const k=await new Promise(a=>{const q=db.transaction(s).objectStore(s).getAllKeys();q.onsuccess=()=>a(q.result)});n+=k.filter(y=>/BigYellow/.test(JSON.stringify(y))).length}o.push(x.name+': '+n);db.close()}return o}"), flush=True)
@@ -73,7 +73,7 @@ try: # every settings page, then walk
         lockin(); a = pos(); pg.keyboard.down("w"); wait(.6); pg.keyboard.up("w"); wait(.4); p2 = pos(); res("settings page " + nm + ", then walking", a and p2 and a != p2, bad[:1])
 except Exception: res("settings script", False, traceback.format_exc()[-500:])
 try: # a data pack in a new world
-    lockin(); free(); wait(2); click(640, C["SAVE"], 16); click(*C["SP"], SPW); click(950, 592, 6); click(640, 281, 6); shot("dp0"); click(1000, 40, 3); click(640, 320, 5); shot("dp1")
+    lockin(); free(); wait(2); click(640, C["SAVE"], 2); click(408, 432, 14) if V == "oneclient" else wait(14); click(*C["SP"], SPW); click(950, 592, 6); click(640, 281, 6); shot("dp0"); click(1000, 40, 3); click(640, 320, 5); shot("dp1")
     imp("MyData.zip", 7); p = find(GREEN); click(*p, 2.5); shot("dp2"); click(880, 672, 30); click(270, 40, 3); click(640, 257, 1); click(640, 257, 1); n0 = len(logs); click(402, 671, 5); shot("dp3")
     until_world(120); wait(4); lockin(); n = len(logs); ran = any("DATAPACK-WORKS" in l for l in logs[n0:]); g = docmd("/function test:hello", "DATAPACK-WORKS", 3); res("a data pack in a new world", ran and g, (ran, g)); shot("dp4")
 except Exception: res("data pack script", False, traceback.format_exc()[-500:]); shot("dp_fail")

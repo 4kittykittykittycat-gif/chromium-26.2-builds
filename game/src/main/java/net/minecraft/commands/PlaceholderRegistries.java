@@ -1,9 +1,9 @@
 package net.minecraft.commands;
 
-import com.google.common.collect.MapMaker;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.minecraft.core.Holder;
@@ -66,8 +66,10 @@ public class PlaceholderRegistries implements HolderGetter.Provider {
    }
 
    private static class PlaceholderRegistry<T> implements HolderGetter<T> {
-      private final Map<ResourceKey<T>, Holder.Reference<T>> holders = new MapMaker().weakValues().makeMap();
-      private final Map<TagKey<T>, HolderSet.Named<T>> holderSets = new MapMaker().weakValues().makeMap();
+      // Eaglercraft Online: in the browser, Guava's clean-up of weak values calls a method that isn't in the build and the
+      // game crashes while a command is typed (see ResourceKey.createInterner). Normal maps: only typed names end up here.
+      private final Map<ResourceKey<T>, Holder.Reference<T>> holders = new ConcurrentHashMap<>();
+      private final Map<TagKey<T>, HolderSet.Named<T>> holderSets = new ConcurrentHashMap<>();
 
       @Override
       public Holder.Reference<T> getOrThrow(final ResourceKey<T> id) {

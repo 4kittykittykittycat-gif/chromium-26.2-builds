@@ -1,4 +1,5 @@
 """Joins a real Minecraft 26.4 server (Mojang's own server.jar) with the finished HTML, in Chrome.
+# build under test: 51228139045 (exact nextBytes for the encryption)
 Twice without login (offline mode), and once with encryption: a pretend session service on this machine
 checks that the browser and the server worked out the same key. No real accounts, tokens or servers are used."""
 import glob, http.server, functools, json, os, subprocess, sys, threading, time, urllib.parse

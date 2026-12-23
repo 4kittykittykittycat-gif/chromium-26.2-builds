@@ -240,7 +240,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
    private volatile boolean running = true;
    private boolean stopped;
    private int tickCount;
-   private int ticksUntilAutosave = 6000;
+   private int ticksUntilAutosave = net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive() ? 600 : 6000;
    protected final Proxy proxy;
    private boolean onlineMode;
    private boolean preventProxyConnections;
@@ -1215,8 +1215,10 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
          ticksPerSecond = this.tickRateManager.tickrate();
       }
 
-      int intendedIntervalInSeconds = 300;
-      return Math.max(100, (int)(ticksPerSecond * 300.0F));
+      // In a browser the tab can be closed at any moment. Changed chunks are saved within seconds, but the inventory, the
+      // position and the time only here: every 30 seconds instead of 5 minutes.
+      int intendedIntervalInSeconds = net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive() ? 30 : 300;
+      return Math.max(100, (int)(ticksPerSecond * intendedIntervalInSeconds));
    }
 
    public void onTickRateChanged() {

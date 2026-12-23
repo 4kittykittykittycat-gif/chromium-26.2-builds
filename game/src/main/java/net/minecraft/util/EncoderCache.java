@@ -16,7 +16,7 @@ public class EncoderCache {
       this.cache = CacheBuilder.newBuilder()
          .maximumSize(maximumSize)
          .concurrencyLevel(1)
-         .softValues()
+         // Eaglercraft Online: no softValues(), its clean-up crashes in the browser (see PlaceholderRegistries). The size limit stays.
          .build(new CacheLoader<EncoderCache.Key<?, ?>, DataResult<?>>() {
             public DataResult<?> load(final EncoderCache.Key<?, ?> key) {
                return key.resolve();

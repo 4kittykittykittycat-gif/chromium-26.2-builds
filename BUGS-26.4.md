@@ -49,3 +49,21 @@ Each one: what happens, how to make it happen, the cause, the fix, and the build
 **Cause:** 26.4 makes the start value of the encryption with `java.util.Random.nextBytes`. The browser's library has a different `nextBytes` (also after B-058), so the first 16 bytes came out wrong.
 **Fix:** the exact Java steps in `StreamCryptoUtils`. The 1.20 chat's TRandom has the same gap.
 **Checked again in:** -
+
+## 264-09 | fixed, not checked yet | worlds
+**What:** closing the tab without "Save and Quit" lost up to 5 minutes: blocks were kept, but the inventory and where you stood weren't.
+**Cause:** players are only written in the full save, every 5 minutes.
+**Fix:** in the browser the full save runs every 30 seconds.
+**Checked again in:** -
+
+## 264-10 | fixed, not checked yet | worlds
+**What:** closing the tab or reloading in your own world didn't ask anything.
+**Fix:** the browser asks "Leave site?" while you are in your own world. Not on servers, not in the menus.
+**Checked again in:** -
+
+## 264-11 | fixed, not checked yet | crash
+**What:** the game crashes ("dereferencing a null pointer") while you type a command. The unchanged base does it too.
+**How:** in a world, type `/execute if items entity @s container.* diamond`. It stops at "cont".
+**Cause:** the commands screen keeps names in a Guava map with weak values. When the browser has cleaned up one of them, Guava calls a method that isn't in the build. The kit already works around this in `ResourceKey`, but not in `PlaceholderRegistries` and `EncoderCache` (item data).
+**Fix:** normal maps in `PlaceholderRegistries`, no `softValues()` in `EncoderCache` (it is limited to 512 entries anyway). 26.2 doesn't have `PlaceholderRegistries`.
+**Checked again in:** -

@@ -24,6 +24,11 @@
 		else if (!get("wispcraft_wispurl") || norm(get("wispcraft_wispurl")) === norm("wss://anura.pro/")) put("wispcraft_wispurl", DEFAULT_WISP);
 	})();
 
+	// In your own world, closing or reloading the tab asks first (Ctrl+W is close to the sprint and walk keys)
+	var inWorld = false;
+	window.__eaglercraftOnlineInWorld = function (v) { inWorld = v === "1"; return ""; };
+	window.addEventListener("beforeunload", function (e) { if (inWorld) { e.preventDefault(); e.returnValue = "1"; } });
+
 	// "players today" has no server of ours to come from yet, so it shows a dash
 	window.__eaglercraftOnlineRegionList = function () {
 		return REGIONS.map(function (r) { return [r.id, r.name, r.url, "-"].join("\t"); }).join("\n");

@@ -106,3 +106,9 @@ Each one: what happens, how to make it happen, the cause, the fix, and the build
 **What:** terrain is built on the main thread. 26.2 has extra workers for it.
 **Cause:** the 26.4 kit's renderer isn't connected to the workers; most of their code isn't in the kit.
 **Checked again in:** -
+
+## 264-19 | fixed, not checked yet | worlds
+**What:** Create New World > More > Experiments (and Data Packs) throws you back to the title: "Failed to copy packs". 26.2 has the same code.
+**Cause:** the screen wants a temp folder, and there is no `/tmp` in a browser.
+**Fix:** Experiments uses the built-in packs without a temp folder. Data Packs is greyed out and says why: the browser's world server never loaded them.
+**Checked again in:** -

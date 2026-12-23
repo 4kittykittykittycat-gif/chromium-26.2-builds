@@ -1,5 +1,4 @@
 """Joins a real Minecraft 26.4 server (Mojang's own server.jar) with the finished HTML, in Chrome.
-# build under test: 51228139045 (exact nextBytes for the encryption)
 Twice without login (offline mode), and once with encryption: a pretend session service on this machine
 checks that the browser and the server worked out the same key. No real accounts, tokens or servers are used."""
 import glob, http.server, functools, json, os, subprocess, sys, threading, time, urllib.parse
@@ -36,10 +35,10 @@ class Files(http.server.SimpleHTTPRequestHandler):
 threading.Thread(target=http.server.ThreadingHTTPServer(("127.0.0.1", 8123), functools.partial(Files, directory=W + "/page")).serve_forever, daemon=True).start()
 
 class Server:
-    def __init__(s, name, port, online):
+    def __init__(s, name, port, online, extra=""):
         d = s.d = f"{W}/{name}"; os.makedirs(d, exist_ok=True); s.log = d + "/out.log"
         open(d + "/eula.txt", "w").write("eula=true\n")
-        open(d + "/server.properties", "w").write(f"server-port={port}\nserver-ip=127.0.0.1\nonline-mode={'true' if online else 'false'}\nlevel-type=minecraft\\:flat\nview-distance=5\nsimulation-distance=4\nmotd=Test {name}\nspawn-protection=0\nenforce-secure-profile=false\nwhite-list=false\nenforce-whitelist=false\npause-when-empty-seconds=0\ngamemode=creative\ndifficulty=peaceful\n")
+        open(d + "/server.properties", "w").write(f"server-port={port}\nserver-ip=127.0.0.1\nonline-mode={'true' if online else 'false'}\nlevel-type=minecraft\\:flat\nview-distance=5\nsimulation-distance=4\nmotd=Test {name}\nspawn-protection=0\nenforce-secure-profile=false\nwhite-list=false\nenforce-whitelist=false\npause-when-empty-seconds=0\ngamemode=creative\ndifficulty=peaceful\n{extra}")
         api = "http://127.0.0.1:9901"
         props = [f"-Dminecraft.api.{k}.host={api}" for k in ("auth", "account", "session", "services", "profiles", "discovery")] + ["-Dminecraft.api.env=custom"] if online else []
         s.p = subprocess.Popen(["java", "-Xmx1500m", *props, "-jar", W + "/server.jar", "nogui"], cwd=d, stdin=subprocess.PIPE, stdout=open(s.log, "w"), stderr=subprocess.STDOUT, text=True)
@@ -87,11 +86,13 @@ def start(first):
 start(True)
 click(640, 425, 4); click(403, 484, .6); click(403, 564, 6); shot("01-servers")
 
-def join(addr, srv, tag):
+def join(addr, srv, tag, look=12):
     at = len(srv.text()); click(640, 593, 2)
     for i in range(30): key("Backspace", .03)
     typ(addr); shot(tag + "-address"); key("Enter", 1)
-    ok = srv.wait("joined the game", 60, at); wait(12); fps(tag); shot(tag + "-world"); return ok
+    ok = srv.wait("joined the game", 60, at); wait(look)
+    if look > 9: fps(tag); shot(tag + "-world")
+    return ok
 def leave(srv, tag):
     at = len(srv.text())
     pg.evaluate("()=>document.exitPointerLock()"); wait(3); shot(tag + "-pause"); click(640, 449, 5); shot(tag + "-left")
@@ -104,6 +105,42 @@ for n in (1, 2):
         off.say("say hello player"); wait(2); shot("11-offline-chat")
     check(f"leave {n}", leave(off, f"1{n}-offline"))
 join("offline.test", off, "13-offline"); off.say("kick maz_35 Testing the kick message"); wait(5); shot("13-kicked")
+
+# ten times in and out: nothing of the last visit may stay
+click(640, 449, 4); good = 0
+for n in range(10):
+    ok = join("offline.test", off, "14", 5)
+    if n == 8: off.say('title maz_35 times 0 9999 0'); off.say('title maz_35 title "OLD TITLE"'); off.say("say OLD CHAT"); wait(2); shot("14-title")
+    if n == 9: wait(4); shot("14-tenth"); pg.keyboard.down("Tab"); wait(1); shot("14-tab"); pg.keyboard.up("Tab"); off.say("list"); wait(1)
+    good += ok and leave(off, "14")
+check(f"in and out ten times ({good})", good == 10 and "There are 1 of" in off.text())
+
+# a server with its own resource pack: No, Yes, and a pack that isn't there
+import hashlib, struct, zipfile, zlib
+def png(rgb):
+    ch = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+    return b"\x89PNG\r\n\x1a\n" + ch(b"IHDR", struct.pack(">IIBBBBB", 16, 16, 8, 2, 0, 0, 0)) + ch(b"IDAT", zlib.compress((b"\0" + bytes(rgb) * 16) * 16)) + ch(b"IEND", b"")
+with zipfile.ZipFile(W + "/page/pack.zip", "w") as z:
+    z.writestr("pack.mcmeta", '{"pack":{"description":"Server pack","min_format":104,"max_format":104}}'); z.writestr("assets/minecraft/textures/block/stone.png", png((255, 0, 255)))
+sha = hashlib.sha1(open(W + "/page/pack.zip", "rb").read()).hexdigest()
+def pink():
+    import io
+    from PIL import Image
+    im = Image.open(io.BytesIO(pg.screenshot())).convert("RGB"); return sum(1 for r, g, bl in im.getdata() if r > 90 and bl > 90 and g < 60) / (im.width * im.height)
+def pack(tag, url, sha, tabs):
+    off.p.terminate(); off.p.wait(30)
+    s = Server("pack-" + tag, 25570, False, f"resource-pack={url.replace(':', chr(92) + ':')}\nresource-pack-sha1={sha}\n"); globals()["off"] = s; s.wait("Done (", 240)
+    at = len(s.text()); click(640, 593, 2)
+    for i in range(30): key("Backspace", .03)
+    typ("offline.test"); key("Enter", 9); shot(f"15-{tag}-question")
+    for i in range(tabs): key("Tab", .4)
+    key("Enter", 1); ok = s.wait("joined the game", 60, at); wait(10)
+    s.say("execute at maz_35 run fill ~-8 ~-1 ~-8 ~8 ~-1 ~8 stone"); s.say("execute as maz_35 at maz_35 run tp @s ~ ~ ~ 0 60"); wait(9); shot(f"15-{tag}-world")
+    v = pink(); print("pink", tag, round(v, 2), flush=True); ok2 = leave(s, f"15-{tag}"); return ok and ok2, v
+U = "http://127.0.0.1:8123/"
+ok, v = pack("no", U + "pack.zip", sha, 2); check("server pack: No keeps the normal look", ok and v < .1)
+ok, v = pack("yes", U + "pack.zip", sha, 1); check("server pack: Yes loads it", ok and v > .3)
+ok, v = pack("broken", U + "nothere.zip", "0" * 40, 1); check("server pack: a failed download still lets you play", ok and v < .1)
 
 # the encrypted login: a pretend account in this page only
 start(False); click(640, 605, 9); click(640, 425, 6); shot("19-servers")

@@ -12,7 +12,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: ci }
@@ -28,7 +28,7 @@ jobs:
           v=json.loads(g(next(x["url"] for x in m["versions"] if x["id"]=="26.4"))); s=v["downloads"]["server"]; d=g(s["url"]); assert hashlib.sha1(d).hexdigest()==s["sha1"]
           open("work/server.jar","wb").write(d); print("server.jar", len(d))
           P
-          pip install -q playwright==1.63.0; python3 -m playwright install --with-deps chromium | tail -2; nproc; grep -m1 'model name' /proc/cpuinfo; npm install --no-audit --no-fund --prefix work ws
+          pip install -q playwright==1.63.0 pillow; python3 -m playwright install --with-deps chromium | tail -2; nproc; grep -m1 'model name' /proc/cpuinfo; npm install --no-audit --no-fund --prefix work ws
           cp ci/server-test/wisp.cjs work/; (cd work && nohup node wisp.cjs > wisp.log 2>&1 &)
       - name: What the server's login library asks for
         run: |

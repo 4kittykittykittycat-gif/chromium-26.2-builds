@@ -74,3 +74,4 @@ else:
 print("page errors:", errs(), [l for l in logs if l.startswith("PAGEERR")][:5], flush=True)
 print("\n".join(l for l in logs if "/ERROR" in l or "/FATAL" in l)[-3000:]); sys.stdout.flush(); os._exit(0)
 # U8
+# U9

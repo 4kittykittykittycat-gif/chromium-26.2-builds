@@ -79,3 +79,4 @@ try: # a data pack in a new world
 except Exception: res("data pack script", False, traceback.format_exc()[-500:]); shot("dp_fail")
 print("page errors:", errs(), [l for l in logs if l.startswith("PAGEERR")][:5], flush=True); sys.stdout.flush(); os._exit(0)
 # U8
+# U9

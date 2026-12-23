@@ -12,7 +12,7 @@ class Session(http.server.BaseHTTPRequestHandler):
     def do_GET(s):
         print("api", s.command, s.path[:200], flush=True)
         u = urllib.parse.urlparse(s.path); q = dict(urllib.parse.parse_qsl(u.query)); body = b"{}"; code = 200
-        if u.path.endswith("/hasJoined"):
+        if u.path.endswith(("/hasJoined", "/verify")):
             for i in range(100): # the page's answer is read a moment later
                 if joins.get("digest"): break
                 time.sleep(.1)
@@ -23,7 +23,7 @@ class Session(http.server.BaseHTTPRequestHandler):
         elif s.command == "GET": # the list of services 26.4 asks for first
             H = "http://127.0.0.1:9901/session/minecraft/"
             def group(names): m = {n: {"uri": H + n, "validUris": [H + n]} for n in names}; return {"endpoints": m, **m}
-            g = group(["hasJoined", "hasJoinedServer", "join", "joinServer", "profile", "getProfile", "getTexture", "getPublicKeys", "publicKeys", "blockedServers", "getBlockedServers"])
+            g = group(["verify", "hasJoined", "hasJoinedServer", "join", "joinServer", "profile", "getProfile", "getTexture", "getPublicKeys", "publicKeys", "blockedServers", "getBlockedServers"])
             d = {k: g for k in ("authentication", "session", "player", "profiles", "telemetry", "signaling")}; d["product"] = "minecraft"
             body = json.dumps({"environment": "test", "product": "minecraft", "discovery": d, **{k: g for k in ("authentication", "session")}}).encode()
         s.send_response(code); s.send_header("Content-Type", "application/json"); s.send_header("Content-Length", str(len(body))); s.end_headers(); s.wfile.write(body)

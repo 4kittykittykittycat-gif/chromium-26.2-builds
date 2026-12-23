@@ -177,9 +177,13 @@ edit(MC + "client/multiplayer/ClientPacketListener.java",
 edit(MC + "client/gui/components/ChatComponent.java",
     (re.compile(r"(\n   public void addServerSystemMessage\(final Component message\) \{\n      this\.addMessage\()message"), r"\1eaglercraftonline.ChromiumTag.chat(message)"),
     (re.compile(r"(\n   public void addPlayerMessage\([^\n]*\{\n      this\.addMessage\()message"), r"\1eaglercraftonline.ChromiumTag.chat(message)"))
+edit(MC + "client/multiplayer/chat/ChatListener.java", # the game knows who sent player chat
+    ("            if (filterMask.isEmpty()) {\n", "            eaglercraftonline.ChromiumTag.sentBy(sender.name());\n            if (filterMask.isEmpty()) {\n"))
+edit(MC + "client/renderer/entity/LivingEntityRenderer.java", # my own name over my head in F5
+    ("entity != minecraft.getCameraEntity()", "(entity != minecraft.getCameraEntity() || eaglercraftonline.ChromiumTag.ownHead(entity))"))
 edit(MC + "client/gui/components/PlayerTabOverlay.java",
     (re.compile(r"(\n   public Component getNameForDisplay\(final PlayerInfo info\) \{\n)"),
-     r"\1      return eaglercraftonline.ChromiumTag.name(info.getProfile().name(), this.eoNameForDisplay(info));" + "\n   }\n\n   private Component eoNameForDisplay(final PlayerInfo info) {\n"))
+     r"\1      return eaglercraftonline.ChromiumTag.tab(info.getProfile().name(), this.eoNameForDisplay(info));" + "\n   }\n\n   private Component eoNameForDisplay(final PlayerInfo info) {\n"))
 edit(MC + "client/renderer/entity/EntityRenderer.java",
     (re.compile(r"(            state\.nameTag = (?!null)[^\n]*\n)"),
      r"\1" + "            if (entity instanceof net.minecraft.world.entity.player.Player eoPlayer) state.nameTag = eaglercraftonline.ChromiumTag.name(eoPlayer.getGameProfile().name(), state.nameTag);\n"))

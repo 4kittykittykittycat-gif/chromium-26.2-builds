@@ -43,6 +43,7 @@ jobs:
           cd work; unzip -q -o server.jar 'META-INF/libraries/com/mojang/authlib/*' -d lib; j=$(find lib -name 'authlib*.jar'); unzip -l "$j" | grep -i discover || true
           c=$(unzip -l "$j" | awk '{print $4}' | grep -i 'session.*class$' | sed 's/\.class$//; s#/#.#g' | tr '\n' ' '); javap -p -c -constants -cp "$j" $c com.mojang.authlib.services.response.discovery.DiscoveryResponse com.mojang.authlib.EnvironmentParser 2>/dev/null | grep -E '// String |^(public|class|final)|SerializedName' | sort -u | head -90 || true
       - name: Test
+        env: { V: "${{ matrix.dir }}" }
         run: python3 -u ci/server-test/test.py
       - if: always()
         run: cat work/wisp.log || true

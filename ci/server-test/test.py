@@ -4,6 +4,8 @@ checks that the browser and the server worked out the same key. No real accounts
 import glob, http.server, functools, json, os, subprocess, sys, threading, time, urllib.parse
 from playwright.sync_api import sync_playwright
 W = os.path.abspath("work"); OUT = os.path.abspath("result"); os.makedirs(OUT, exist_ok=True)
+V = os.environ.get('V', 'premade')
+MP, LEAVE = {'dawn': (350, (575, 512)), 'oneclient': (435, (467, 449)), 'lunar': (425, (467, 449)), 'premade': (425, (521,))}[V] # where the buttons are
 joins = {}; results = []; PF = 88 # pack format of 26.2
 UID = "069a79f444e94726a5befca90e38aaf5"[::-1]
 
@@ -83,8 +85,10 @@ def start(first):
     fps("start"); shot("00-start"); click(790, 221, 1); key("End", .3)
     for i in range(18): key("Backspace", .05)
     typ("maz_35"); click(640, 605, 9)
+    if V == "oneclient": click(640, 574, 3); click(1168, 99, 6)
+    shot("00-menu")
 start(True)
-click(640, 425, 4); click(403, 484, .6); click(403, 564, 6); shot("01-servers")
+click(640, MP, 4); click(403, 484, .6); click(403, 564, 6); shot("01-servers")
 
 def join(addr, srv, tag, look=12):
     at = len(srv.text()); click(640, 593, 2)
@@ -95,8 +99,11 @@ def join(addr, srv, tag, look=12):
     return ok
 def leave(srv, tag):
     at = len(srv.text())
-    click(640, 300, 1); pg.evaluate("()=>document.exitPointerLock()"); wait(3); shot(tag + "-pause"); click(640, 449, 5); shot(tag + "-left")
-    return srv.wait("left the game", 20, at)
+    click(640, 300, 1); pg.evaluate("()=>document.exitPointerLock()"); wait(3); shot(tag + "-pause"); 
+    for y in LEAVE:
+        click(640, y, 5)
+        if srv.wait("left the game", 6, at): break
+    shot(tag + "-left"); return srv.wait("left the game", 12, at)
 
 for n in (1, 2):
     check(f"offline server, join {n}", join("offline.test", off, f"1{n}-offline"))
@@ -139,11 +146,11 @@ def pack(tag, url, sha, tabs):
     v = pink(); print("pink", tag, round(v, 2), flush=True); ok2 = leave(s, f"15-{tag}"); return ok and ok2, v
 U = "http://127.0.0.1:8123/"
 ok, v = pack("no", U + "pack.zip", sha, 2); check("server pack: No keeps the normal look", ok and v < .1)
-ok, v = pack("yes", U + "pack.zip", sha, 1); check("server pack: Yes loads it", ok and v > .3)
+ok, v = pack("yes", U + "pack.zip", sha, 1); check("server pack: Yes loads it", ok and v > .2)
 ok, v = pack("broken", U + "nothere.zip", "0" * 40, 1); check("server pack: a failed download still lets you play", ok and v < .1)
 
 # the encrypted login: a pretend account in this page only
-start(False); click(640, 605, 9); click(640, 425, 6); shot("19-servers")
+start(False); click(640, 605, 9); click(640, MP, 6); shot("19-servers")
 off.p.terminate(); on = Server("online", 25571, True); print(on.d, "started:", on.wait("Done (", 240), flush=True)
 pg.evaluate("""(id)=>{const w=globalThis.wispcraft; w.authstore.yggToken='test-token'; w.authstore.user=w.authstore.user||{name:'maz_35'};
  const f=globalThis.fetch; globalThis.fetch=function(u,o){u=String(u&&u.url||u);

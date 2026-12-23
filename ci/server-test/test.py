@@ -115,7 +115,7 @@ for n in (1, 2):
 join("offline.test", off, "13-offline"); pg.mouse.move(640 / 3, 120); wait(.5); off.say("kick maz_35 Testing the kick message"); wait(5); shot("13-kicked")
 
 # ten times in and out: nothing of the last visit may stay
-click(640, 449, 4); good = 0
+click(640, 480 if V == "dawn" else 449, 4); good = 0 # Dawn has a Reconnect button above it
 for n in range(10):
     ok = join("offline.test", off, "14", 5)
     if n == 8: off.say('title maz_35 times 0 9999 0'); off.say('title maz_35 title "OLD TITLE"'); off.say("say OLD CHAT"); wait(2); shot("14-title")

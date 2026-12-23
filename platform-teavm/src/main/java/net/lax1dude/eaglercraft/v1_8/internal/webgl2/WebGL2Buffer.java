@@ -125,7 +125,7 @@ public class WebGL2Buffer extends GpuBuffer {
 		// buffer's own byte order, so a default BIG_ENDIAN shadow would upload byte-
 		// swapped floats — every UBO matrix/color read back as garbage (the black-GUI
 		// bug: ModelViewMat came out non-invertible so all geometry collapsed).
-		final ByteBuffer shadow = ByteBuffer.allocateDirect((int) length).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+		final ByteBuffer shadow = ShadowPool.take((int) length);
 
 		if (read) {
 			// pull current GPU contents into the shadow
@@ -152,6 +152,7 @@ public class WebGL2Buffer extends GpuBuffer {
 						WebGL2Buffer.this.gl.bufferSubData(WebGL2Buffer.this.target, (int) offset, Int8Array.fromJavaBuffer(shadow));
 						WebGL2Buffer.this.gl.bindBuffer(WebGL2Buffer.this.target, null);
 					}
+					ShadowPool.giveBack(shadow);
 					WebGL2Buffer.this.mappingRefCount--;
 				}
 			}

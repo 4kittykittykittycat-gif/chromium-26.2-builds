@@ -76,7 +76,7 @@ public final class StandaloneTeaVMLinker {
         builder.setStrict(true);
         builder.setClassesToPreserve(new String[0]);
         builder.setMinDirectBuffersSize(2 * 1024 * 1024);
-        builder.setMaxDirectBuffersSize(32 * 1024 * 1024);
+        builder.setMaxDirectBuffersSize(128 * 1024 * 1024); // grows only when it has to
         builder.setImportedWasmMemory(false);
         builder.setProperties(new Properties());
         builder.setIncremental(false);

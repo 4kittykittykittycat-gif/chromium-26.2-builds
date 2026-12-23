@@ -49,6 +49,8 @@ public class ChunkHolder extends GenerationChunkHolder {
    private boolean wasAccessibleSinceLastSave;
    private CompletableFuture<?> pendingFullStateConfirmation = CompletableFuture.completedFuture(null);
    private CompletableFuture<?> sendSync = CompletableFuture.completedFuture(null);
+   private long lastBlockChange = Long.MIN_VALUE / 2L;
+   private long lightToEveryoneUntil = Long.MIN_VALUE / 2L;
    private CompletableFuture<?> saveSync = CompletableFuture.completedFuture(null);
 
    public ChunkHolder(
@@ -133,7 +135,21 @@ public class ChunkHolder extends GenerationChunkHolder {
       }
    }
 
+   /**
+    * Eaglercraft Online: a chunk is sent as soon as it is complete, even if the light of blocks that have just
+    * changed isn't worked out yet. Players in the middle of their view never get light again, so for a while after
+    * such a chunk was sent, its light and that of its neighbors goes to everyone. Otherwise the ground stays black.
+    */
+   public boolean changedRecently() {
+      return net.minecraft.util.Util.getMillis() - this.lastBlockChange < 20000L;
+   }
+
+   public void sendLightToEveryone() {
+      this.lightToEveryoneUntil = net.minecraft.util.Util.getMillis() + 30000L;
+   }
+
    public boolean blockChanged(final BlockPos pos) {
+      this.lastBlockChange = net.minecraft.util.Util.getMillis();
       LevelChunk chunk = this.getChunkToBroadcast();
       if (chunk == null) {
          return false;
@@ -188,7 +204,9 @@ public class ChunkHolder extends GenerationChunkHolder {
       if (this.hasChangesToBroadcast()) {
          Level level = chunk.getLevel();
          if (!this.skyChangedLightSectionFilter.isEmpty() || !this.blockChangedLightSectionFilter.isEmpty()) {
-            List<ServerPlayer> borderPlayers = this.playerProvider.getPlayers(this.pos, true);
+            List<ServerPlayer> borderPlayers = this.playerProvider.getPlayers(
+               this.pos, net.minecraft.util.Util.getMillis() >= this.lightToEveryoneUntil
+            );
             if (!borderPlayers.isEmpty()) {
                ClientboundLightUpdatePacket lightPacket = new ClientboundLightUpdatePacket(
                   chunk.getPos(), this.lightEngine, this.skyChangedLightSectionFilter, this.blockChangedLightSectionFilter

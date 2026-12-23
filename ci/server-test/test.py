@@ -105,7 +105,7 @@ for n in (1, 2):
 join("offline.test", off, "13-offline"); off.say("kick maz_35 Testing the kick message"); wait(5); shot("13-kicked")
 
 # the encrypted login: a pretend account in this page only
-start(False); click(640, 425, 6); shot("19-servers")
+start(False); click(640, 605, 9); click(640, 425, 6); shot("19-servers")
 off.p.terminate(); on = Server("online", 25571, True); print(on.d, "started:", on.wait("Done (", 240), flush=True)
 pg.evaluate("""(id)=>{const w=globalThis.wispcraft; w.authstore.yggToken='test-token'; w.authstore.user=w.authstore.user||{name:'maz_35'};
  const f=globalThis.fetch; globalThis.fetch=function(u,o){u=String(u&&u.url||u);

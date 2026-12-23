@@ -324,6 +324,7 @@ public class SingleplayerServerController26 {
 
 	private static void sendWorkerLaunch(String worldName) {
 		eoLevel = worldName;
+		eaglercraftonline.EaglercraftOnline.worldOpened(worldName);
 		if(ClientPlatformSingleplayer.isServerWorkerMode()) {
 			String owner = "";
 			try {

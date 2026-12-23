@@ -81,6 +81,11 @@ public class LevelLoadingScreen extends Screen {
       super.tick();
       this.smoothedProgress = this.smoothedProgress + (this.loadTracker.serverProgress() - this.smoothedProgress) * 0.2F;
       if (this.loadTracker.isLevelReady()) {
+         // Eaglercraft Online: lifts the start-up limit (2 chunks, few terrain workers). 26.4 had lost these calls, so own worlds
+         // stayed at 2 chunks whatever the video settings said.
+         net.lax1dude.eaglercraft.v1_8.sp.SingleplayerServerController26.terrainReady();
+         net.lax1dude.eaglercraft.v1_8.mesh.MeshWorkerRuntime.releaseRemainingWorkers();
+         net.lax1dude.eaglercraft.v1_8.internal.PlatformBootSignal.terrainReady();
          this.onClose();
       }
    }

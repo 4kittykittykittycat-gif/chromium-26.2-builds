@@ -60,7 +60,7 @@ jobs:
         with: { node-version: "22" }
       - name: Link ${{ matrix.target }}
         env:
-          EAGLER_LINK_HEAP_MIB: "9216"
+          EAGLER_LINK_HEAP_MIB: "11264"
           EAGLER_SERVER_LINK_HEAP_MIB: "8192"
         run: |
           chmod +x gradlew

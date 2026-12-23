@@ -44,11 +44,11 @@ Each one: what happens, how to make it happen, the cause, the fix, and the build
 **Fix:** both kinds are allowed.
 **Checked again in:** U5, build 52de4604: Mojang's 26.4 server gets the right code (server test)
 
-## 264-08 | fixed, not checked yet | servers
+## 264-08 | fixed | servers
 **What:** after 264-07 was fixed, joining an online-mode server still failed: "DecoderException: IndexOutOfBoundsException", right after the login.
 **Cause:** 26.4 makes the start value of the encryption with `java.util.Random.nextBytes`. The browser's library has a different `nextBytes` (also after B-058), so the first 16 bytes came out wrong.
 **Fix:** the exact Java steps in `StreamCryptoUtils`. The 1.20 chat's TRandom has the same gap.
-**Checked again in:** -
+**Checked again in:** U5, build 51228139045: joined Mojang's 26.4 server in online mode, chatted, left (server test)
 
 ## 264-09 | fixed, not checked yet | worlds
 **What:** closing the tab without "Save and Quit" lost up to 5 minutes: blocks were kept, but the inventory and where you stood weren't.
@@ -66,4 +66,43 @@ Each one: what happens, how to make it happen, the cause, the fix, and the build
 **How:** in a world, type `/execute if items entity @s container.* diamond`. It stops at "cont".
 **Cause:** the commands screen keeps names in a Guava map with weak values. When the browser has cleaned up one of them, Guava calls a method that isn't in the build. The kit already works around this in `ResourceKey`, but not in `PlaceholderRegistries` and `EncoderCache` (item data).
 **Fix:** normal maps in `PlaceholderRegistries`, no `softValues()` in `EncoderCache` (it is limited to 512 entries anyway). 26.2 doesn't have `PlaceholderRegistries`.
+**Checked again in:** -
+
+## 264-12 | fixed, not checked yet | worlds
+**What:** your own worlds stay at 2 chunks of view and simulation distance, whatever Video Settings says. The unchanged base has it too.
+**Cause:** the game starts a world with 2 chunks so you get in fast, and `terrainReady()` lifts that limit. In 26.4 nothing called it any more.
+**Fix:** `LevelLoadingScreen` calls it when the terrain is ready, like 26.2.
+**Checked again in:** -
+
+## 264-13 | fixed, not checked yet | worlds
+**What:** the same world can be opened in two tabs. Both save, and that can ruin it.
+**How:** open a world, open the game in a second tab, open the same world.
+**Cause:** the world's lock file doesn't exist in a browser; the check only knew its own tab.
+**Fix:** a browser lock (Web Locks) per world. The other tab shows Java's "Locked by another running instance of Minecraft" and can't play, edit or delete it. The lock is gone when the tab closes or crashes.
+**Checked again in:** -
+
+## 264-14 | fixed, not checked yet | settings
+**What:** Options > Resource Packs does nothing.
+**Cause:** the screen watches the pack folder for changes, which browsers can't do ("newWatchService is a link-only stub"). 26.2's browser version of this screen never made it into the 26.4 kit.
+**Fix:** 26.2's version: Import Pack (ZIP), progress, delete.
+**Checked again in:** -
+
+## 264-15 | fixed, not checked yet | worlds
+**What:** no warning when the browser blocks storage (worlds are gone when the tab closes) or when storage is almost full.
+**Fix:** a message before you pick a world when storage is blocked, and one in chat when less than 50 MB is left.
+**Checked again in:** -
+
+## 264-16 | fixed, not checked yet | menu
+**What:** the time in the world list, chat reports and screenshot names is UTC, not your own time.
+**Fix:** the browser's time zone.
+**Checked again in:** -
+
+## 264-17 | fixed, not checked yet | menu
+**What:** Edit World > "Open World Folder" does nothing.
+**Fix:** greyed out, like "Open Backups Folder". "Make Backup" downloads the world.
+**Checked again in:** -
+
+## 264-18 | open, speed only | graphics
+**What:** terrain is built on the main thread. 26.2 has extra workers for it.
+**Cause:** the 26.4 kit's renderer isn't connected to the workers; most of their code isn't in the kit.
 **Checked again in:** -

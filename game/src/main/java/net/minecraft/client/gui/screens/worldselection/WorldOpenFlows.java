@@ -305,6 +305,11 @@ public class WorldOpenFlows {
    }
 
    public void openWorld(final String levelId, final Runnable onCancel) {
+      if (eaglercraftonline.EaglercraftOnline.openInOtherTab(levelId)) { // two tabs writing one world would ruin it
+         this.minecraft.setScreenAndShow(new AlertScreen(onCancel, Component.translatable("selectWorld.locked"), Component.literal("This world is open in another tab. Close it there first.")));
+         return;
+      }
+
       this.minecraft.setScreenAndShow(new GenericMessageScreen(Component.translatable("selectWorld.data_read")));
       LevelStorageSource.LevelStorageAccess worldAccess = this.createWorldAccess(levelId);
       if (worldAccess != null) {

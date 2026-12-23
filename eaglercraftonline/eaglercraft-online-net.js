@@ -29,6 +29,51 @@
 	window.__eaglercraftOnlineInWorld = function (v) { inWorld = v === "1"; return ""; };
 	window.addEventListener("beforeunload", function (e) { if (inWorld) { e.preventDefault(); e.returnValue = "1"; } });
 
+	// One world, one tab. The browser gives the lock back by itself when a tab closes or crashes.
+	var myWorld = "", freeWorld = null, takenWorlds = {};
+	function lockName(w) { var o = window.eaglercraftXOpts || {}; return (o.worldsDB || "worlds") + "/" + w; }
+	function lookAtLocks() {
+		try {
+			navigator.locks.query().then(function (q) {
+				var t = {};
+				(q.held || []).forEach(function (l) { t[l.name] = 1; });
+				if (myWorld) delete t[lockName(myWorld)];
+				takenWorlds = t;
+			}, function () { });
+		} catch (e) { } // no locks in this browser: like before
+	}
+	lookAtLocks();
+	setInterval(function () { if (!inWorld) lookAtLocks(); }, 1000);
+	window.__eaglercraftOnlineWorldTaken = function (w) { return takenWorlds[lockName(w)] ? "1" : ""; };
+	window.__eaglercraftOnlineHoldWorld = function (w) {
+		if (freeWorld) { freeWorld(); freeWorld = null; }
+		myWorld = w || "";
+		if (w) try {
+			navigator.locks.request(lockName(w), { ifAvailable: true }, function (l) {
+				return l && myWorld === w ? new Promise(function (r) { freeWorld = r; }) : null;
+			}).catch(function () { });
+		} catch (e) { }
+		return "";
+	};
+
+	// Worlds need the browser's storage: say so when it is blocked, or almost full
+	var storage = "";
+	try {
+		var probe = indexedDB.open("eaglercraftonline_probe");
+		probe.onerror = function (e) { storage = "blocked"; try { e.preventDefault(); } catch (x) { } };
+		probe.onsuccess = function () { try { probe.result.close(); indexedDB.deleteDatabase("eaglercraftonline_probe"); } catch (x) { } };
+	} catch (e) { storage = "blocked"; }
+	setInterval(function () {
+		if (inWorld && storage === "" && navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(function (s) {
+			if (s.quota && s.quota - s.usage < 50e6) storage = "full";
+		}, function () { });
+	}, 20000);
+	// each warning is given once
+	window.__eaglercraftOnlineStorage = function (want) { if (storage !== want) return ""; storage = "said"; return "1"; };
+
+	// minutes east of UTC at that moment, for dates in the world list and chat
+	window.__eaglercraftOnlineZone = function (ms) { return -new Date(+ms).getTimezoneOffset(); };
+
 	// "players today" has no server of ours to come from yet, so it shows a dash
 	window.__eaglercraftOnlineRegionList = function () {
 		return REGIONS.map(function (r) { return [r.id, r.name, r.url, "-"].join("\t"); }).join("\n");

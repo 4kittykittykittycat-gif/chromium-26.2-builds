@@ -21,6 +21,9 @@ import net.minecraft.server.packs.repository.PackCompatibility;
 import org.jspecify.annotations.Nullable;
 
 public class TransferableSelectionList extends ObjectSelectionList<TransferableSelectionList.Entry> {
+   private static final Identifier DELETE_SPRITE = Identifier.withDefaultNamespace("widget/cross_button");
+   private static final Identifier BUTTON_SPRITE = Identifier.withDefaultNamespace("widget/button");
+   private static final Identifier BUTTON_HIGHLIGHTED_SPRITE = Identifier.withDefaultNamespace("widget/button_highlighted");
    private static final Identifier SELECT_HIGHLIGHTED_SPRITE = Identifier.withDefaultNamespace("transferable_list/select_highlighted");
    private static final Identifier SELECT_SPRITE = Identifier.withDefaultNamespace("transferable_list/select");
    private static final Identifier UNSELECT_HIGHLIGHTED_SPRITE = Identifier.withDefaultNamespace("transferable_list/unselect_highlighted");
@@ -204,17 +207,42 @@ public class TransferableSelectionList extends ObjectSelectionList<TransferableS
             }
          }
 
-         this.nameWidget.setMaxWidth(157 - (TransferableSelectionList.this.scrollable() ? 6 : 0));
+         // Eaglercraft Online: imported packs can be deleted from the browser's storage
+         boolean canDelete = this.parent.screen.canDeleteBrowserPack(this.pack.getId()) && this.pack.canSelect();
+         if (canDelete) {
+            int deleteX = this.getContentRight() - 20;
+            int deleteY = this.getContentY() + 6;
+            boolean overDelete = this.overDelete(graphics.mouseX(), graphics.mouseY());
+            graphics.blitSprite(GuiPipeline.TEXTURED, overDelete ? TransferableSelectionList.BUTTON_HIGHLIGHTED_SPRITE : TransferableSelectionList.BUTTON_SPRITE, deleteX, deleteY, 20, 20);
+            graphics.blitSprite(GuiPipeline.TEXTURED, TransferableSelectionList.DELETE_SPRITE, deleteX + 3, deleteY + 3, 14, 14);
+            if (overDelete) {
+               TransferableSelectionList.this.handleCursor(graphics);
+            }
+         }
+
+         int textWidth = 157 - (TransferableSelectionList.this.scrollable() ? 6 : 0) - (canDelete ? 22 : 0);
+         this.nameWidget.setMaxWidth(textWidth);
          this.nameWidget.setPosition(this.getContentX() + 32 + 2, this.getContentY() + 1);
          this.nameWidget.extractRenderState(graphics);
-         this.descriptionWidget.setMaxWidth(157 - (TransferableSelectionList.this.scrollable() ? 6 : 0));
+         this.descriptionWidget.setMaxWidth(textWidth);
          this.descriptionWidget.setPosition(this.getContentX() + 32 + 2, this.getContentY() + 12);
          this.descriptionWidget.extractRenderState(graphics);
+      }
+
+      private boolean overDelete(final double x, final double y) {
+         int deleteX = this.getContentRight() - 20;
+         int deleteY = this.getContentY() + 6;
+         return x >= deleteX && x < deleteX + 20 && y >= deleteY && y < deleteY + 20;
       }
 
       @Override
       public boolean mouseClicked(final MouseButtonEvent event, final boolean doubleClick) {
          if (event.isLeftMouse()) {
+            if (this.parent.screen.canDeleteBrowserPack(this.pack.getId()) && this.pack.canSelect() && this.overDelete(event.x(), event.y())) {
+               this.parent.screen.requestDeleteBrowserPack(this.pack.getId(), this.pack.getTitle());
+               return true;
+            }
+
             if (this.showHoverOverlay()) {
                int relX = (int)event.x() - this.getContentX();
                int relY = (int)event.y() - this.getContentY();

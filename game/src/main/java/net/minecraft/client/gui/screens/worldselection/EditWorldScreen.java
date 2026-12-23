@@ -87,7 +87,8 @@ public class EditWorldScreen extends Screen {
          levelAccess.getIconFile().ifPresent(p -> FileUtils.deleteQuietly(p.toFile()));
          button.active = false;
       }).width(200).build()).active = levelAccess.getIconFile().filter(x$0 -> Files.isRegularFile(x$0)).isPresent();
-      this.layout.addChild(Button.builder(FOLDER_BUTTON, button -> Blaze3D.openPath(levelAccess.getLevelPath(LevelResource.ROOT))).width(200).build());
+      this.layout.addChild(Button.builder(FOLDER_BUTTON, button -> Blaze3D.openPath(levelAccess.getLevelPath(LevelResource.ROOT))).width(200).build())
+         .active = !net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive(); // Eaglercraft Online: a browser has no folder to open
       this.layout
          .addChild(
             Button.builder(BACKUP_BUTTON, button -> makeBackupAndShowToast(levelAccess).thenAcceptAsync(success -> this.callback.accept(!success), minecraft))

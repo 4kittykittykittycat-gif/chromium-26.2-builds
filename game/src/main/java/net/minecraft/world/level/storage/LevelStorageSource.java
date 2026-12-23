@@ -277,6 +277,7 @@ public class LevelStorageSource {
                // Eagler: session locks are the in-process guard in hosted mode
                locked = net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()
                   ? net.lax1dude.eaglercraft.v1_8.sp.server.EaglerVFSWorldStorage.isLevelLocked(level.directoryName())
+                     || eaglercraftonline.EaglercraftOnline.openInOtherTab(level.directoryName())
                   : DirectoryLock.isLocked(level.path());
             } catch (Exception e) {
                LOGGER.warn("Failed to read {} lock", level.path(), e);

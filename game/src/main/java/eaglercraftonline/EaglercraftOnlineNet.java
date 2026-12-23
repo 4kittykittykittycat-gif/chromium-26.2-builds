@@ -23,6 +23,17 @@ public final class EaglercraftOnlineNet {
 		}
 	}
 
+	/** The player's own time zone at that moment. In the browser ZoneId.systemDefault() is always UTC. */
+	public static java.time.ZoneId zone(long millis) {
+		String r = call("__eaglercraftOnlineZone", Long.toString(millis));
+		try {
+			if (r != null && !r.isEmpty()) return java.time.ZoneOffset.ofTotalSeconds(Integer.parseInt(r) * 60);
+		} catch (RuntimeException e) {
+			// not a number: use the default below
+		}
+		return java.time.ZoneId.systemDefault();
+	}
+
 	/** Each region: id, name, url, players today ("-" if unknown). */
 	public static List<String[]> regions() {
 		List<String[]> out = new ArrayList<>();

@@ -28,13 +28,12 @@ jobs:
           v=json.loads(g(next(x["url"] for x in m["versions"] if x["id"]=="26.4"))); s=v["downloads"]["server"]; d=g(s["url"]); assert hashlib.sha1(d).hexdigest()==s["sha1"]
           open("work/server.jar","wb").write(d); print("server.jar", len(d))
           P
-          pip install -q playwright; npm install --no-audit --no-fund --prefix work ws
+          pip install -q playwright==1.63.0; python3 -m playwright install --with-deps chromium | tail -2; nproc; grep -m1 'model name' /proc/cpuinfo; npm install --no-audit --no-fund --prefix work ws
           cp ci/server-test/wisp.cjs work/; (cd work && nohup node wisp.cjs > wisp.log 2>&1 &)
       - name: What the server's login library asks for
         run: |
           cd work; unzip -q -o server.jar 'META-INF/libraries/com/mojang/authlib/*' -d lib; j=$(find lib -name 'authlib*.jar'); unzip -l "$j" | grep -i discover
-          javap -p -cp "$j" $(unzip -l "$j" | awk '{print $4}' | grep -i 'discover.*class$' | sed 's/\.class$//; s#/#.#g' | tr '\n' ' ')
-          javap -p -c -constants -cp "$j" com.mojang.authlib.services.MinecraftServicesDiscoveryService | grep -i 'String ' | sort -u | head -60
+          c=$(unzip -l "$j" | awk '{print $4}' | grep -i 'session.*class$' | sed 's/\.class$//; s#/#.#g' | tr '\n' ' '); javap -p -c -constants -cp "$j" $c com.mojang.authlib.services.response.discovery.DiscoveryResponse com.mojang.authlib.EnvironmentParser 2>/dev/null | grep -E '// String |^(public|class|final)|SerializedName' | sort -u | head -90
       - name: Test
         run: python3 -u ci/server-test/test.py
       - if: always()

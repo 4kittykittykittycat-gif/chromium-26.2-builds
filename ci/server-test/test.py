@@ -20,6 +20,12 @@ class Session(http.server.BaseHTTPRequestHandler):
             joins["server"] = q.get("serverId"); print("hasJoined", q.get("username"), "same key:", bool(ok), flush=True)
             if ok: body = json.dumps({"id": UID, "name": q["username"], "properties": []}).encode()
             else: code, body = 204, b""
+        elif s.command == "GET": # the list of services 26.4 asks for first
+            H = "http://127.0.0.1:9901/session/minecraft/"
+            def group(names): m = {n: {"uri": H + n, "validUris": [H + n]} for n in names}; return {"endpoints": m, **m}
+            g = group(["hasJoined", "hasJoinedServer", "join", "joinServer", "profile", "getProfile", "getTexture", "getPublicKeys", "publicKeys", "blockedServers", "getBlockedServers"])
+            d = {k: g for k in ("authentication", "session", "player", "profiles", "telemetry", "signaling")}; d["product"] = "minecraft"
+            body = json.dumps({"environment": "test", "product": "minecraft", "discovery": d, **{k: g for k in ("authentication", "session")}}).encode()
         s.send_response(code); s.send_header("Content-Type", "application/json"); s.send_header("Content-Length", str(len(body))); s.end_headers(); s.wfile.write(body)
     do_POST = do_GET
 threading.Thread(target=http.server.ThreadingHTTPServer(("127.0.0.1", 9901), Session).serve_forever, daemon=True).start()
@@ -48,7 +54,7 @@ class Server:
 off = Server("offline", 25570, False); print(off.d, "started:", off.wait("Done (", 240), flush=True)
 
 P = sync_playwright().start()
-b = P.chromium.launch(headless=True, executable_path="/usr/bin/google-chrome", args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
+b = P.chromium.launch(headless=True, channel="chromium", args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
 c = b.new_context(viewport={"width": 1280, "height": 720}); logs = []
 c.add_init_script(r"""(()=>{const R=window.WebSocket;function F(u,p){u=String(u);if(/sslip\.io/.test(u))u='ws://127.0.0.1:5001/';return p?new R(u,p):new R(u)}
 F.prototype=R.prototype;F.CONNECTING=0;F.OPEN=1;F.CLOSING=2;F.CLOSED=3;R.prototype.constructor=F;window.WebSocket=F;window.__errs=[];addEventListener('error',e=>window.__errs.push(String(e.error&&e.error.stack||e.message)))})()""")
@@ -61,12 +67,13 @@ def click(x, y, w=1.5): pg.mouse.move(x, y); wait(.25); pg.mouse.down(); wait(.1
 def key(k, w=.6): pg.keyboard.down(k); wait(.15); pg.keyboard.up(k); wait(w)
 def typ(s):
     for ch in s: pg.keyboard.press(ch, delay=50); wait(.05)
+def fps(tag): print("fps", tag, pg.evaluate("()=>new Promise(r=>{let n=0,t=performance.now();(function f(){n++;const d=performance.now()-t;d>8000?r((n/d*1000).toFixed(1)):requestAnimationFrame(f)})()})"), flush=True)
 def check(name, ok): results.append((name, bool(ok))); print("RESULT", "PASS" if ok else "FAIL", name, flush=True)
 
 pg.goto("http://127.0.0.1:8123/" + os.path.basename(glob.glob(W + "/page/*.html")[0]))
 e = time.time() + 240
 while time.time() < e and not any("gui.png-atlas" in l for l in logs): wait(2)
-wait(25); shot("00-start")
+wait(25); print(b.version, flush=True); fps("start"); shot("00-start")
 click(790, 221, 1); key("End", .3)
 for i in range(18): key("Backspace", .05)
 typ("maz_35"); click(640, 605, 9)
@@ -76,7 +83,7 @@ def join(addr, srv, tag):
     at = len(srv.text()); click(640, 593, 2)
     for i in range(30): key("Backspace", .03)
     typ(addr); shot(tag + "-address"); key("Enter", 1)
-    ok = srv.wait("joined the game", 60, at); wait(12); shot(tag + "-world"); return ok
+    ok = srv.wait("joined the game", 60, at); wait(12); fps(tag); shot(tag + "-world"); return ok
 def leave(srv, tag):
     at = len(srv.text())
     pg.evaluate("()=>document.exitPointerLock()"); wait(3); shot(tag + "-pause"); click(640, 449, 5); shot(tag + "-left")

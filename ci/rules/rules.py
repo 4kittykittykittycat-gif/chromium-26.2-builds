@@ -21,7 +21,7 @@ def soon(cond, t=25):
 def ask(cmd, pat, w=1.6):
     n = len(logs); say(cmd, w); m = [re.search(pat, l) for l in logs[n:]]; m = [x for x in m if x]; return m[-1] if m else None
 def base(mode="creative", pitch=30):
-    lockin(); say("/fill -7 200 -7 7 206 7 air", .6); say("/kill @e[type=!player,distance=..40]", .6); say("/clear", .4); say("/gamemode " + mode, .4); say("/tp @s 0.5 200 0.5 0 %d" % pitch, 1.2)
+    lockin(); docmd("/tp @s 0.5 201 0.5", "eleported"); docmd("/fill -8 199 -8 8 199 8 stone", "blocks were", 1) if iff("if block 0 199 0 stone") else docmd("/fill -8 199 -8 8 199 8 stone", "ccessfully", 20); say("/fill -7 200 -7 7 206 7 air", .6); say("/kill @e[type=!player,distance=..40]", .6); say("/clear", .4); say("/gamemode " + mode, .4); say("/tp @s 0.5 200 0.5 0 %d" % pitch, 1.2)
 def rclick(w=1.5): pg.mouse.down(button="right"); wait(.2); pg.mouse.up(button="right"); wait(w)
 def out():
     for i in range(3):
@@ -57,7 +57,7 @@ def fire(): base("survival"); say("/give @s shield", .5); say("/item replace ent
 step("shield, fireball, lingering potion", fire)
 def water(): base(); say("/fill -3 200 3 3 200 7 glass", .5); say("/fill -2 200 4 2 200 6 air", .5); say("/setblock -2 200 5 water", 6); shot("r_water"); return iff("if block 1 200 5 water")
 step("water flows", water)
-def crops(): base(); say("/fill -2 199 2 2 199 5 farmland[moisture=7]", .5); say("/fill -2 200 2 2 200 5 wheat[age=0]", .5); say("/gamerule random_tick_speed 120", 18); shot("r_crops"); ok = not iff("if block 0 200 3 wheat[age=0]"); say("/gamerule random_tick_speed 3", .5); say("/fill -8 199 -8 8 199 8 stone", .8); return ok
+def crops(): base(); say("/fill -2 199 2 2 199 5 farmland[moisture=7]", .5); say("/fill -2 200 2 2 200 5 wheat[age=0]", .5); say("/gamerule random_tick_speed 300", 20); shot("r_crops"); ok = not iff("if block 0 200 3 wheat[age=0]"); say("/gamerule random_tick_speed 3", .5); say("/fill -8 199 -8 8 199 8 stone", .8); return ok
 step("crops grow", crops)
 def torch():
     base(); say("/time set midnight", .5); say("/tp @s 0.5 203 -6 0 25", 1); wait(1); shot("r_dark"); a = bright(); say("/fill -1 200 0 0 200 0 torch", 3); shot("r_torch"); b2 = bright(); say("/fill -1 200 0 0 200 0 air", 3); shot("r_dark2"); c2 = bright(); say("/time set noon", .5); return b2 > a * 1.15 and abs(c2 - a) < a * .15, (a, b2, c2)

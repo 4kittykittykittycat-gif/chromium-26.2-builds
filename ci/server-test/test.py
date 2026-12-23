@@ -54,8 +54,8 @@ class Server:
 off = Server("offline", 25570, False); print(off.d, "started:", off.wait("Done (", 240), flush=True)
 
 P = sync_playwright().start()
-b = P.chromium.launch(headless=True, channel="chromium", args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
-c = b.new_context(viewport={"width": 1280, "height": 720}); logs = []
+b = P.chromium.launch(headless=True, channel="chromium", args=["--disable-gpu-vsync", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
+c = b.new_context(viewport={"width": 427, "height": 240}); logs = []
 c.add_init_script(r"""(()=>{const R=window.WebSocket;function F(u,p){u=String(u);if(/sslip\.io/.test(u))u='ws://127.0.0.1:5001/';return p?new R(u,p):new R(u)}
 F.prototype=R.prototype;F.CONNECTING=0;F.OPEN=1;F.CLOSING=2;F.CLOSED=3;R.prototype.constructor=F;window.WebSocket=F;window.__errs=[];addEventListener('error',e=>window.__errs.push(String(e.error&&e.error.stack||e.message)))})()""")
 for site in ("eaglercraft.online", "chromiumclient.com"): c.route(f"https://{site}/**", lambda r: r.fulfill(status=404, body=""))
@@ -63,7 +63,8 @@ pg = c.new_page(); pg.set_default_timeout(150000)
 pg.on("console", lambda m: logs.append(m.text[:400])); pg.on("pageerror", lambda e: logs.append("PAGEERR " + str(e)[:400]))
 def wait(s): pg.wait_for_timeout(int(s * 1000))
 def shot(n): pg.screenshot(path=f"{OUT}/{n}.png")
-def click(x, y, w=1.5): pg.mouse.move(x, y); wait(.25); pg.mouse.down(); wait(.15); pg.mouse.up(); wait(w)
+def click(x, y, w=1.5): # positions are for 1280x720; the runner draws a third of that, with the same layout
+    pg.mouse.move(x / 3, y / 3); wait(.25); pg.mouse.down(); wait(.15); pg.mouse.up(); wait(w)
 def key(k, w=.6): pg.keyboard.down(k); wait(.15); pg.keyboard.up(k); wait(w)
 def typ(s):
     for ch in s: pg.keyboard.press(ch, delay=50); wait(.05)

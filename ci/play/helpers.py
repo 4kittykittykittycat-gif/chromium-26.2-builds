@@ -15,11 +15,12 @@ def rot():
     n=len(logs); say('/data get entity @s Rotation',1.5); t=[l for l in logs[n:] if 'entity data' in l]; return re.findall(r'(-?[\d.]+(?:E-?\d+)?)f',t[-1]) if t else None
 def pos():
     n=len(logs); say('/data get entity @s Pos',1.5); t=[l for l in logs[n:] if 'entity data' in l]; return [round(float(x),2) for x in re.findall(r'(-?[\d.]+(?:E-?\d+)?)d',t[-1])] if t else None
-def lockin(): 
-    for i in range(8):
+def lockin():
+    for i in range(9):
         if locked(): return True
-        click(640,300,.5)
-    return False
+        if i in (3, 5, 7): key('Escape', .8) # still in some menu
+        if not locked(): click(30,600,.5) # nothing is there in any menu
+    return locked()
 def M(n,ok,note=''): logs.append('M%s %s %s'%(n,'PASS' if ok else 'FAIL',note))
 def docmd(c,want,k=6):
     for i in range(k):

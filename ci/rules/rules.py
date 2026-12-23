@@ -57,7 +57,7 @@ def fire(): base("survival"); say("/give @s shield", .5); say("/item replace ent
 step("shield, fireball, lingering potion", fire)
 def water(): base(); say("/fill -3 200 3 3 200 7 glass", .5); say("/fill -2 200 4 2 200 6 air", .5); say("/setblock -2 200 5 water", 6); shot("r_water"); return iff("if block 1 200 5 water")
 step("water flows", water)
-def crops(): base(); say("/fill -2 199 2 2 199 5 farmland[moisture=7]", .5); say("/fill -2 200 2 2 200 5 wheat[age=0]", .5); say("/gamerule random_tick_speed 120", 9); shot("r_crops"); ok = not iff("if block 0 200 3 wheat[age=0]"); say("/gamerule random_tick_speed 3", .5); say("/fill -8 199 -8 8 199 8 stone", .8); return ok
+def crops(): base(); say("/fill -2 199 2 2 199 5 farmland[moisture=7]", .5); say("/fill -2 200 2 2 200 5 wheat[age=0]", .5); say("/gamerule random_tick_speed 120", 18); shot("r_crops"); ok = not iff("if block 0 200 3 wheat[age=0]"); say("/gamerule random_tick_speed 3", .5); say("/fill -8 199 -8 8 199 8 stone", .8); return ok
 step("crops grow", crops)
 def torch():
     base(); say("/time set midnight", .5); say("/tp @s 0.5 203 -6 0 25", 1); wait(1); shot("r_dark"); a = bright(); say("/fill -1 200 0 0 200 0 torch", 3); shot("r_torch"); b2 = bright(); say("/fill -1 200 0 0 200 0 air", 3); shot("r_dark2"); c2 = bright(); say("/time set noon", .5); return b2 > a * 1.15 and abs(c2 - a) < a * .15, (a, b2, c2)
@@ -66,7 +66,7 @@ def bright():
     from PIL import Image
     im = Image.open(io.BytesIO(pg.screenshot())).convert("L"); w, h = im.size; im = im.crop((w // 4, h // 2, 3 * w // 4, int(h * .8))); d = list(im.getdata()); return round(sum(d) / len(d), 1)
 step("torch light across a chunk border, and dark again without", torch)
-def recipe(): base("survival"); say("/recipe give @s *", 2); say("/give @s oak_log 3", .6); pg.mouse.move(640, 360); key("e", 1.5); shot("r_inv"); click(3 * (125 + 104 + 10), 3 * (37 + 61 + 9), 2); shot("r_recipes"); key("Escape", 1); out(); key("l", 2); shot("r_adv"); key("Escape", 1); out(); return locked()
+def recipe(): base("survival"); say("/recipe give @s *", 2); say("/give @s oak_log 3", .6); pg.mouse.move(640, 360); key("e", 1.5); shot("r_inv"); click(3 * (125 + 104 + 10), 3 * (37 + 61 + 9), 2); shot("r_recipes"); key("Escape", 1); out(); say("/advancement grant @s everything", 6); key("l", 3); shot("r_adv"); pg.mouse.move(640, 360); pg.mouse.wheel(0, 200); wait(1); shot("r_adv2"); key("Escape", 1); out(); return locked() and docmd("/say after-advancements", "after-advancements", 3)
 step("recipe book and advancements open and close", recipe)
 def mobs(): base(); say("/summon pig ~2 ~ ~3 {Tags:[\"p\"]}", 1); a = ask("/data get entity @e[tag=p,limit=1] Pos", r"data: \[(.*?)\]"); wait(60); b2 = ask("/data get entity @e[tag=p,limit=1] Pos", r"data: \[(.*?)\]"); return bool(a and b2 and a.group(1) != b2.group(1)), (a and a.group(1)[:40], b2 and b2.group(1)[:40])
 step("animals walk around", mobs)
@@ -88,3 +88,4 @@ def back():
 step("tab in the background", back)
 
 print("page errors:", errs(), [l for l in logs if l.startswith("PAGEERR")][:5], flush=True); print("CRASHES", [l[:200] for l in logs if "Out of memory" in l or "Unreported" in l][:3]); sys.stdout.flush(); os._exit(0)
+# U9

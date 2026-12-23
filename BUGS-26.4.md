@@ -170,4 +170,11 @@ Each one: what happens, how to make it happen, the cause, the fix, and the build
 **What:** the player in Edit Profile looked away from the mouse: mouse on the right, face to the left. All 26.2 versions had it too.
 **Cause:** the turning direction had the wrong sign.
 **Fix:** turned around.
+**Checked again in:** 26.2 U6 builds (all four look at the mouse)
+
+## 264-30 | fixed | worlds
+**What:** blocks can stay invisible: half of a freshly placed platform wasn't there and the player fell through it, until he went away and came back. All 26.2 versions had it too (found on Lunar).
+**How:** teleport somewhere new and change blocks there (command, explosion, falling sand, another player) while the area is still loading. Also beyond the simulation distance.
+**Cause:** the browser version sends a chunk as soon as it is complete, but block and light changes were only passed on once the chunk "ticks". Everything in between was lost.
+**Fix:** changes are passed on for every chunk that is complete (`ChunkHolder.getChunkToBroadcast`, `ServerChunkCache`).
 **Checked again in:** -

@@ -438,7 +438,7 @@ public class ServerChunkCache extends ChunkSource {
       profiler.push("broadcast");
 
       for (ChunkHolder chunkHolder : this.chunkHoldersToBroadcast) {
-         LevelChunk chunk = chunkHolder.getTickingChunk();
+         LevelChunk chunk = chunkHolder.getChunkToBroadcast();
          if (chunk != null) {
             chunkHolder.broadcastChanges(chunk);
          }

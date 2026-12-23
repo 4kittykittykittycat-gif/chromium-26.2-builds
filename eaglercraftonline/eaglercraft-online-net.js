@@ -88,6 +88,7 @@
 
 	var mouseHint = null;
 	window.__eaglercraftOnlineMouseHint = function (v) {
+		if (document.getElementById("chromium_relock_hint")) v = ""; // this build already has its own hint
 		if (!mouseHint) {
 			mouseHint = document.createElement("div");
 			mouseHint.textContent = "Click to keep playing";

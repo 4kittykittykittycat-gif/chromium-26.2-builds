@@ -164,4 +164,10 @@ Each one: what happens, how to make it happen, the cause, the fix, and the build
 **What:** after signing in with Microsoft, Edit Profile says "Uses your account's skin" but shows and wears a default skin until the page is reloaded.
 **Cause:** the screen kept the skin that was chosen when it was opened, and Done wrote that one back over the account's skin.
 **Fix:** the screen follows the account's skin. "Add Skin" and "Clear List" are hidden while an account's skin is worn. After a failed sign-in there is "Try again".
+**Checked again in:** build 8982749b (pretend Microsoft account): skin right after signing in and after a restart, Try again works
+
+## 264-29 | fixed | menu
+**What:** the player in Edit Profile looked away from the mouse: mouse on the right, face to the left. All 26.2 versions had it too.
+**Cause:** the turning direction had the wrong sign.
+**Fix:** turned around.
 **Checked again in:** -

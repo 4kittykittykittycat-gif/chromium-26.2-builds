@@ -70,7 +70,7 @@ public class EaglerCapedSkinWidget26 extends AbstractWidget {
       int mouseY = graphics.mouseY();
       float a = graphics.partialTicks();
 		if(!this.dragged) {
-			this.rotationY = Math.clamp((mouseX - (this.getX() + this.getWidth() / 2.0F)) * -0.4F, -70.0F, 70.0F);
+			this.rotationY = Math.clamp((mouseX - (this.getX() + this.getWidth() / 2.0F)) * 0.4F, -70.0F, 70.0F);
 			this.rotationX = Math.clamp((mouseY - (this.getY() + this.getHeight() / 4.0F)) * -0.15F, -25.0F, 25.0F);
 		}
 		float scale = FIT_SCALE * this.getHeight() / MODEL_HEIGHT;

@@ -7,7 +7,7 @@ name: 26.4 build (Eaglercraft Online)
 on:
   push:
     branches: ["26.4"]
-    paths-ignore: ["**.md"]
+    paths-ignore: ["**.md", "ci/play/**", "ci/server-test/**", ".github/workflows/play.yml", ".github/workflows/server-test.yml"]
   workflow_dispatch:
 
 permissions:

@@ -173,3 +173,4 @@ open(OUT + "/console.txt", "w").write("\n".join(logs)); open(OUT + "/offline.log
 print("\n".join(logs[-40:])); print("---- offline server\n" + off.text()[-2500:]); print("---- online server\n" + on.text()[-4000:])
 for s in (off, on): s.p.kill()
 sys.stdout.flush(); os._exit(0 if all(r[1] for r in results) else 1)
+# run again on U6 (e1c67d41)

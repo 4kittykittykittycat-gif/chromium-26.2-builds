@@ -30,7 +30,13 @@ public class StreamCryptoUtils {
 
       public IvParameterSpec generate() {
          byte[] bytes = new byte[16];
-         this.random.nextBytes(bytes);
+         // java.util.Random.nextBytes, written out: the browser's Java library has a different one, and the server has to
+         // get the same bytes (every login to an online-mode server failed right after the encryption started)
+         for (int i = 0; i < bytes.length; ) {
+            for (int rnd = this.random.nextInt(), n = Math.min(bytes.length - i, 4); n-- > 0; rnd >>= 8) {
+               bytes[i++] = (byte)rnd;
+            }
+         }
          return new IvParameterSpec(bytes);
       }
 

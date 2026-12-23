@@ -37,9 +37,15 @@ Each one: what happens, how to make it happen, the cause, the fix, and the build
 **Fix:** only there when a relay is set.
 **Checked again in:** U5, build 3234c6b6
 
-## 264-07 | fixed, not checked yet | servers
+## 264-07 | fixed | servers
 **What:** servers with online mode (Microsoft login) can't be joined: "Failed to log in: Invalid Minecraft session join request."
 **How:** sign in with Microsoft, join any 26.4 server in online mode.
 **Cause:** the page only let the old login code through (hexadecimal). With 26.4's new encryption (X25519) it is 40 characters from 0-9 and A-V.
 **Fix:** both kinds are allowed.
+**Checked again in:** U5, build 52de4604: Mojang's 26.4 server gets the right code (server test)
+
+## 264-08 | fixed, not checked yet | servers
+**What:** after 264-07 was fixed, joining an online-mode server still failed: "DecoderException: IndexOutOfBoundsException", right after the login.
+**Cause:** 26.4 makes the start value of the encryption with `java.util.Random.nextBytes`. The browser's library has a different `nextBytes` (also after B-058), so the first 16 bytes came out wrong.
+**Fix:** the exact Java steps in `StreamCryptoUtils`. The 1.20 chat's TRandom has the same gap.
 **Checked again in:** -

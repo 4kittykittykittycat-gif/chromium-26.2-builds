@@ -62,7 +62,9 @@ for site in ("eaglercraft.online", "chromiumclient.com"): c.route(f"https://{sit
 pg = c.new_page(); pg.set_default_timeout(150000)
 pg.on("console", lambda m: logs.append(m.text[:400])); pg.on("pageerror", lambda e: logs.append("PAGEERR " + str(e)[:400]))
 def wait(s): pg.wait_for_timeout(int(s * 1000))
-def shot(n): pg.screenshot(path=f"{OUT}/{n}.png")
+def shot(n):
+    pg.screenshot(path=f"{OUT}/{n}.png")
+    import base64; print("PIC", n, base64.b64encode(pg.screenshot(type="jpeg", quality=60)).decode(), flush=True)
 def click(x, y, w=1.5): # positions are for 1280x720; the runner draws a third of that, with the same layout
     pg.mouse.move(x / 3, y / 3); wait(.25); pg.mouse.down(); wait(.15); pg.mouse.up(); wait(w)
 def key(k, w=.6): pg.keyboard.down(k); wait(.15); pg.keyboard.up(k); wait(w)
@@ -71,13 +73,17 @@ def typ(s):
 def fps(tag): print("fps", tag, pg.evaluate("()=>new Promise(r=>{let n=0,t=performance.now();(function f(){n++;const d=performance.now()-t;d>8000?r((n/d*1000).toFixed(1)):requestAnimationFrame(f)})()})"), flush=True)
 def check(name, ok): results.append((name, bool(ok))); print("RESULT", "PASS" if ok else "FAIL", name, flush=True)
 
-pg.goto("http://127.0.0.1:8123/" + os.path.basename(glob.glob(W + "/page/*.html")[0]))
-e = time.time() + 240
-while time.time() < e and not any("gui.png-atlas" in l for l in logs): wait(2)
-wait(25); print(b.version, flush=True); fps("start"); shot("00-start")
-click(790, 221, 1); key("End", .3)
-for i in range(18): key("Backspace", .05)
-typ("maz_35"); click(640, 605, 9)
+def start(first):
+    del logs[:]
+    pg.goto("http://127.0.0.1:8123/" + os.path.basename(glob.glob(W + "/page/*.html")[0]))
+    e = time.time() + 240
+    while time.time() < e and not any("gui.png-atlas" in l for l in logs): wait(2)
+    wait(25)
+    if not first: return
+    fps("start"); shot("00-start"); click(790, 221, 1); key("End", .3)
+    for i in range(18): key("Backspace", .05)
+    typ("maz_35"); click(640, 605, 9)
+start(True)
 click(640, 425, 4); click(403, 484, .6); click(403, 564, 6); shot("01-servers")
 
 def join(addr, srv, tag):
@@ -96,9 +102,10 @@ for n in (1, 2):
     if n == 1:
         off.say("say hello player"); wait(2); shot("11-offline-chat")
     check(f"leave {n}", leave(off, f"1{n}-offline"))
-join("offline.test", off, "13-offline"); off.say("kick maz_35 Testing the kick message"); wait(5); shot("13-kicked"); key("Escape", 3)
+join("offline.test", off, "13-offline"); off.say("kick maz_35 Testing the kick message"); wait(5); shot("13-kicked")
 
 # the encrypted login: a pretend account in this page only
+start(False); click(640, 425, 6); shot("19-servers")
 off.p.terminate(); on = Server("online", 25571, True); print(on.d, "started:", on.wait("Done (", 240), flush=True)
 pg.evaluate("""(id)=>{const w=globalThis.wispcraft; w.authstore.yggToken='test-token'; w.authstore.user=w.authstore.user||{name:'maz_35'};
  const f=globalThis.fetch; globalThis.fetch=function(u,o){u=String(u&&u.url||u);

@@ -111,7 +111,7 @@ for n in (1, 2):
     if n == 1:
         off.say("say hello player"); wait(2); shot("11-offline-chat")
     check(f"leave {n}", leave(off, f"1{n}-offline"))
-join("offline.test", off, "13-offline"); off.say("kick maz_35 Testing the kick message"); wait(5); shot("13-kicked")
+join("offline.test", off, "13-offline"); pg.mouse.move(640 / 3, 120); wait(.5); off.say("kick maz_35 Testing the kick message"); wait(5); shot("13-kicked")
 
 # ten times in and out: nothing of the last visit may stay
 click(640, 449, 4); good = 0
@@ -174,7 +174,7 @@ for n in range(1, 11): # ten encrypted logins in a row: the old bug hit about 1 
     left = leave(on, "22-online") if n < 10 else True
     print("online", n, "same key", same, "joined", joined, "chat", chat, "left", left, flush=True); good += same and joined and chat and left
 check(f"online server: {good} of 10 encrypted logins, with chat", good == 10)
-at = len(on.text()); on.say("kick maz_35 Testing the kick message"); kicked = on.wait("left the game", 15, at); wait(3); shot("23-online-kicked"); check("online server: kicked", kicked)
+at = len(on.text()); pg.mouse.move(640 / 3, 120); wait(.5); on.say("kick maz_35 Testing the kick message"); kicked = on.wait("left the game", 15, at); wait(3); shot("23-online-kicked"); check("online server: kicked", kicked)
 check("no page errors", not pg.evaluate("window.__errs") and not any(l.startswith("PAGEERR") for l in logs))
 open(OUT + "/console.txt", "w").write("\n".join(logs)); open(OUT + "/offline.log", "w").write(off.text()); open(OUT + "/online.log", "w").write(on.text())
 print("\n".join(logs[-40:])); print("---- offline server\n" + off.text()[-2500:]); print("---- online server\n" + on.text()[-4000:])

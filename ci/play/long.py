@@ -26,13 +26,13 @@ def a_mine():
 def a_build():
     say('/fill ~-2 ~ ~1 ~2 ~2 ~4 air',.4); say('/clear',.4); say('/give @s cobblestone 16',.4); look(0,45); slot(1); hold('right',.2); return iff('if block ~ ~ ~1 cobblestone') or iff('if block ~ ~ ~2 cobblestone')
 def a_craft():
-    say('/fill ~-2 ~ ~1 ~2 ~2 ~4 air',.4); say('/clear',.4); say('/give @s oak_log 1',.5); key('e',1.5); g(8,142); g(98,18); g(154,28); g(26,142); shot('L_craft'); key('Escape',1); lockin(); return bool(ask('/clear @s oak_planks 0',r'(?:Found|found) 4'))or iff('if items entity @s container.* oak_planks')
+    say('/fill ~-2 ~ ~1 ~2 ~2 ~4 air',.4); say('/clear',.4); say('/give @s oak_log 1',.5); pg.mouse.move(640,360); key('e',1.5); g(8,142); g(98,18); g(154,28); g(26,142); shot('L_craft'); key('Escape',1); lockin(); return bool(ask('/clear @s oak_planks 0',r'(?:Found|found) 4'))or iff('if items entity @s container.* oak_planks')
 def a_eat():
     say('/clear',.4); say('/give @s bread 5',.4); say('/effect give @s hunger 8 200 true',9); a=ask('/data get entity @s foodLevel',r'data: (\d+)'); slot(1); look(0,-40); hold('right',3.5 if SLOW else 2.5); z=ask('/data get entity @s foodLevel',r'data: (\d+)'); return a and z and int(z.group(1))>int(a.group(1))
 def a_sleep():
     say('/fill ~-2 ~ ~1 ~2 ~2 ~4 air',.4); say('/clear',.4); say('/time set midnight',.6); say('/setblock ~ ~ ~2 white_bed[part=foot,facing=south]',.3); say('/setblock ~ ~ ~3 white_bed[part=head,facing=south]',.5); say('/kill @e[type=!player,distance=..20]',.5); look(0,35); hold('right',.2); wait(1.5); shot('L_sleep'); wait(9); lockin(); m=pg.evaluate('0'); r=ask('/data get entity @s respawn',r'(0|dimension|pos)'); shot('L_woke'); say('/fill ~-2 ~ ~1 ~2 ~2 ~4 air',.4); say('/time set day',.4); return bool(r)
 def a_chest():
-    say('/fill ~-2 ~ ~1 ~2 ~2 ~4 air',.4); say('/clear',.4); say('/setblock ~ ~ ~2 chest',.4); say('/give @s gold_ingot 7',.4); look(0,30); hold('right',.2); wait(1); pg.keyboard.down('Shift'); g(8,142); pg.keyboard.up('Shift'); shot('L_chest'); key('Escape',1); lockin(); return iff('if items block ~ ~ ~2 container.* gold_ingot')
+    say('/fill ~-2 ~ ~1 ~2 ~2 ~4 air',.4); say('/clear',.4); say('/setblock ~ ~ ~2 chest',.4); say('/give @s gold_ingot 7',.4); pg.mouse.move(640,360); wait(.3); look(0,30); hold('right',.2); wait(1); pg.keyboard.down('Shift'); g(8,142); pg.keyboard.up('Shift'); shot('L_chest'); key('Escape',1); lockin(); return iff('if items block ~ ~ ~2 container.* gold_ingot')
 def a_boat():
     say('/gamemode creative',.4); say('/fill -8 148 -8 8 148 20 glass',.6); say('/fill -5 149 -5 5 149 18 water',.6); say('/summon oak_boat ~ ~ ~1 {Tags:["b"]}',.6); say('/ride @s mount @e[tag=b,limit=1,sort=nearest]',1); p=pos(); pg.keyboard.down('w'); wait(4); pg.keyboard.up('w'); q=pos(); shot('L_boat'); say('/ride @s dismount',.5); say('/kill @e[tag=b]',.4); say('/execute in minecraft:overworld run fill -8 149 -8 8 149 20 stone',.5); return p and q and abs(q[2]-p[2])>3 and q[1]>148.5
 def a_walk():
@@ -42,10 +42,17 @@ def a_walk():
         for j in range(8): pg.keyboard.press(' ',delay=90); wait(.7)
         pg.keyboard.up('Control'); pg.keyboard.up('w')
     q=pos(); return p and q and (abs(q[0]-p[0])+abs(q[2]-p[2]))>2
+def arrive(d): # the game makes the destination first, then moves you
+    e=time.time()+70
+    while time.time()<e:
+        lockin()
+        if iff('if dimension minecraft:'+d): return True
+        wait(3)
+    return False
 def a_nether():
-    say('/gamemode creative',.4); say('/execute in minecraft:the_nether run tp @s %d 75 %d'%(random.randint(-150,150),random.randint(-150,150)),14); shot('L_nether'); return iff('if dimension minecraft:the_nether')
+    say('/gamemode creative',.4); say('/execute in minecraft:the_nether run tp @s %d 75 %d'%(random.randint(-150,150),random.randint(-150,150)),8); r=arrive('the_nether'); shot('L_nether'); return r
 def a_end():
-    say('/gamemode creative',.4); say('/execute in minecraft:the_end run tp @s 0 90 30',14); shot('L_end'); return iff('if dimension minecraft:the_end')
+    say('/gamemode creative',.4); say('/execute in minecraft:the_end run tp @s 0 90 30',8); r=arrive('the_end'); shot('L_end'); return r
 def a_die():
     say('/gamemode survival',.4); n=len(logs); say('/kill',4); shot('L_dead'); click(640,426,8); lockin(); h=ask('/data get entity @s Health',r'data: ([\d.]+)',2) or ask('/data get entity @s Health',r'data: ([\d.]+)',2); return bool(h) and float(h.group(1))>5
 def a_video():

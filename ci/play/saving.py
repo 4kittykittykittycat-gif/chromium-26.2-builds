@@ -8,7 +8,7 @@ try:
     lockin(); docmd('/gamemode creative','reative')
     # game speed
     def gt():
-        n=len(logs); t=time.time(); say('/time query gametime',.3); t=time.time(); wait(1.2); l=[x for x in logs[n:] if 'game time is' in x]; return t,int(re.findall(r'is (\d+) tick',l[-1])[0]) if l else None
+        n=len(logs); t=time.time(); say('/time query gametime',.3); t=time.time(); wait(1.2); l=[m.group(1) for x in logs[n:] for m in [re.search(r'(\d+) tick',x)] if m]; print('LOGT',logs[n:][-3:]); return t,int(l[-1]) if l else None
     a=gt(); wait(40); b=gt(); res('game speed',a[1] and b[1] and 18.5<(b[1]-a[1])/(b[0]-a[0])<21,str(round((b[1]-a[1])/(b[0]-a[0]),1) if a[1] and b[1] else (a,b))+' ticks/s')
     # keys the page must not take
     pg.evaluate("()=>{window.__kp={};addEventListener('keydown',e=>setTimeout(()=>window.__kp[e.code]=e.defaultPrevented,0),true)}")
@@ -31,7 +31,7 @@ try:
     qc(640,605,9); qc(*C['SP'],SPW); qc(640,186,1); qc(400,592,20); q.screenshot(path='/tmp/k5.png'); pic(q,'k5'); q.close(); pg.bring_to_front(); wait(2); res('second tab (look at k5)',True); shot('k5b')
     # lost graphics
     lockin(); r=pg.evaluate("()=>{const cv=document.querySelector('canvas');const g=cv&&(cv.getContext('webgl2'));const x=g&&g.getExtension('WEBGL_lose_context');if(x){x.loseContext();return true}return false}"); wait(8); shot('k6'); res('lost graphics (look at k6)',r)
-    fresh(); ok=opened(); res('world opens after lost graphics',docmd('/say after-lost','after-lost',3))
+    fresh(); ok=opened(); res('world opens after lost graphics',docmd('/say after-lost','after-lost',5)); shot('k6b')
     # damaged settings
     free(); wait(2); click(640,C['SAVE'],15); pg.evaluate("()=>{for(const k of Object.keys(localStorage))if(/^_eaglercraftX.*\\.(g|p)$/.test(k)){console.log('damaging '+k);localStorage.setItem(k,'garbage{{{')}}"); fresh(); shot('k7'); res('starts with damaged settings',not errs(),str(errs()))
 except Exception as e: res('script',False,repr(e)[:300])

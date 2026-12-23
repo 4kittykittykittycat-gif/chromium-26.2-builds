@@ -23,6 +23,7 @@ from PIL import Image
 def look(): return Image.open(io.BytesIO(pg.screenshot())).convert("RGB")
 def near(p, q, d=60): return all(abs(a - b) < d for a, b in zip(p, q))
 def find(rgb):
+    pg.mouse.move(640, 690); wait(.5) # away from the list: under the mouse an icon is covered by arrows
     im = look(); w, h = im.size; px = im.load(); l = [(x, y) for y in range(h) for x in range(w) if near(px[x, y], rgb, 25)]
     if len(l) < 60: return None
     return sum(x for x, y in l) / len(l) * 3, sum(y for x, y in l) / len(l) * 3
@@ -39,7 +40,7 @@ def packs(menu=True):
     else: click(*C["OP"], 4)
     click(400, 507, 6)
 def leave(menu=True):
-    click(880, 672, 25 if menu else 20)
+    click(880, 672, (90 if V == 'premade' else 25) if menu else (70 if V == 'premade' else 20))
     for i in range(3 if menu else 1):
         if not menu: break
     key("Escape", 2)
@@ -72,7 +73,7 @@ try: # every settings page, then walk
         lockin(); a = pos(); pg.keyboard.down("w"); wait(.6); pg.keyboard.up("w"); wait(.4); p2 = pos(); res("settings page " + nm + ", then walking", a and p2 and a != p2, bad[:1])
 except Exception: res("settings script", False, traceback.format_exc()[-500:])
 try: # a data pack in a new world
-    lockin(); free(); wait(2); click(640, C["SAVE"], 16); click(*C["SP"], SPW); click(950, 592, 6); click(640, 281, 6); shot("dp0"); click(1000, 40, 3); click(640, 236, 5); shot("dp1")
+    lockin(); free(); wait(2); click(640, C["SAVE"], 16); click(*C["SP"], SPW); click(950, 592, 6); click(640, 281, 6); shot("dp0"); click(1000, 40, 3); click(640, 320, 5); shot("dp1")
     imp("MyData.zip", 7); p = find(GREEN); click(*p, 2.5); shot("dp2"); click(880, 672, 30); click(270, 40, 3); click(640, 257, 1); click(640, 257, 1); n0 = len(logs); click(402, 671, 5); shot("dp3")
     until_world(120); wait(4); lockin(); n = len(logs); ran = any("DATAPACK-WORKS" in l for l in logs[n0:]); g = docmd("/function test:hello", "DATAPACK-WORKS", 3); res("a data pack in a new world", ran and g, (ran, g)); shot("dp4")
 except Exception: res("data pack script", False, traceback.format_exc()[-500:]); shot("dp_fail")

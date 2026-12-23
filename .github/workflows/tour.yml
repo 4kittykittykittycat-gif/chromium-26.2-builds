@@ -1,0 +1,33 @@
+name: Every screen once 26.4
+
+# Every workbench, screen, item and mob once. No accounts and no outside servers.
+on:
+  push:
+    branches: ["26.4"]
+    paths: ["ci/tour/**", ".github/workflows/tour.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tour-264
+  cancel-in-progress: true
+
+jobs:
+  tour:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["26.4"]
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: ci }
+      - name: Get the page
+        run: |
+          v=${{ matrix.version }}; case $v in premade) br=builds;; *) br=builds-$v;; esac
+          git clone -q --depth 1 -b $br "https://github.com/$GITHUB_REPOSITORY" b; mkdir page; f=$(cat b/$v/latest.txt); cat b/$v/"$f"* > "page/$f"; (cd page && grep "$f" ../b/$v/SHA256SUMS | sha256sum -c)
+          pip install -q playwright==1.63.0 pillow; python3 -m playwright install --with-deps chromium | tail -2; nproc
+      - name: Play
+        run: python3 -u ci/tour/tour.py ${{ matrix.version }} page

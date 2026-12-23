@@ -216,3 +216,8 @@ Each one: what happens, how to make it happen, the cause, the fix, and the build
 **Cause:** the light fix (264-35) removes entries while going through an `ArrayDeque`. TeaVM's version of that moves the wrong way afterwards and reads empty places (B-015 of chromium-1.20). The game itself uses such lists in many places too.
 **Fix:** all the corrected collections and buffers of chromium-1.20 are in `runtime-fixes.jar` now (B-014, B-015, B-017, B-029): `ArrayDeque`, `BitSet` (lost bits when written out, light and saves use it), `PriorityQueue`, `TreeMap`, `LinkedList`, `AbstractList`, `Deflater`, `InflaterInputStream.skip`, and direct memory starts at zero. **For the other versions built with TeaVM 0.13.1 too.** U10 was never given to anyone.
 **Checked again in:** -
+
+## 264-37 | fixed, not checked yet | tag
+**What:** the logo is missing in chat as soon as a server formats lines (ranks, colors, arrows), in singleplayer, and without the launcher or an account. My own name never shows over my head in F5.
+**Fix:** the sender comes from the game if it knows it, else from the line's click, hover or insertion, else from the first word that is a player in the tab list, without color codes. Only the sender counts; lines the game makes itself have no sender. My own name always has the logo, in the color the account server gave last (kept on the device, gray before that). Typed logo characters are taken out. In Premade, Chromium Social's own tab and head logos are off, ours does all three places.
+**Checked again in:** -

@@ -166,6 +166,7 @@ public class ChatListener {
             GuiMessageTag tag = trustLevel.createTag(message);
             MessageSignature signature = message.signature();
             FilterMask filterMask = message.filterMask();
+            eaglercraftonline.ChromiumTag.sentBy(sender.name());
             if (filterMask.isEmpty()) {
                this.minecraft.gui.hud.getChat().addPlayerMessage(decoratedMessage, signature, tag);
                this.narrateChatMessage(boundChatType, displayedContent);

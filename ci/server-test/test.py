@@ -150,19 +150,24 @@ pg.evaluate("""(id)=>{const w=globalThis.wispcraft; w.authstore.yggToken='test-t
   if(u.includes('api.minecraftservices.com/minecraft/profile'))return Promise.resolve(new Response(JSON.stringify({id:id,name:'maz_35'}),{status:200}));
   if(u.includes('sessionserver.mojang.com/session/minecraft/join')){window.__digest=JSON.parse(o.body).serverId;return Promise.resolve(new Response(null,{status:204}))}
   return f.apply(this,arguments)}}""", UID)
-at = len(on.text()); click(640, 593, 2); shot("20-before")
-for i in range(30): key("Backspace", .03)
-typ("online.test"); key("Enter", .1)
-e = time.time() + 60
-while time.time() < e and "joined the game" not in on.text()[at:]:
-    d = pg.evaluate("window.__digest")
-    if d: joins["digest"] = d
-    wait(.1)
-wait(12); shot("21-online-world")
-check("online server: encrypted login, same key on both sides", joins.get("server") and joins.get("server") == joins.get("digest"))
-check("online server: joined", "joined the game" in on.text()[at:])
-at = len(on.text()); key("t", 1); typ("hello encrypted"); key("Enter", 2); check("online server: chat over the encrypted connection", on.wait("<maz_35> hello encrypted", 10, at))
-check("online server: leave", leave(on, "22-online"))
+good = 0
+for n in range(1, 11): # ten encrypted logins in a row: the old bug hit about 1 in 8
+    joins.clear(); pg.evaluate("window.__digest=null"); at = len(on.text()); click(640, 593, 2)
+    for i in range(30): key("Backspace", .03)
+    typ("online.test"); key("Enter", .1)
+    e = time.time() + 60
+    while time.time() < e and "joined the game" not in on.text()[at:]:
+        d = pg.evaluate("window.__digest")
+        if d: joins["digest"] = d
+        wait(.1)
+    wait(12 if n == 1 else 5)
+    same = bool(joins.get("server")) and joins.get("server") == joins.get("digest"); joined = "joined the game" in on.text()[at:]
+    at = len(on.text()); key("t", 1); typ(f"hello {n}"); key("Enter", 2); chat = on.wait(f"<maz_35> hello {n}", 10, at)
+    if n in (1, 10): shot(f"21-online-{n}")
+    left = leave(on, "22-online") if n < 10 else True
+    print("online", n, "same key", same, "joined", joined, "chat", chat, "left", left, flush=True); good += same and joined and chat and left
+check(f"online server: {good} of 10 encrypted logins, with chat", good == 10)
+at = len(on.text()); on.say("kick maz_35 Testing the kick message"); kicked = on.wait("left the game", 15, at); wait(3); shot("23-online-kicked"); check("online server: kicked", kicked)
 check("no page errors", not pg.evaluate("window.__errs") and not any(l.startswith("PAGEERR") for l in logs))
 open(OUT + "/console.txt", "w").write("\n".join(logs)); open(OUT + "/offline.log", "w").write(off.text()); open(OUT + "/online.log", "w").write(on.text())
 print("\n".join(logs[-40:])); print("---- offline server\n" + off.text()[-2500:]); print("---- online server\n" + on.text()[-4000:])

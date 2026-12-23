@@ -27,7 +27,7 @@ try:
     fresh(); ok=opened(); g=docmd('/execute if block ~-2 ~ ~2 emerald_block run say WORLD-OK','WORLD-OK',3); res('page closed in the middle of Save and Quit',g); shot('k4')
     # same world in a second tab
     q=c.new_page(); q.goto('http://127.0.0.1:8123/'+sys.argv[1]); q.wait_for_timeout(100000)
-    def qc(x,y,w): q.mouse.move(x,y); q.wait_for_timeout(250); q.mouse.down(); q.wait_for_timeout(200); q.mouse.up(); q.wait_for_timeout(int(w*1000))
+    def qc(x,y,w): q.mouse.move(x/3,y/3); q.wait_for_timeout(250); q.mouse.down(); q.wait_for_timeout(200); q.mouse.up(); q.wait_for_timeout(int(w*1000))
     qc(640,605,9); qc(*C['SP'],SPW); qc(640,186,1); qc(400,592,20); q.screenshot(path='/tmp/k5.png'); pic(q,'k5'); q.close(); pg.bring_to_front(); wait(2); res('second tab (look at k5)',True); shot('k5b')
     # lost graphics
     lockin(); r=pg.evaluate("()=>{const cv=document.querySelector('canvas');const g=cv&&(cv.getContext('webgl2'));const x=g&&g.getExtension('WEBGL_lose_context');if(x){x.loseContext();return true}return false}"); wait(8); shot('k6'); res('lost graphics (look at k6)',r)

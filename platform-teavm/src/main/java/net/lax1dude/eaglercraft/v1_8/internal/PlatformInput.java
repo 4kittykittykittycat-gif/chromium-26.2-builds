@@ -2121,7 +2121,7 @@ public class PlatformInput {
 	@JSBody(params = { "doc" }, script = "return !!(doc.fullscreenElement || doc.webkitFullscreenElement || doc.mozFullScreenElement);")
 	private static native boolean hasFullscreenElement(HTMLDocument doc);
 
-	@JSBody(params = { }, script = "navigator.keyboard.lock();")
+	@JSBody(params = { }, script = "var p=navigator.keyboard.lock();if(p&&p.catch)p.catch(function(){});")
 	private static native void lockKeys();
 
 	@JSBody(params = { }, script = "navigator.keyboard.unlock();")

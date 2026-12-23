@@ -2592,6 +2592,8 @@ public class Minecraft extends ReentrantBlockableEventLoop<Runnable> implements 
 
                while (!net.lax1dude.eaglercraft.v1_8.sp.SingleplayerServerController26.isWorldStopped()) {
                   net.lax1dude.eaglercraft.v1_8.sp.SingleplayerServerController26.runTick();
+                  // after a crash nothing is drawn any more, so give the browser its turn here: the world's answer needs it
+                  net.lax1dude.eaglercraft.v1_8.EagUtils.sleep(1L);
                   // This loop runs inside disconnect(), outside the normal browser
                   // frame pump. Keep the saving screen responsive and allow the
                   // worker shutdown ACK and queued UI work to make progress.

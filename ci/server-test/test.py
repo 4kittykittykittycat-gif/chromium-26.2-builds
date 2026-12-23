@@ -1,6 +1,6 @@
 """Joins a real Minecraft 26.4 server (Mojang's own server.jar) with the finished HTML, in Chrome.
 Twice without login (offline mode), and once with encryption: a pretend session service on this machine
-checks that the browser and the server worked out the same key. No real accounts, tokens or servers."""
+checks that the browser and the server worked out the same key. No real accounts, tokens or servers are used."""
 import glob, http.server, functools, json, os, subprocess, sys, threading, time, urllib.parse
 from playwright.sync_api import sync_playwright
 W = os.path.abspath("work"); OUT = os.path.abspath("result"); os.makedirs(OUT, exist_ok=True)

@@ -5,7 +5,6 @@ import it.unimi.dsi.fastutil.booleans.BooleanConsumer;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.time.Instant;
-import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -108,7 +107,7 @@ public class RecoverWorldDataScreen extends Screen {
       MutableComponent component = Component.empty();
       Instant timeStamp = access.getFileModificationTime(fallback);
       MutableComponent time = timeStamp != null
-         ? Component.literal(WorldSelectionList.DATE_FORMAT.format(ZonedDateTime.ofInstant(timeStamp, ZoneId.systemDefault())))
+         ? Component.literal(WorldSelectionList.DATE_FORMAT.format(ZonedDateTime.ofInstant(timeStamp, eaglercraftonline.EaglercraftOnlineNet.zone(timeStamp.toEpochMilli()))))
          : Component.translatable("recover_world.state_entry.unknown");
       component.append(Component.translatable("recover_world.state_entry", time.withStyle(ChatFormatting.GRAY)));
       if (exception == null) {

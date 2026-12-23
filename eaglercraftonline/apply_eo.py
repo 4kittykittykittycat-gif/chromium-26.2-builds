@@ -295,7 +295,7 @@ else:
     os.remove(dst + "JavaSkinScreen.java")
 edit(EA + "profile/EaglerCapedSkinWidget26.java",
     ("	private float rotationY = 30.0F;\n", "	private float rotationY = 30.0F;\n	private boolean dragged; // follows the mouse until the player turns it by hand\n"),
-    ("		float scale = FIT_SCALE * this.getHeight() / MODEL_HEIGHT;\n", "		if(!this.dragged) {\n			this.rotationY = Mth.clamp((mouseX - (this.getX() + this.getWidth() / 2.0F)) * -0.4F, -70.0F, 70.0F);\n			this.rotationX = Mth.clamp((mouseY - (this.getY() + this.getHeight() / 4.0F)) * -0.15F, -25.0F, 25.0F);\n		}\n		float scale = FIT_SCALE * this.getHeight() / MODEL_HEIGHT;\n"),
+    ("		float scale = FIT_SCALE * this.getHeight() / MODEL_HEIGHT;\n", "		if(!this.dragged) {\n			this.rotationY = Mth.clamp((mouseX - (this.getX() + this.getWidth() / 2.0F)) * 0.4F, -70.0F, 70.0F);\n			this.rotationX = Mth.clamp((mouseY - (this.getY() + this.getHeight() / 4.0F)) * -0.15F, -25.0F, 25.0F);\n		}\n		float scale = FIT_SCALE * this.getHeight() / MODEL_HEIGHT;\n"),
     ("	protected void onDrag(MouseButtonEvent event, double dx, double dy) {\n", "	protected void onDrag(MouseButtonEvent event, double dx, double dy) {\n		this.dragged = true;\n"))
 
 # ---- small windows: nothing runs off the screen

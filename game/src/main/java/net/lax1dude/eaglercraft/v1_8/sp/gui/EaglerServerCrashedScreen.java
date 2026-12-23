@@ -14,8 +14,7 @@ import net.minecraft.network.chat.Component;
  */
 public class EaglerServerCrashedScreen extends Screen {
 
-	private static final Component DESC = Component.translatableWithFallback("singleplayer.crashed.desc",
-			"The crash report is shown in a separate window, and was saved to the logs");
+	private static final Component DESC = Component.literal("Everything up to the last save is kept. This is the report:");
 
 	private final String report;
 	private boolean overlayShown = false;
@@ -23,7 +22,7 @@ public class EaglerServerCrashedScreen extends Screen {
 	private FocusableTextWidget descWidget;
 
 	public EaglerServerCrashedScreen(String report) {
-		super(Component.translatableWithFallback("singleplayer.crashed.title", "The integrated server has crashed!"));
+		super(Component.literal("This world has crashed"));
 		this.report = report;
 	}
 
@@ -42,8 +41,11 @@ public class EaglerServerCrashedScreen extends Screen {
 			int windowW = this.minecraft.getWindow().getScreenWidth();
 			int windowH = this.minecraft.getWindow().getScreenHeight();
 			try {
-				ClientPlatformSingleplayer.showCrashReportOverlay(report, 32, 64,
-						Math.max(320, windowW - 64), Math.max(240, windowH - 160));
+				// Eaglercraft Online: between the text and the button, at every GUI scale. It used to cover both.
+				double scale = (double)windowH / Math.max(1, this.height);
+				int top = (int)(64 * scale);
+				int bottom = (int)((this.height - 46) * scale);
+				ClientPlatformSingleplayer.showCrashReportOverlay(report, 32, top, Math.max(200, windowW - 64), Math.max(60, bottom - top));
 			}catch(Throwable t) {
 				System.err.println("Could not display crash report overlay: " + t);
 			}
@@ -53,10 +55,10 @@ public class EaglerServerCrashedScreen extends Screen {
 	@Override
 	protected void repositionElements() {
 		if(titleWidget != null) {
-			titleWidget.setPosition(this.width / 2 - titleWidget.getWidth() / 2, 40);
+			titleWidget.setPosition(this.width / 2 - titleWidget.getWidth() / 2, 4);
 		}
 		if(descWidget != null) {
-			descWidget.setPosition(this.width / 2 - descWidget.getWidth() / 2, 70);
+			descWidget.setPosition(this.width / 2 - descWidget.getWidth() / 2, 32);
 		}
 	}
 

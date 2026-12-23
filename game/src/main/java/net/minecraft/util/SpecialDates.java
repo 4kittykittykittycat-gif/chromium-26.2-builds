@@ -14,7 +14,7 @@ public class SpecialDates {
    public static final MonthDay NEW_YEAR = MonthDay.of(Month.JANUARY, 1);
 
    public static MonthDay dayNow() {
-      return MonthDay.from(ZonedDateTime.now());
+      return MonthDay.from(ZonedDateTime.now(eaglercraftonline.EaglercraftOnlineNet.zone(System.currentTimeMillis())));
    }
 
    public static boolean isHalloween() {

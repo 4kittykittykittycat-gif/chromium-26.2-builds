@@ -58,6 +58,48 @@ public class EaglerEPKPackResources extends VanillaPackResources {
 		this.assets = assets;
 	}
 
+	/**
+	 * Eaglercraft Online: the packs inside the game's own files (the experiments). root is like
+	 * "data/minecraft/datapacks/"; each folder below it with a pack.mcmeta is one pack.
+	 */
+	public static void discoverBundled(final String root, final Map<String, byte[]> assets,
+			final java.util.function.BiConsumer<String, net.minecraft.server.packs.repository.Pack.ResourcesSupplier> out) {
+		for (String key : assets.keySet()) {
+			if (!key.startsWith(root) || !key.endsWith("/pack.mcmeta")) {
+				continue;
+			}
+			final String id = key.substring(root.length(), key.length() - "/pack.mcmeta".length());
+			if (id.isEmpty() || id.indexOf('/') >= 0) {
+				continue;
+			}
+			final String prefix = root + id + "/";
+			final Map<String, byte[]> files = new java.util.HashMap<>();
+			for (Map.Entry<String, byte[]> entry : assets.entrySet()) {
+				if (entry.getKey().startsWith(prefix)) {
+					files.put(entry.getKey().substring(prefix.length()), entry.getValue());
+				}
+			}
+			out.accept(id, new net.minecraft.server.packs.repository.Pack.ResourcesSupplier() {
+				private EaglerEPKPackResources open(final PackLocationInfo location) {
+					Set<String> namespaces = new HashSet<>(discoverNamespaces(PackType.SERVER_DATA, Set.of(), files));
+					namespaces.addAll(discoverNamespaces(PackType.CLIENT_RESOURCES, Set.of(), files));
+					return new EaglerEPKPackResources(location, net.minecraft.server.packs.resources.ResourceMetadata.EMPTY, namespaces, files);
+				}
+
+				@Override
+				public net.minecraft.server.packs.PackResources openPrimary(final PackLocationInfo location) {
+					return this.open(location);
+				}
+
+				@Override
+				public net.minecraft.server.packs.PackResources openFull(final PackLocationInfo location,
+						final net.minecraft.server.packs.repository.Pack.Metadata metadata) {
+					return this.open(location);
+				}
+			});
+		}
+	}
+
 	private IoSupplier<InputStream> supplierFor(final String key) {
 		final byte[] data = this.assets.get(key);
 		if (data == null) {

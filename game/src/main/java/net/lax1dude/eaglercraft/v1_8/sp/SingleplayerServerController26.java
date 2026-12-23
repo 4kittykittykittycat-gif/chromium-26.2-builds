@@ -87,6 +87,8 @@ public class SingleplayerServerController26 {
 	private static long tickRateReceivedAtMillis = -1L;
 	private static double workerTicksPerSecond;
 	private static boolean workerTickPaused;
+	// Eaglercraft Online: when the world server crashed; 0 = it didn't
+	private static long crashedAtMillis = 0L;
 
 	public static boolean hasWorkerTickRate() {
 		return tickRateReceivedAtMillis >= 0L;
@@ -341,6 +343,7 @@ public class SingleplayerServerController26 {
 	}
 
 	private static void sendWorkerLaunch(String worldName) {
+		eaglercraftonline.EaglercraftOnline.worldOpened(worldName);
 		if(ClientPlatformSingleplayer.isServerWorkerMode()) {
 			String owner = "";
 			try {
@@ -391,9 +394,45 @@ public class SingleplayerServerController26 {
 		}
 	}
 
+	/**
+	 * Eaglercraft Online: a crashed world server never answers again. Without this, Singleplayer waited for it on
+	 * "Starting Integrated Server" until the page was reloaded. Once the player has left the world and seen the report,
+	 * the worker is thrown away and the next world gets a new one. It has a few seconds to finish saving first.
+	 */
+	private static boolean retireCrashedWorker() {
+		if(crashedAtMillis == 0L || pendingCrashReport != null || Minecraft.getInstance().level != null
+				|| !ClientPlatformSingleplayer.canKillWorker()) {
+			return false;
+		}
+		long since = EagRuntime.steadyTimeMillis() - crashedAtMillis;
+		if(since < (state == STATE_FAILED ? 1000L : 10000L)) {
+			return false;
+		}
+		logger.info("Retiring the crashed integrated-server worker");
+		unpublishLANRelay();
+		closeClientBridge();
+		try {
+			ClientPlatformSingleplayer.killWorker();
+		}catch(Throwable t) {
+			logger.warn("Failed to terminate the crashed integrated-server worker");
+			logger.warn(t);
+		}
+		state = STATE_NONE;
+		workerBooted = false;
+		pendingStartServer = null;
+		pendingLocalAddress = null;
+		stopRequestedAtMillis = 0L;
+		crashedAtMillis = 0L;
+		return true;
+	}
+
 	/** Per-frame pump; called from Minecraft.runTick (hosted mode). */
 	public static void runTick() {
 		if(state == STATE_NONE) {
+			return;
+		}
+
+		if(retireCrashedWorker()) {
 			return;
 		}
 
@@ -640,6 +679,7 @@ public class SingleplayerServerController26 {
 				case IPCPacket01StopServer.ID:
 					logger.info("Worker reported the server has stopped");
 					stopRequestedAtMillis = 0L;
+					crashedAtMillis = 0L;
 					pendingLocalAddress = null;
 					closeClientBridge();
 					if(ClientPlatformSingleplayer.canKillWorker()) {
@@ -659,12 +699,14 @@ public class SingleplayerServerController26 {
 			case IPCPacketFFProcessKeepAlive.FAILURE:
 				logger.error("Worker reported a launch failure");
 				stopRequestedAtMillis = 0L;
+				crashedAtMillis = Math.max(1L, EagRuntime.steadyTimeMillis());
 				state = STATE_FAILED;
 				closeClientBridge();
 				break;
 			case IPCPacketFFProcessKeepAlive.EXITED:
 				logger.error("Worker thread has exited");
 				stopRequestedAtMillis = 0L;
+				crashedAtMillis = 0L;
 				state = STATE_NONE;
 				// The worker is gone; a fresh one must re-handshake before it can take a launch.
 				workerBooted = false;
@@ -711,6 +753,7 @@ public class SingleplayerServerController26 {
 			}else {
 				logger.error("Integrated server reported a crash");
 				pendingCrashReport = ((IPCPacket15Crashed) packet).crashReport;
+				crashedAtMillis = Math.max(1L, EagRuntime.steadyTimeMillis());
 			}
 			break;
 		case IPCPacket22LocalWorldReady.ID:

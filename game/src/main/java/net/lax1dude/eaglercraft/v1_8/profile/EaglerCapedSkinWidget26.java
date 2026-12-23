@@ -67,7 +67,7 @@ public class EaglerCapedSkinWidget26 extends AbstractWidget {
 	@Override
 	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
 		if(!this.dragged) {
-			this.rotationY = Mth.clamp((mouseX - (this.getX() + this.getWidth() / 2.0F)) * -0.4F, -70.0F, 70.0F);
+			this.rotationY = Mth.clamp((mouseX - (this.getX() + this.getWidth() / 2.0F)) * 0.4F, -70.0F, 70.0F);
 			this.rotationX = Mth.clamp((mouseY - (this.getY() + this.getHeight() / 4.0F)) * -0.15F, -25.0F, 25.0F);
 		}
 		float scale = FIT_SCALE * this.getHeight() / MODEL_HEIGHT;

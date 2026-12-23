@@ -679,8 +679,7 @@ public class EaglerVFSWorldStorage {
 
 	/**
 	 * Copies the temp-dir datapacks selected on the create screen into the VFS.
-	 * They are stored for later, NOT loaded — see the hosted branch in
-	 * ServerPacksSource.createPackRepository.
+	 * ServerPacksSource.createPackRepository loads them from there.
 	 */
 	public static void copyDatapacksToVFS(String levelId, Path tempDataPackDir) throws IOException {
 		bootFilesystem();
@@ -699,15 +698,46 @@ public class EaglerVFSWorldStorage {
 		}
 	}
 
-	public static void warnIfWorldDatapacksPresent(String levelId) {
+	/**
+	 * Eaglercraft Online: the folder with this world's data packs, or null when it has none. The page has the worlds
+	 * mounted as normal files. The world worker hasn't, so there the packs are copied into its memory first.
+	 */
+	public static Path worldDatapackFolder(String levelId) {
 		bootFilesystem();
-		boolean present;
+		List<String> names;
+		String root = "worlds/" + levelId + "/datapacks/";
 		synchronized(diskLock) {
-			present = !WorldsDB.newVFile("worlds", levelId, "datapacks").listFilenames(true).isEmpty();
+			names = WorldsDB.newVFile("worlds", levelId, "datapacks").listFilenames(true);
 		}
-		if(present) {
-			logger.warn("World \"{}\" has datapacks stored on the VFS, world datapacks are not yet supported in hosted mode and will be ignored!", levelId);
+		names.removeIf(n -> !n.startsWith(root) || n.endsWith("/.eaglerfsdir"));
+		if(names.isEmpty()) {
+			return null;
+		}
+		Path mounted = Path.of("worlds", levelId, "datapacks");
+		if(Files.isDirectory(mounted)) {
+			return mounted;
+		}
+		Path copy = Path.of("world-datapacks", Integer.toHexString(levelId.hashCode()));
+		try {
+			for(String name : names) {
+				byte[] bytes;
+				synchronized(diskLock) {
+					bytes = WorldsDB.newVFile(name).getAllBytes();
+				}
+				if(bytes != null) {
+					Path target = copy.resolve(name.substring(root.length()));
+					Files.createDirectories(target.getParent());
+					Files.write(target, bytes);
+				}
+			}
+			logger.info("World \"{}\" has {} data pack files", levelId, names.size());
+			return copy;
+		}catch(IOException e) {
+			logger.error("Could not read the data packs of world \"{}\"", levelId);
+			logger.error(e);
+			return null;
 		}
 	}
+
 
 }

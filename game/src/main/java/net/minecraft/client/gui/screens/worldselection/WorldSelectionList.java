@@ -12,7 +12,6 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.time.Instant;
-import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
@@ -437,7 +436,7 @@ public class WorldSelectionList extends ObjectSelectionList<WorldSelectionList.E
          String levelIdAndDate = summary.getLevelId();
          long lastPlayed = summary.getLastPlayed();
          if (lastPlayed != -1L) {
-            ZonedDateTime lastPlayedTime = ZonedDateTime.ofInstant(Instant.ofEpochMilli(lastPlayed), ZoneId.systemDefault());
+            ZonedDateTime lastPlayedTime = ZonedDateTime.ofInstant(Instant.ofEpochMilli(lastPlayed), eaglercraftonline.EaglercraftOnlineNet.zone(lastPlayed));
             levelIdAndDate = levelIdAndDate + " (" + WorldSelectionList.DATE_FORMAT.format(lastPlayedTime) + ")";
          }
 

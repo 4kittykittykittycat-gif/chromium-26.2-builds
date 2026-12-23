@@ -67,6 +67,17 @@ public abstract class BuiltInPackSource implements RepositorySource {
    }
 
    protected void populatePackList(final BiConsumer<String, Function<String, Pack>> discoveredPacks) {
+      if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()
+         && net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webAssetMapSupplier != null) {
+         // Eaglercraft Online: the game's files are in memory here, there is no folder to look in
+         net.lax1dude.eaglercraft.v1_8.minecraft.EaglerEPKPackResources.discoverBundled(
+            this.packType.getDirectory() + "/" + this.packDir.getNamespace() + "/" + this.packDir.getPath() + "/",
+            net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webAssetMapSupplier.get(),
+            (packId, resources) -> discoveredPacks.accept(packId, id -> this.createBuiltinPack(id, resources, this.getPackTitle(id)))
+         );
+         return;
+      }
+
       this.vanillaPack.listRawPaths(this.packType, this.packDir, path -> this.discoverPacksInPath(path, discoveredPacks));
    }
 

@@ -101,7 +101,21 @@ public final class RealmHost {
 		if (hosting) close("");
 	}
 
+	private static long closingAt;
+
+	/** Close Realm: guests are told why first, then the realm closes. */
+	public static void closeNicely() {
+		if (!hosting || closingAt != 0L) return;
+		if (streams.isEmpty()) {
+			close("");
+			return;
+		}
+		hostCommand("close");
+		closingAt = System.currentTimeMillis() + 1000L;
+	}
+
 	private static void close(String why) {
+		closingAt = 0L;
 		for (String p : streams.keySet()) control("close:" + p);
 		streams.clear();
 		EaglercraftOnlineNet.call("__eaglercraftOnlineRealmStop", "");
@@ -122,6 +136,10 @@ public final class RealmHost {
 	public static void frame() {
 		if (!hosting) return;
 		if (!SingleplayerServerController26.isWorldReady()) {
+			close("");
+			return;
+		}
+		if (closingAt != 0L && System.currentTimeMillis() >= closingAt) {
 			close("");
 			return;
 		}

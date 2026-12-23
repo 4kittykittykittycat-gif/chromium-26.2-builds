@@ -309,9 +309,9 @@ public class RegistryDataLoader {
          .stream()
          .collect(Collectors.groupingBy(e -> e.getKey().registry(), Collectors.toMap(e -> e.getKey().identifier(), Entry::getValue)));
       errorsByRegistry.entrySet().stream().sorted(Entry.comparingByKey()).forEach(registryEntry -> {
-         errorPrinter.printf(Locale.ROOT, "> Errors in registry %s:%n", registryEntry.getKey());
+         errorPrinter.printf(Locale.ROOT, "> Errors in registry %s:\n", registryEntry.getKey());
          registryEntry.getValue().entrySet().stream().sorted(Entry.comparingByKey()).forEach(elementError -> {
-            errorPrinter.printf(Locale.ROOT, ">> Errors in element %s:%n", elementError.getKey());
+            errorPrinter.printf(Locale.ROOT, ">> Errors in element %s:\n", elementError.getKey());
             elementError.getValue().printStackTrace(errorPrinter);
          });
       });

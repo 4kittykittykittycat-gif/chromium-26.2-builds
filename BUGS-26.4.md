@@ -50,52 +50,52 @@ Each one: what happens, how to make it happen, the cause, the fix, and the build
 **Fix:** the exact Java steps in `StreamCryptoUtils`. The 1.20 chat's TRandom has the same gap.
 **Checked again in:** U5, build 51228139045: joined Mojang's 26.4 server in online mode, chatted, left (server test)
 
-## 264-09 | fixed, not checked yet | worlds
+## 264-09 | fixed | worlds
 **What:** closing the tab without "Save and Quit" lost up to 5 minutes: blocks were kept, but the inventory and where you stood weren't.
 **Cause:** players are only written in the full save, every 5 minutes.
 **Fix:** in the browser the full save runs every 30 seconds.
-**Checked again in:** -
+**Checked again in:** U5, build 795837d7
 
-## 264-10 | fixed, not checked yet | worlds
+## 264-10 | fixed | worlds
 **What:** closing the tab or reloading in your own world didn't ask anything.
 **Fix:** the browser asks "Leave site?" while you are in your own world. Not on servers, not in the menus.
-**Checked again in:** -
+**Checked again in:** U5, build 795837d7
 
-## 264-11 | fixed, not checked yet | crash
+## 264-11 | fixed | crash
 **What:** the game crashes ("dereferencing a null pointer") while you type a command. The unchanged base does it too.
 **How:** in a world, type `/execute if items entity @s container.* diamond`. It stops at "cont".
 **Cause:** the commands screen keeps names in a Guava map with weak values. When the browser has cleaned up one of them, Guava calls a method that isn't in the build. The kit already works around this in `ResourceKey`, but not in `PlaceholderRegistries` and `EncoderCache` (item data).
 **Fix:** normal maps in `PlaceholderRegistries`, no `softValues()` in `EncoderCache` (it is limited to 512 entries anyway). 26.2 doesn't have `PlaceholderRegistries`.
-**Checked again in:** -
+**Checked again in:** U5, build 795837d7
 
-## 264-12 | fixed, not checked yet | worlds
+## 264-12 | fixed | worlds
 **What:** your own worlds stay at 2 chunks of view and simulation distance, whatever Video Settings says. The unchanged base has it too.
 **Cause:** the game starts a world with 2 chunks so you get in fast, and `terrainReady()` lifts that limit. In 26.4 nothing called it any more.
 **Fix:** `LevelLoadingScreen` calls it when the terrain is ready, like 26.2.
-**Checked again in:** -
+**Checked again in:** U5, build 795837d7: markers at 24, 40 and 56 blocks all visible at 4 chunks
 
-## 264-13 | fixed, not checked yet | worlds
+## 264-13 | fixed | worlds
 **What:** the same world can be opened in two tabs. Both save, and that can ruin it.
 **How:** open a world, open the game in a second tab, open the same world.
 **Cause:** the world's lock file doesn't exist in a browser; the check only knew its own tab.
 **Fix:** a browser lock (Web Locks) per world. The other tab shows Java's "Locked by another running instance of Minecraft" and can't play, edit or delete it. The lock is gone when the tab closes or crashes.
-**Checked again in:** -
+**Checked again in:** U5, build 795837d7
 
-## 264-14 | fixed, not checked yet | settings
+## 264-14 | fixed | settings
 **What:** Options > Resource Packs does nothing.
 **Cause:** the screen watches the pack folder for changes, which browsers can't do ("newWatchService is a link-only stub"). 26.2's browser version of this screen never made it into the 26.4 kit.
 **Fix:** 26.2's importer, with these changes: the button is "Open Pack Folder" and opens the computer's file window, zips can be dragged in, plain reasons when a file is refused, no number behind the name, and packs are stored in `v264_resourcePacks` instead of with the worlds.
-**Checked again in:** -
+**Checked again in:** U5, build 4b738844: small, 50 MB, broken, no pack, no zip, cancel, drag in, delete, order, after a restart, inside a world
 
-## 264-15 | fixed, not checked yet | worlds
+## 264-15 | fixed | worlds
 **What:** no warning when the browser blocks storage (worlds are gone when the tab closes) or when storage is almost full.
 **Fix:** a message before you pick a world when storage is blocked, and one in chat when less than 50 MB is left.
-**Checked again in:** -
+**Checked again in:** U5, build 795837d7
 
-## 264-16 | fixed, not checked yet | menu
+## 264-16 | fixed | menu
 **What:** the time in the world list, chat reports and screenshot names is UTC, not your own time.
 **Fix:** the browser's time zone.
-**Checked again in:** -
+**Checked again in:** U5, build 795837d7
 
 ## 264-17 | fixed, not checked yet | menu
 **What:** Edit World > "Open World Folder" does nothing.
@@ -107,50 +107,55 @@ Each one: what happens, how to make it happen, the cause, the fix, and the build
 **Cause:** the 26.4 kit's renderer isn't connected to the workers; most of their code isn't in the kit.
 **Checked again in:** -
 
-## 264-19 | fixed, not checked yet | worlds
+## 264-19 | fixed | worlds
 **What:** Create New World > More > Experiments and Data Packs throw you back to the title: "Failed to copy packs". And data packs were stored with the world but never loaded. 26.2 has the same code.
 **Cause:** the screens want a temp folder, and there was no `/tmp` in the browser. The world server only knew the built-in packs.
 **Fix:** a temp folder, emptied at every start. The world server loads the packs from `worlds/<name>/datapacks`. Re-Create World keeps them.
-**Checked again in:** -
+**Checked again in:** U5, build e2806c72: a data pack with a function that runs on load, and an experiment
 
-## 264-20 | fixed, not checked yet | realms
+## 264-20 | fixed | realms
 **What:** opening a realm always waits 5 seconds and then uses the slower backup connection.
 **Cause:** the login library replaces the browser's `WebSocket` with its own, and the direct connection to the Realms hub went through that one. It never connects.
 **Fix:** the page keeps the browser's own `WebSocket` before the library loads, and uses it for the hub.
-**Checked again in:** -
+**Checked again in:** U5, build e2806c72: the code shows after 1.2 s
 
-## 264-21 | fixed, not checked yet | realms, servers
+## 264-21 | fixed | realms, servers
 **What:** unclear messages. A guest was cut off without a reason when the host closed the realm. Failed connections said things like "Relay WebSocket disconnected: closed normally without a server reason (code 1000)".
 **Fix:** guests see "The host closed the realm." The other messages are in plain words, the technical text is in the log.
-**Checked again in:** -
+**Checked again in:** U5, build e2806c72
 
-## 264-22 | fixed, not checked yet | mouse
+## 264-22 | fixed | mouse
 **What:** after a server's resource pack has loaded, the camera doesn't move and nothing says why.
 **Cause:** browsers only capture the mouse shortly after a click.
 **Fix:** "Click to keep playing" shows whenever the game wants the mouse and doesn't have it, like in 26.2.
-**Checked again in:** -
+**Checked again in:** U5, build e2806c72
 
-## 264-23 | fixed, not checked yet | worlds
+## 264-23 | fixed | worlds
 **What:** a world with a data pack that has functions crashes while loading: "CompletableFuture observed before completion".
 **Cause:** the browser's CompletableFuture runs callbacks from a queue. `join()` inside a callback gave up although the step it waited for was next in that queue. 26.2 has the same class.
 **Fix:** `join()` and `get()` run the queue first.
-**Checked again in:** -
+**Checked again in:** U5, build e2806c72
 
-## 264-24 | fixed, not checked yet | settings
+## 264-24 | fixed | settings
 **What:** "Default" is red in Resource Packs and Data Packs, as if it were for another version.
 **Cause:** the page's `pack.mcmeta` still has 26.2's number (88 instead of 104).
 **Fix:** the game's own data comes first, like the text "The default look and feel of Minecraft".
-**Checked again in:** -
+**Checked again in:** U5, build e2806c72
 
-## 264-25 | fixed, not checked yet | worlds
+## 264-25 | fixed | worlds
 **What:** the Experiments screen is empty. Java 26.4 has three: villager trades, minecarts, redstone.
 **Cause:** the browser build couldn't look for packs inside the game's own files.
 **Fix:** it can now.
-**Checked again in:** -
+**Checked again in:** U5, build e2806c72: all three listed, redstone turned on
 
-## 264-26 | fixed, not checked yet | worlds, freeze
+## 264-26 | fixed | worlds, freeze
 **What:** after a world has crashed, Singleplayer hangs on "Starting Integrated Server" until the page is reloaded. Cancel is grey.
 **How:** let a world crash (for example with the data pack from 264-23), press Continue, open Singleplayer.
 **Cause:** the crashed world server was kept and never answers.
 **Fix:** it is thrown away once you're back in the menu, and the next world gets a new one. Cancel works after 6 seconds.
+**Checked again in:** U5, build e2806c72
+
+## 264-27 | fixed, not checked yet | worlds
+**What:** Safe Mode for a world with a broken data pack crashes the world: only the page knew about it, not the world server. The report window also covered the text and half the button, and the reason was hidden by "Unknown format conversion: n".
+**Fix:** the world server falls back to Safe Mode too. The window sits between the text and the button. The reason shows.
 **Checked again in:** -

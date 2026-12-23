@@ -63,6 +63,7 @@ jobs:
           python3 client/patch/fixes_u7.py workspace
           python3 client/patch/fixes_u8.py workspace
           python3 client/patch/fixes_u10.py workspace
+          python3 client/patch/fixes_u12.py workspace
 
       - name: Compile
         working-directory: workspace
@@ -136,6 +137,7 @@ jobs:
           python3 client/patch/fixes_u7.py workspace
           python3 client/patch/fixes_u8.py workspace
           python3 client/patch/fixes_u10.py workspace
+          python3 client/patch/fixes_u12.py workspace
 
       - name: Reuse an earlier link of the same sources
         id: cached
@@ -211,6 +213,7 @@ jobs:
           python3 client/patch/fixes_u7.py workspace
           python3 client/patch/fixes_u8.py workspace
           python3 client/patch/fixes_u10.py workspace
+          python3 client/patch/fixes_u12.py workspace
 
       - name: Linked client
         uses: actions/cache/restore@v4

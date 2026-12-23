@@ -166,7 +166,12 @@ public class ClientLevel extends Level implements BlockAndTintGetter, CacheSlot.
       cache.put(BiomeColors.WATER_COLOR_RESOLVER, new BlockTintCache(pos -> this.calculateBlockTint(pos, BiomeColors.WATER_COLOR_RESOLVER)));
    });
    private final ClientChunkCache chunkSource;
-   private final Deque<Runnable> lightUpdateQueue = Queues.newArrayDeque();
+   private final it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap lightUpdatesPerChunk = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
+
+   private record QueuedLight(long chunk, Runnable update) {
+   }
+
+   private final Deque<ClientLevel.QueuedLight> lightUpdateQueue = Queues.newArrayDeque();
    private int serverSimulationDistance;
    private final BlockStatePredictionHandler blockStatePredictionHandler = new BlockStatePredictionHandler();
    private final Set<BlockEntity> globallyRenderedBlockEntities = new ReferenceOpenHashSet();
@@ -199,6 +204,7 @@ public class ClientLevel extends Level implements BlockAndTintGetter, CacheSlot.
    }
 
    public void setServerVerifiedBlockState(final BlockPos pos, final BlockState blockState, final @Block.UpdateFlags int updateFlag) {
+      this.applyQueuedLight(pos);
       if (!this.blockStatePredictionHandler.updateKnownServerState(pos, blockState)) {
          super.setBlock(pos, blockState, updateFlag, 512);
       }
@@ -221,6 +227,7 @@ public class ClientLevel extends Level implements BlockAndTintGetter, CacheSlot.
 
    @Override
    public boolean setBlock(final BlockPos pos, final BlockState blockState, final @Block.UpdateFlags int updateFlags, final int updateLimit) {
+      this.applyQueuedLight(pos);
       if (this.blockStatePredictionHandler.isPredicting()) {
          BlockState oldState = this.getBlockState(pos);
          boolean success = super.setBlock(pos, blockState, updateFlags, updateLimit);
@@ -271,8 +278,62 @@ public class ClientLevel extends Level implements BlockAndTintGetter, CacheSlot.
       return environmentAttributes;
    }
 
-   public void queueLightUpdate(final Runnable update) {
-      this.lightUpdateQueue.add(update);
+   public void queueLightUpdate(final int chunkX, final int chunkZ, final Runnable update) {
+      long chunk = lightChunkKey(chunkX, chunkZ);
+      this.lightUpdateQueue.add(new ClientLevel.QueuedLight(chunk, update));
+      this.lightUpdatesPerChunk.addTo(chunk, 1);
+   }
+
+   private static long lightChunkKey(final int chunkX, final int chunkZ) {
+      return (long)chunkX & 4294967295L | ((long)chunkZ & 4294967295L) << 32;
+   }
+
+   private void lightUpdateDone(final long chunk) {
+      if (this.lightUpdatesPerChunk.addTo(chunk, -1) <= 1) {
+         this.lightUpdatesPerChunk.remove(chunk);
+      }
+   }
+
+   /**
+    * Eaglercraft Online: only a few light packets are taken per frame. A block that changes while its chunk still
+    * waits for its light would start that section at zero light, and the server never sends the light again, so the
+    * section stays black. The light of the chunk and its neighbors goes first (a block opens sections there too).
+    */
+   private void applyQueuedLight(final BlockPos pos) {
+      if (this.lightUpdatesPerChunk == null || this.lightUpdatesPerChunk.isEmpty()) {
+         return;
+      }
+
+      int chunkX = pos.getX() >> 4;
+      int chunkZ = pos.getZ() >> 4;
+
+      for (int x = chunkX - 1; x <= chunkX + 1; x++) {
+         for (int z = chunkZ - 1; z <= chunkZ + 1; z++) {
+            long chunk = lightChunkKey(x, z);
+            if (this.lightUpdatesPerChunk.containsKey(chunk)) {
+               this.applyQueuedLight(chunk);
+            }
+         }
+      }
+   }
+
+   private void applyQueuedLight(final long chunk) {
+      java.util.List<Runnable> updates = new java.util.ArrayList<>();
+      java.util.Iterator<ClientLevel.QueuedLight> queue = this.lightUpdateQueue.iterator();
+
+      while (queue.hasNext()) {
+         ClientLevel.QueuedLight queued = queue.next();
+         if (queued.chunk() == chunk) {
+            updates.add(queued.update());
+            queue.remove();
+         }
+      }
+
+      this.lightUpdatesPerChunk.remove(chunk);
+
+      for (Runnable update : updates) {
+         update.run();
+      }
    }
 
    public void pollLightUpdates() {
@@ -280,12 +341,13 @@ public class ClientLevel extends Level implements BlockAndTintGetter, CacheSlot.
       int lightUpdatesPerFrame = size < 1000 ? Math.max(10, size / 10) : size;
 
       for (int i = 0; i < lightUpdatesPerFrame; i++) {
-         Runnable update = this.lightUpdateQueue.poll();
+         ClientLevel.QueuedLight update = this.lightUpdateQueue.poll();
          if (update == null) {
             break;
          }
 
-         update.run();
+         this.lightUpdateDone(update.chunk());
+         update.update().run();
       }
    }
 

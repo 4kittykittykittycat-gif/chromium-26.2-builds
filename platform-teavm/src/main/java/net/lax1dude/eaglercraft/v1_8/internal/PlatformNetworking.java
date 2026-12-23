@@ -155,7 +155,7 @@ public class PlatformNetworking {
 		function identityMatches() {
 			return typeof prepared === 'function' && prepared(uuid);
 		}
-		if (!/^[0-9a-f]{32}$/.test(uuid) || !/^-?[0-9a-f]{1,40}$/.test(digest)) {
+		if (!/^[0-9a-f]{32}$/.test(uuid) || !/^(-?[0-9a-f]{1,40}|[0-9A-Va-v]{40})$/.test(digest)) {
 			callback('Invalid Minecraft session join request.'); return;
 		}
 		if (!identityMatches() || typeof a.yggToken !== 'string' || !a.yggToken) {

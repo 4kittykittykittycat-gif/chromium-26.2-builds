@@ -613,13 +613,22 @@ public class CreateWorldScreen extends Screen {
       return Optional.empty();
    }
 
-   public static Path createTempDataPackDirFromExistingWorld(final Path sourcePackDir, final Minecraft minecraft) {
+   public static Path createTempDataPackDirFromExistingWorld(final Path worldPackDir, final Minecraft minecraft) {
+      Path sourcePackDir = worldPackDir;
       if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
-         // Eagler: the real-FS datapacks dir doesn't exist for VFS worlds and world
-         // datapacks aren't supported in hosted mode yet — recreate without them
-         return null;
+         // Eaglercraft Online: browser worlds keep their data packs in worlds/<name>/datapacks
+         sourcePackDir = net.lax1dude.eaglercraft.v1_8.sp.server.EaglerVFSWorldStorage.worldDatapackFolder(
+            worldPackDir.toAbsolutePath().normalize().getParent().getFileName().toString()
+         );
+         if (sourcePackDir == null) {
+            return null;
+         }
       }
 
+      return copyToTempDataPackDir(sourcePackDir, minecraft);
+   }
+
+   private static Path copyToTempDataPackDir(final Path sourcePackDir, final Minecraft minecraft) {
       MutableObject<Path> tempDataPackDir = new MutableObject();
 
       try (Stream<Path> dataPackContents = Files.walk(sourcePackDir)) {
@@ -648,17 +657,6 @@ public class CreateWorldScreen extends Screen {
    }
 
    private @Nullable Pair<Path, PackRepository> getDataPackSelectionSettings(final WorldDataConfiguration dataConfiguration) {
-      if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
-         // Eaglercraft Online: a browser has no temp folder, and worlds only load the built-in packs (experiments) here
-         if (this.tempDataPackRepository == null) {
-            this.tempDataPackRepository = new PackRepository(new ServerPacksSource(this.packValidator));
-            this.tempDataPackRepository.reload();
-         }
-
-         this.tempDataPackRepository.setSelected(dataConfiguration.dataPacks().getEnabled());
-         return Pair.of(Path.of("datapacks"), this.tempDataPackRepository);
-      }
-
       Path dataPackDir = this.getOrCreateTempDataPackDir();
       if (dataPackDir != null) {
          if (this.tempDataPackRepository == null) {
@@ -764,18 +762,13 @@ public class CreateWorldScreen extends Screen {
                .width(210)
                .build()
          );
-         Button dataPacks = helper.addChild(
+         helper.addChild(
             Button.builder(
                   DATA_PACKS_LABEL, b -> CreateWorldScreen.this.openDataPackSelectionScreen(CreateWorldScreen.this.uiState.getSettings().dataConfiguration())
                )
                .width(210)
                .build()
          );
-         if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
-            // Eaglercraft Online: the browser's world server can't load them yet; before, picking one did nothing
-            dataPacks.active = false;
-            dataPacks.setTooltip(Tooltip.create(Component.literal("Data packs don't work in the browser version yet")));
-         }
       }
 
       private void openGameRulesScreen() {

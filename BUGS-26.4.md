@@ -84,7 +84,7 @@ Each one: what happens, how to make it happen, the cause, the fix, and the build
 ## 264-14 | fixed, not checked yet | settings
 **What:** Options > Resource Packs does nothing.
 **Cause:** the screen watches the pack folder for changes, which browsers can't do ("newWatchService is a link-only stub"). 26.2's browser version of this screen never made it into the 26.4 kit.
-**Fix:** 26.2's version: Import Pack (ZIP), progress, delete.
+**Fix:** 26.2's importer, with these changes: the button is "Open Pack Folder" and opens the computer's file window, zips can be dragged in, plain reasons when a file is refused, no number behind the name, and packs are stored in `v264_resourcePacks` instead of with the worlds.
 **Checked again in:** -
 
 ## 264-15 | fixed, not checked yet | worlds
@@ -108,7 +108,13 @@ Each one: what happens, how to make it happen, the cause, the fix, and the build
 **Checked again in:** -
 
 ## 264-19 | fixed, not checked yet | worlds
-**What:** Create New World > More > Experiments (and Data Packs) throws you back to the title: "Failed to copy packs". 26.2 has the same code.
-**Cause:** the screen wants a temp folder, and there is no `/tmp` in a browser.
-**Fix:** Experiments uses the built-in packs without a temp folder. Data Packs is greyed out and says why: the browser's world server never loaded them.
+**What:** Create New World > More > Experiments and Data Packs throw you back to the title: "Failed to copy packs". And data packs were stored with the world but never loaded. 26.2 has the same code.
+**Cause:** the screens want a temp folder, and there was no `/tmp` in the browser. The world server only knew the built-in packs.
+**Fix:** a temp folder, emptied at every start. The world server loads the packs from `worlds/<name>/datapacks`. Re-Create World keeps them.
+**Checked again in:** -
+
+## 264-20 | fixed, not checked yet | realms
+**What:** opening a realm always waits 5 seconds and then uses the slower backup connection.
+**Cause:** the login library replaces the browser's `WebSocket` with its own, and the direct connection to the Realms hub went through that one. It never connects.
+**Fix:** the page keeps the browser's own `WebSocket` before the library loads, and uses it for the hub.
 **Checked again in:** -

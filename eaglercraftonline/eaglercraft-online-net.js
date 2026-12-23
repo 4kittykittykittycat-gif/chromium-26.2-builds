@@ -7,6 +7,7 @@
 	"use strict";
 	if (window.__eaglercraftOnlineNet262) return;
 	window.__eaglercraftOnlineNet262 = true;
+	window.__eaglercraftOnlineSocket = window.WebSocket; // the browser's own: the login library, which loads next, replaces window.WebSocket
 	function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 	function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
 	function norm(u) { return String(u || "").toLowerCase().replace(/\/+$/, ""); }
@@ -70,6 +71,20 @@
 	}, 20000);
 	// each warning is given once
 	window.__eaglercraftOnlineStorage = function (want) { if (storage !== want) return ""; storage = "said"; return "1"; };
+
+	// Packs dragged into the window (Resource Packs and Data Packs). Anywhere else a dropped file must not replace the game.
+	var dropped = window.__eaglercraftOnlineDroppedFiles = [], dropWanted = false;
+	window.addEventListener("dragover", function (e) { e.preventDefault(); });
+	window.addEventListener("drop", function (e) {
+		e.preventDefault();
+		var f = (e.dataTransfer && e.dataTransfer.files) || [];
+		if (dropWanted) for (var i = 0; i < f.length; i++) dropped.push(f[i]);
+	});
+	window.__eaglercraftOnlineDrop = function (v) {
+		dropWanted = v === "1";
+		if (!dropWanted) dropped.length = 0;
+		return dropped.length ? "1" : "";
+	};
 
 	// minutes east of UTC at that moment, for dates in the world list and chat
 	window.__eaglercraftOnlineZone = function (ms) { return -new Date(+ms).getTimezoneOffset(); };
@@ -340,7 +355,7 @@
 	function openDirect() {
 		return new Promise(function (resolve) {
 			var ws, t;
-			try { ws = new WebSocket("wss://" + REALMS_HUB + "/realm"); } catch (e) { return resolve(null); }
+			try { ws = new (window.__eaglercraftOnlineSocket || WebSocket)("wss://" + REALMS_HUB + "/realm"); } catch (e) { return resolve(null); }
 			ws.binaryType = "arraybuffer";
 			t = setTimeout(function () { try { ws.close(); } catch (e) { } resolve(null); }, 5000);
 			ws.onopen = function () { clearTimeout(t); resolve(ws); };

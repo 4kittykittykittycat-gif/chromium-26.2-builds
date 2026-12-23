@@ -132,15 +132,15 @@ def pack(tag, url, sha, tabs):
     s = Server("pack-" + tag, 25570, False, f"resource-pack={url.replace(':', chr(92) + ':')}\nresource-pack-sha1={sha}\n"); globals()["off"] = s; s.wait("Done (", 240)
     at = len(s.text()); click(640, 593, 2)
     for i in range(30): key("Backspace", .03)
-    typ("offline.test"); key("Enter", 9); shot(f"15-{tag}-question")
+    typ(tag + ".test"); key("Enter", 9); shot(f"15-{tag}-question")
     for i in range(tabs): key("Tab", .4)
     key("Enter", 1); ok = s.wait("joined the game", 60, at); wait(10)
     s.say("execute at maz_35 run fill ~-8 ~-1 ~-8 ~8 ~-1 ~8 stone"); s.say("execute as maz_35 at maz_35 run tp @s ~ ~ ~ 0 60"); wait(9); shot(f"15-{tag}-world")
     v = pink(); print("pink", tag, round(v, 2), flush=True); ok2 = leave(s, f"15-{tag}"); return ok and ok2, v
 U = "http://127.0.0.1:8123/"
-ok, v = pack("no", U + "pack.zip", sha, 2); check("server pack: No keeps the normal look", ok and v < .1)
-ok, v = pack("yes", U + "pack.zip", sha, 1); check("server pack: Yes loads it", ok and v > .3)
-ok, v = pack("broken", U + "nothere.zip", "0" * 40, 1); check("server pack: a failed download still lets you play", ok and v < .1)
+ok, v = pack("no", U + "pack.zip", sha, 1); check("server pack: No keeps the normal look", ok and v < .1)
+ok, v = pack("yes", U + "pack.zip", sha, 2); check("server pack: Yes loads it", ok and v > .3)
+ok, v = pack("broken", U + "nothere.zip", "0" * 40, 2); check("server pack: a failed download still lets you play", ok and v < .1)
 
 # the encrypted login: a pretend account in this page only
 start(False); click(640, 605, 9); click(640, 425, 6); shot("19-servers")

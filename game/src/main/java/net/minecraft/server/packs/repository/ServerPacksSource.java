@@ -92,9 +92,12 @@ public class ServerPacksSource extends BuiltInPackSource {
 
    public static PackRepository createPackRepository(final LevelStorageSource.LevelStorageAccess levelSourceAccess) {
       if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
-         // Eagler: world datapacks are not loadable from the VFS yet — built-in
-         // packs only (a warning is logged when the world has stored datapacks)
-         net.lax1dude.eaglercraft.v1_8.sp.server.EaglerVFSWorldStorage.warnIfWorldDatapacksPresent(levelSourceAccess.getLevelId());
+         // Eaglercraft Online: the world's own data packs, when it has any
+         java.nio.file.Path datapacks = net.lax1dude.eaglercraft.v1_8.sp.server.EaglerVFSWorldStorage.worldDatapackFolder(levelSourceAccess.getLevelId());
+         if (datapacks != null) {
+            return createPackRepository(datapacks, levelSourceAccess.parent().getWorldDirValidator());
+         }
+
          return new PackRepository(new ServerPacksSource(levelSourceAccess.parent().getWorldDirValidator()));
       }
 

@@ -467,12 +467,22 @@ public class PlatformApplication {
 					}
 				}
 			});
+			if(takeDroppedFile(inputElement)) { // Eaglercraft Online: a file dragged into the window
+				fileChooserElement = null;
+				getFileChooserResult(inputElement, FileChooserCallbackImpl.instance);
+				return;
+			}
 			parentEl().appendChild(inputElement);
 			// Keep this inside the button event's user-activation window. Delaying the
 			// click causes current Chromium builds to silently block the file picker.
 			inputElement.click();
 		}
 	}
+
+	@JSBody(params = { "inputElement" }, script =
+			"try { var f = window.__eaglercraftOnlineDroppedFiles; if(!f || !f.length) return false;"
+			+ "var d = new DataTransfer(); d.items.add(f.shift()); inputElement.files = d.files; return true; } catch(e) { return false; }")
+	private static native boolean takeDroppedFile(HTMLInputElement inputElement);
 
 	public static boolean fileChooserHasResult() {
 		return fileChooserHasResult;

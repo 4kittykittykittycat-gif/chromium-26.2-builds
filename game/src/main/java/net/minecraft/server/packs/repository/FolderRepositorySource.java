@@ -60,7 +60,12 @@ public class FolderRepositorySource implements RepositorySource {
 
    private PackLocationInfo createDiscoveredFilePackInfo(final Path content) {
       String name = nameFromPath(content);
-      return new PackLocationInfo("file/" + name, Component.literal(name), this.packSource, Optional.empty());
+      String title = name;
+      if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
+         title = name.replaceFirst("-[0-9a-f]{1,8}$", ""); // Eaglercraft Online: imported packs get a number in the folder name, don't show it
+      }
+
+      return new PackLocationInfo("file/" + name, Component.literal(title), this.packSource, Optional.empty());
    }
 
    public static void discoverPacks(final Path folder, final DirectoryValidator validator, final BiConsumer<Path, Pack.ResourcesSupplier> result) throws IOException {

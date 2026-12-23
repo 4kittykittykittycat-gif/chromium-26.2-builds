@@ -286,8 +286,14 @@ public class PlatformRuntime {
 		try {
 			IEaglerFilesystem gameFilesystem = Filesystem.getHandleFor(getClientConfigAdapter().getWorldsDB());
 			gameDirectoryFilesystem = gameFilesystem;
+			// Eaglercraft Online: Files.createTempDirectory needs /tmp (Create New World > More), empty at every start
+			gameFilesystem.eaglerDeleteRecursive("tmp");
+			ByteBuffer marker = allocateByteBuffer(0);
+			gameFilesystem.eaglerWrite("tmp/.eaglerfsdir", marker);
+			freeByteBuffer(marker);
 			org.teavm.runtime.fs.VirtualFileSystemProvider.setInstance(
-					new net.lax1dude.eaglercraft.v1_8.internal.teavm.EaglerVirtualFilesystem(gameFilesystem));
+					new net.lax1dude.eaglercraft.v1_8.internal.teavm.EaglerVirtualFilesystem(
+							new net.lax1dude.eaglercraft.v1_8.internal.teavm.RoutedFilesystem(gameFilesystem, resourcePackFilesystem)));
 			logger.info("Game directory filesystem mounted: {}", gameFilesystem.getInternalDBName());
 		}catch(Throwable t) {
 			logger.error("Failed to mount the persistent filesystem — worlds/options will NOT survive reloads!");

@@ -1,0 +1,1980 @@
+diff --git a/game/src/main/java/net/lax1dude/eaglercraft/v1_8/minecraft/EaglerEPKPackResources.java b/game/src/main/java/net/lax1dude/eaglercraft/v1_8/minecraft/EaglerEPKPackResources.java
+index 41698852..6d512fd0 100644
+--- a/game/src/main/java/net/lax1dude/eaglercraft/v1_8/minecraft/EaglerEPKPackResources.java
++++ b/game/src/main/java/net/lax1dude/eaglercraft/v1_8/minecraft/EaglerEPKPackResources.java
+@@ -73,6 +73,48 @@ public class EaglerEPKPackResources implements PackResources {
+ 		this.assets = assets;
+ 	}
+ 
++	/**
++	 * Eaglercraft Online: the packs inside the game's own files (the experiments). root is like
++	 * "data/minecraft/datapacks/"; each folder below it with a pack.mcmeta is one pack.
++	 */
++	public static void discoverBundled(final String root, final Map<String, byte[]> assets,
++			final java.util.function.BiConsumer<String, net.minecraft.server.packs.repository.Pack.ResourcesSupplier> out) {
++		for (String key : assets.keySet()) {
++			if (!key.startsWith(root) || !key.endsWith("/pack.mcmeta")) {
++				continue;
++			}
++			final String id = key.substring(root.length(), key.length() - "/pack.mcmeta".length());
++			if (id.isEmpty() || id.indexOf('/') >= 0) {
++				continue;
++			}
++			final String prefix = root + id + "/";
++			final Map<String, byte[]> files = new java.util.HashMap<>();
++			for (Map.Entry<String, byte[]> entry : assets.entrySet()) {
++				if (entry.getKey().startsWith(prefix)) {
++					files.put(entry.getKey().substring(prefix.length()), entry.getValue());
++				}
++			}
++			out.accept(id, new net.minecraft.server.packs.repository.Pack.ResourcesSupplier() {
++				private EaglerEPKPackResources open(final PackLocationInfo location) {
++					Set<String> namespaces = new HashSet<>(discoverNamespaces(PackType.SERVER_DATA, Set.of(), files));
++					namespaces.addAll(discoverNamespaces(PackType.CLIENT_RESOURCES, Set.of(), files));
++					return new EaglerEPKPackResources(location, null, namespaces, files);
++				}
++
++				@Override
++				public net.minecraft.server.packs.PackMetadataResources openMetadata(final PackLocationInfo location) {
++					return this.open(location);
++				}
++
++				@Override
++				public java.util.stream.Stream<PackResources> openResources(final PackLocationInfo location,
++						final net.minecraft.server.packs.repository.Pack.Metadata metadata) {
++					return java.util.stream.Stream.of(this.open(location));
++				}
++			});
++		}
++	}
++
+ 	private IoSupplier<InputStream> supplierFor(final String key) {
+ 		final byte[] data = this.assets.get(key);
+ 		if (data == null) {
+@@ -120,6 +162,11 @@ public class EaglerEPKPackResources implements PackResources {
+ 
+ 	@Override
+ 	public <T> T getMetadataSection(final MetadataSectionType<T> type) throws java.io.IOException {
++		// Eaglercraft Online: the game's own data first. The file still has 26.2's pack number, which made Default red.
++		T own = this.builtInMetadata == null ? null : this.builtInMetadata.getSection(type).orElse(null);
++		if (own != null) {
++			return own;
++		}
+ 		if (this.resourceMetadata == null) {
+ 			IoSupplier<InputStream> meta = this.getRootResource("pack.mcmeta");
+ 			if (meta == null) {
+@@ -130,7 +177,7 @@ public class EaglerEPKPackResources implements PackResources {
+ 				}
+ 			}
+ 		}
+-		return this.resourceMetadata.getSection(type).orElseGet(() -> this.builtInMetadata.getSection(type).orElse(null));
++		return this.resourceMetadata == null ? null : this.resourceMetadata.getSection(type).orElse(null);
+ 	}
+ 
+ 	@Override
+diff --git a/game/src/main/java/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget26.java b/game/src/main/java/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget26.java
+index c81b19d0..3b247e71 100644
+--- a/game/src/main/java/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget26.java
++++ b/game/src/main/java/net/lax1dude/eaglercraft/v1_8/profile/EaglerCapedSkinWidget26.java
+@@ -70,7 +70,7 @@ public class EaglerCapedSkinWidget26 extends AbstractWidget {
+       int mouseY = graphics.mouseY();
+       float a = graphics.partialTicks();
+ 		if(!this.dragged) {
+-			this.rotationY = Math.clamp((mouseX - (this.getX() + this.getWidth() / 2.0F)) * -0.4F, -70.0F, 70.0F);
++			this.rotationY = Math.clamp((mouseX - (this.getX() + this.getWidth() / 2.0F)) * 0.4F, -70.0F, 70.0F);
+ 			this.rotationX = Math.clamp((mouseY - (this.getY() + this.getHeight() / 4.0F)) * -0.15F, -25.0F, 25.0F);
+ 		}
+ 		float scale = FIT_SCALE * this.getHeight() / MODEL_HEIGHT;
+diff --git a/game/src/main/java/net/lax1dude/eaglercraft/v1_8/profile/EaglerProfileScreen26.java b/game/src/main/java/net/lax1dude/eaglercraft/v1_8/profile/EaglerProfileScreen26.java
+index ebacd8b4..63f93d9a 100644
+--- a/game/src/main/java/net/lax1dude/eaglercraft/v1_8/profile/EaglerProfileScreen26.java
++++ b/game/src/main/java/net/lax1dude/eaglercraft/v1_8/profile/EaglerProfileScreen26.java
+@@ -57,6 +57,7 @@ public class EaglerProfileScreen26 extends Screen {
+ 
+ 	protected int selectedSlot;
+ 	private boolean newSkinWaitSteveOrAlex = false;
++	private boolean skinWasLocked;
+ 
+ 	public EaglerProfileScreen26(Screen parent) {
+ 		super(Component.translatableWithFallback("editProfile.title", "Edit Profile"));
+@@ -87,6 +88,20 @@ public class EaglerProfileScreen26 extends Screen {
+ 		}
+ 	}
+ 
++	/**
++	 * Eaglercraft Online: an account brings its own skin, and it can arrive while this screen is open. Follow it, instead
++	 * of putting back the skin that was chosen when the screen was opened.
++	 */
++	private void followAccountSkin() {
++		if(eaglercraftonline.EaglercraftOnlineAccounts.skinLocked()) {
++			int slot = EaglerProfile.presetSkinId == -1 ? EaglerProfile.customSkinId
++					: (EaglerProfile.presetSkinId + EaglerProfile.customSkins.size());
++			if(slot >= 0 && slot < totalSlots()) {
++				this.selectedSlot = slot;
++			}
++		}
++	}
++
+ 	private int totalSlots() {
+ 		return EaglerProfile.customSkins.size() + DefaultSkins.defaultSkinsMap.length;
+ 	}
+@@ -139,6 +154,8 @@ public class EaglerProfileScreen26 extends Screen {
+ 
+ 	@Override
+ 	protected void init() {
++		this.followAccountSkin();
++		this.skinWasLocked = eaglercraftonline.EaglercraftOnlineAccounts.skinLocked();
+ 		if(newSkinWaitSteveOrAlex && selectedSlot >= 0 && selectedSlot < EaglerProfile.customSkins.size()) {
+ 			initModelChooser();
+ 		}else {
+@@ -223,14 +240,14 @@ public class EaglerProfileScreen26 extends Screen {
+ 			}));
+ 		}, this.font)).setVisible(!eaglercraftonline.EaglercraftOnlineAccounts.skinLocked());
+ 		this.addRenderableWidget(Button.builder(ADD_SKIN, btn -> EagRuntime.displayFileChooser("image/png", "png"))
+-				.bounds(x - 1, y + 110, 71, 20).build());
++				.bounds(x - 1, y + 110, 71, 20).build()).setVisible(!eaglercraftonline.EaglercraftOnlineAccounts.skinLocked());
+ 		this.addRenderableWidget(Button.builder(CLEAR_SKINS, btn -> {
+ 			EaglerProfile.clearCustomSkins();
+ 			selectedSlot = 0;
+ 			safeProfile();
+ 			EaglerProfile.save();
+ 			this.rebuildWidgets();
+-		}).bounds(x + 70, y + 110, 72, 20).build());
++		}).bounds(x + 70, y + 110, 72, 20).build()).setVisible(!eaglercraftonline.EaglercraftOnlineAccounts.skinLocked());
+ 
+ 		this.addRenderableWidget(Button.builder(Component.translatable("gui.done"), btn -> this.onDone())
+ 				.bounds(this.width / 2 - 100, doneButtonY(this.height), 200, 20).build());
+@@ -370,6 +387,11 @@ public class EaglerProfileScreen26 extends Screen {
+ 
+ 	@Override
+ 	public void tick() {
++		boolean locked = eaglercraftonline.EaglercraftOnlineAccounts.skinLocked();
++		if(locked != this.skinWasLocked) {
++			this.rebuildWidgets();
++		}
++		this.followAccountSkin();
+ 		if(EagRuntime.fileChooserHasResult()) {
+ 			FileChooserResult result = EagRuntime.getFileChooserResult();
+ 			if(result != null && !newSkinWaitSteveOrAlex) {
+@@ -424,6 +446,7 @@ public class EaglerProfileScreen26 extends Screen {
+ 	}
+ 
+ 	protected void safeProfile() {
++		this.followAccountSkin();
+ 		int customLen = EaglerProfile.customSkins.size();
+ 		if(selectedSlot >= 0 && selectedSlot < customLen) {
+ 			EaglerProfile.presetSkinId = -1;
+diff --git a/game/src/main/java/net/lax1dude/eaglercraft/v1_8/socket/WebSocketPacketBridge.java b/game/src/main/java/net/lax1dude/eaglercraft/v1_8/socket/WebSocketPacketBridge.java
+index 78ba48d5..df3c65db 100644
+--- a/game/src/main/java/net/lax1dude/eaglercraft/v1_8/socket/WebSocketPacketBridge.java
++++ b/game/src/main/java/net/lax1dude/eaglercraft/v1_8/socket/WebSocketPacketBridge.java
+@@ -153,10 +153,8 @@ public final class WebSocketPacketBridge {
+ 			if (socket != null) {
+ 				socket.close();
+ 			}
+-			String base = (directTCP ? Component.translatableWithFallback("multiplayer.connection.directTcpFailed", "Could not connect directly to Minecraft server") : eaglerUsername != null
+-				? Component.translatableWithFallback("multiplayer.connection.eaglerWebSocketFailed", "Could not connect to direct EaglerX WebSocket")
+-				: Component.translatableWithFallback("multiplayer.connection.relayWebSocketFailed", "Could not connect to relay WebSocket")).getString();
+-			throw new IllegalStateException(detail == null ? base : base + ": " + detail);
++			LOGGER.warn("Connection failed: {}", detail);
++			throw new IllegalStateException(plainReason(detail, true));
+ 		}
+ 		try {
+ 			boolean eaglerFrames = eaglerUsername != null;
+@@ -376,11 +374,8 @@ public final class WebSocketPacketBridge {
+ 	private void handleTransportClosed() {
+ 		String detail = socketCloseDetail(socket);
+ 		if (detail != null && connection.isConnected()) {
+-			connection.disconnect(directTCP
+-					? Component.translatableWithFallback("multiplayer.connection.directTcpClosed", "Direct TCP connection closed: %s", detail)
+-					: eaglerFrames
+-						? Component.translatableWithFallback("multiplayer.connection.eaglerWebSocketClosed", "Eagler WebSocket disconnected: %s", detail)
+-						: Component.translatableWithFallback("multiplayer.connection.relayWebSocketClosed", "Relay WebSocket disconnected: %s", detail));
++			LOGGER.warn("Connection closed: {}", detail);
++			connection.disconnect(Component.literal(plainReason(detail, false)));
+ 		} else {
+ 			close();
+ 		}
+@@ -414,6 +409,18 @@ public final class WebSocketPacketBridge {
+ 		transportBufferedAmountMax = 0;
+ 	}
+ 
++	/** Eaglercraft Online: what went wrong in words a player can use. The technical text goes to the log. */
++	private static String plainReason(String detail, boolean connecting) {
++		String d = detail == null ? "" : detail;
++		if (d.contains("blocks this destination")) return "This region doesn't allow that address. Try another region.";
++		if (d.contains("limit reached")) return "This region is full right now. Wait a minute, or try another region.";
++		if (d.contains("could not be reached") || d.contains("refused") || d.contains("rejected the destination")) return "Can't reach this server. Check the address, or it may be offline.";
++		if (d.contains("destination connection timed out")) return "The server didn't answer. It may be offline.";
++		if (d.contains("Wisp") && !d.contains("stream closed") || d.contains("(code 1006)") || d.contains("(code 1008)") || d.contains("(code 1011)")) return "Lost the connection to the region. Check your internet, or try another region.";
++		if (connecting) return "Couldn't connect. The server may be offline, or try another region.";
++		return "The server closed the connection.";
++	}
++
+ 	private static String socketCloseDetail(IWebSocketClient socket) {
+ 		String reason = socket.getCloseReason();
+ 		int code = socket.getCloseCode();
+diff --git a/game/src/main/java/net/lax1dude/eaglercraft/v1_8/sp/SingleplayerServerController26.java b/game/src/main/java/net/lax1dude/eaglercraft/v1_8/sp/SingleplayerServerController26.java
+index f33210c9..35f649f5 100644
+--- a/game/src/main/java/net/lax1dude/eaglercraft/v1_8/sp/SingleplayerServerController26.java
++++ b/game/src/main/java/net/lax1dude/eaglercraft/v1_8/sp/SingleplayerServerController26.java
+@@ -87,6 +87,8 @@ public class SingleplayerServerController26 {
+ 	private static long tickRateReceivedAtMillis = -1L;
+ 	private static double workerTicksPerSecond;
+ 	private static boolean workerTickPaused;
++	// Eaglercraft Online: when the world server crashed; 0 = it didn't
++	private static long crashedAtMillis = 0L;
+ 
+ 	public static boolean hasWorkerTickRate() {
+ 		return tickRateReceivedAtMillis >= 0L;
+@@ -324,6 +326,7 @@ public class SingleplayerServerController26 {
+ 
+ 	private static void sendWorkerLaunch(String worldName) {
+ 		eoLevel = worldName;
++		eaglercraftonline.EaglercraftOnline.worldOpened(worldName);
+ 		if(ClientPlatformSingleplayer.isServerWorkerMode()) {
+ 			String owner = "";
+ 			try {
+@@ -374,12 +377,48 @@ public class SingleplayerServerController26 {
+ 		}
+ 	}
+ 
++	/**
++	 * Eaglercraft Online: a crashed world server never answers again. Without this, Singleplayer waited for it on
++	 * "Starting Integrated Server" until the page was reloaded. Once the player has left the world and seen the report,
++	 * the worker is thrown away and the next world gets a new one. It has a few seconds to finish saving first.
++	 */
++	private static boolean retireCrashedWorker() {
++		if(crashedAtMillis == 0L || pendingCrashReport != null || Minecraft.getInstance().level != null
++				|| !ClientPlatformSingleplayer.canKillWorker()) {
++			return false;
++		}
++		long since = EagRuntime.steadyTimeMillis() - crashedAtMillis;
++		if(since < (state == STATE_FAILED ? 1000L : 10000L)) {
++			return false;
++		}
++		logger.info("Retiring the crashed integrated-server worker");
++		unpublishLANRelay();
++		closeClientBridge();
++		try {
++			ClientPlatformSingleplayer.killWorker();
++		}catch(Throwable t) {
++			logger.warn("Failed to terminate the crashed integrated-server worker");
++			logger.warn(t);
++		}
++		state = STATE_NONE;
++		workerBooted = false;
++		pendingStartServer = null;
++		pendingLocalAddress = null;
++		stopRequestedAtMillis = 0L;
++		crashedAtMillis = 0L;
++		return true;
++	}
++
+ 	/** Per-frame pump; called from Minecraft.runTick (hosted mode). */
+ 	public static void runTick() {
+ 		if(state == STATE_NONE) {
+ 			return;
+ 		}
+ 
++		if(retireCrashedWorker()) {
++			return;
++		}
++
+ 		// Single-thread mode: the integrated-server supervisor shares this thread, so it
+ 		// must be pumped every frame or it never takes the submitted launch, spins the
+ 		// server core, or reports ready — the busy screen would wait forever ("Starting
+@@ -623,6 +662,7 @@ public class SingleplayerServerController26 {
+ 				case IPCPacket01StopServer.ID:
+ 					logger.info("Worker reported the server has stopped");
+ 					stopRequestedAtMillis = 0L;
++					crashedAtMillis = 0L;
+ 					pendingLocalAddress = null;
+ 					closeClientBridge();
+ 					if(ClientPlatformSingleplayer.canKillWorker()) {
+@@ -642,12 +682,14 @@ public class SingleplayerServerController26 {
+ 			case IPCPacketFFProcessKeepAlive.FAILURE:
+ 				logger.error("Worker reported a launch failure");
+ 				stopRequestedAtMillis = 0L;
++				crashedAtMillis = Math.max(1L, EagRuntime.steadyTimeMillis());
+ 				state = STATE_FAILED;
+ 				closeClientBridge();
+ 				break;
+ 			case IPCPacketFFProcessKeepAlive.EXITED:
+ 				logger.error("Worker thread has exited");
+ 				stopRequestedAtMillis = 0L;
++				crashedAtMillis = 0L;
+ 				state = STATE_NONE;
+ 				// The worker is gone; a fresh one must re-handshake before it can take a launch.
+ 				workerBooted = false;
+@@ -694,6 +736,7 @@ public class SingleplayerServerController26 {
+ 			}else {
+ 				logger.error("Integrated server reported a crash");
+ 				pendingCrashReport = ((IPCPacket15Crashed) packet).crashReport;
++				crashedAtMillis = Math.max(1L, EagRuntime.steadyTimeMillis());
+ 			}
+ 			break;
+ 		case IPCPacket22LocalWorldReady.ID:
+diff --git a/game/src/main/java/net/lax1dude/eaglercraft/v1_8/sp/gui/EaglerIntegratedServerStartupScreen.java b/game/src/main/java/net/lax1dude/eaglercraft/v1_8/sp/gui/EaglerIntegratedServerStartupScreen.java
+index 7a601d68..5e799341 100644
+--- a/game/src/main/java/net/lax1dude/eaglercraft/v1_8/sp/gui/EaglerIntegratedServerStartupScreen.java
++++ b/game/src/main/java/net/lax1dude/eaglercraft/v1_8/sp/gui/EaglerIntegratedServerStartupScreen.java
+@@ -64,7 +64,7 @@ public class EaglerIntegratedServerStartupScreen extends Screen {
+ 		setCentered(elapsedWidget, elapsed > 3L
+ 				? Component.translatableWithFallback("singleplayer.integratedStartup.elapsed", "(%ss)", elapsed)
+ 				: Component.empty(), this.height / 2 - 16);
+-		cancelButton.active = elapsed >= 6L && state == SingleplayerServerController26.STATE_WORKER_BOOTING;
++		cancelButton.active = elapsed >= 6L; // whatever it waits for, there is a way back
+ 	}
+ 
+ 	private void setCentered(StringWidget widget, Component message, int y) {
+diff --git a/game/src/main/java/net/lax1dude/eaglercraft/v1_8/sp/gui/EaglerServerCrashedScreen.java b/game/src/main/java/net/lax1dude/eaglercraft/v1_8/sp/gui/EaglerServerCrashedScreen.java
+index 6e195163..5f1f661e 100644
+--- a/game/src/main/java/net/lax1dude/eaglercraft/v1_8/sp/gui/EaglerServerCrashedScreen.java
++++ b/game/src/main/java/net/lax1dude/eaglercraft/v1_8/sp/gui/EaglerServerCrashedScreen.java
+@@ -14,8 +14,7 @@ import net.minecraft.network.chat.Component;
+  */
+ public class EaglerServerCrashedScreen extends Screen {
+ 
+-	private static final Component DESC = Component.translatableWithFallback("singleplayer.crashed.desc",
+-			"The crash report is shown in a separate window, and was saved to the logs");
++	private static final Component DESC = Component.literal("Everything up to the last save is kept. This is the report:");
+ 
+ 	private final String report;
+ 	private boolean overlayShown = false;
+@@ -23,7 +22,7 @@ public class EaglerServerCrashedScreen extends Screen {
+ 	private FocusableTextWidget descWidget;
+ 
+ 	public EaglerServerCrashedScreen(String report) {
+-		super(Component.translatableWithFallback("singleplayer.crashed.title", "The integrated server has crashed!"));
++		super(Component.literal("This world has crashed"));
+ 		this.report = report;
+ 	}
+ 
+@@ -42,8 +41,11 @@ public class EaglerServerCrashedScreen extends Screen {
+ 			int windowW = this.minecraft.getWindow().getScreenWidth();
+ 			int windowH = this.minecraft.getWindow().getScreenHeight();
+ 			try {
+-				ClientPlatformSingleplayer.showCrashReportOverlay(report, 32, 64,
+-						Math.max(320, windowW - 64), Math.max(240, windowH - 160));
++				// Eaglercraft Online: between the text and the button, at every GUI scale. It used to cover both.
++				double scale = (double)windowH / Math.max(1, this.height);
++				int top = (int)(64 * scale);
++				int bottom = (int)((this.height - 46) * scale);
++				ClientPlatformSingleplayer.showCrashReportOverlay(report, 32, top, Math.max(200, windowW - 64), Math.max(60, bottom - top));
+ 			}catch(Throwable t) {
+ 				System.err.println("Could not display crash report overlay: " + t);
+ 			}
+@@ -53,10 +55,10 @@ public class EaglerServerCrashedScreen extends Screen {
+ 	@Override
+ 	protected void repositionElements() {
+ 		if(titleWidget != null) {
+-			titleWidget.setPosition(this.width / 2 - titleWidget.getWidth() / 2, 40);
++			titleWidget.setPosition(this.width / 2 - titleWidget.getWidth() / 2, 4);
+ 		}
+ 		if(descWidget != null) {
+-			descWidget.setPosition(this.width / 2 - descWidget.getWidth() / 2, 70);
++			descWidget.setPosition(this.width / 2 - descWidget.getWidth() / 2, 32);
+ 		}
+ 	}
+ 
+diff --git a/game/src/main/java/net/lax1dude/eaglercraft/v1_8/sp/server/EaglerVFSWorldStorage.java b/game/src/main/java/net/lax1dude/eaglercraft/v1_8/sp/server/EaglerVFSWorldStorage.java
+index c25169ef..f78f0cfb 100644
+--- a/game/src/main/java/net/lax1dude/eaglercraft/v1_8/sp/server/EaglerVFSWorldStorage.java
++++ b/game/src/main/java/net/lax1dude/eaglercraft/v1_8/sp/server/EaglerVFSWorldStorage.java
+@@ -679,8 +679,7 @@ public class EaglerVFSWorldStorage {
+ 
+ 	/**
+ 	 * Copies the temp-dir datapacks selected on the create screen into the VFS.
+-	 * They are stored for later, NOT loaded — see the hosted branch in
+-	 * ServerPacksSource.createPackRepository.
++	 * ServerPacksSource.createPackRepository loads them from there.
+ 	 */
+ 	public static void copyDatapacksToVFS(String levelId, Path tempDataPackDir) throws IOException {
+ 		bootFilesystem();
+@@ -699,15 +698,46 @@ public class EaglerVFSWorldStorage {
+ 		}
+ 	}
+ 
+-	public static void warnIfWorldDatapacksPresent(String levelId) {
++	/**
++	 * Eaglercraft Online: the folder with this world's data packs, or null when it has none. The page has the worlds
++	 * mounted as normal files. The world worker hasn't, so there the packs are copied into its memory first.
++	 */
++	public static Path worldDatapackFolder(String levelId) {
+ 		bootFilesystem();
+-		boolean present;
++		List<String> names;
++		String root = "worlds/" + levelId + "/datapacks/";
+ 		synchronized(diskLock) {
+-			present = !WorldsDB.newVFile("worlds", levelId, "datapacks").listFilenames(true).isEmpty();
++			names = WorldsDB.newVFile("worlds", levelId, "datapacks").listFilenames(true);
+ 		}
+-		if(present) {
+-			logger.warn("World \"{}\" has datapacks stored on the VFS, world datapacks are not yet supported in hosted mode and will be ignored!", levelId);
++		names.removeIf(n -> !n.startsWith(root) || n.endsWith("/.eaglerfsdir"));
++		if(names.isEmpty()) {
++			return null;
++		}
++		Path mounted = Path.of("worlds", levelId, "datapacks");
++		if(Files.isDirectory(mounted)) {
++			return mounted;
++		}
++		Path copy = Path.of("world-datapacks", Integer.toHexString(levelId.hashCode()));
++		try {
++			for(String name : names) {
++				byte[] bytes;
++				synchronized(diskLock) {
++					bytes = WorldsDB.newVFile(name).getAllBytes();
++				}
++				if(bytes != null) {
++					Path target = copy.resolve(name.substring(root.length()));
++					Files.createDirectories(target.getParent());
++					Files.write(target, bytes);
++				}
++			}
++			logger.info("World \"{}\" has {} data pack files", levelId, names.size());
++			return copy;
++		}catch(IOException e) {
++			logger.error("Could not read the data packs of world \"{}\"", levelId);
++			logger.error(e);
++			return null;
+ 		}
+ 	}
+ 
++
+ }
+diff --git a/game/src/main/java/net/lax1dude/eaglercraft/v1_8/sp/server/WorkerWorldLoader.java b/game/src/main/java/net/lax1dude/eaglercraft/v1_8/sp/server/WorkerWorldLoader.java
+index 1d5cd5b8..81515e03 100644
+--- a/game/src/main/java/net/lax1dude/eaglercraft/v1_8/sp/server/WorkerWorldLoader.java
++++ b/game/src/main/java/net/lax1dude/eaglercraft/v1_8/sp/server/WorkerWorldLoader.java
+@@ -141,7 +141,19 @@ public class WorkerWorldLoader {
+ 			// VFS worlds are always current-version in hosted mode, so the raw unfixed data tag
+ 			// is used directly (the client's WorldOpenFlows skips file-fixing when EaglerHosted).
+ 			Dynamic<?> levelDataTag = access.getUnfixedDataTag(false);
+-			worldStem = loadWorldStem(access, levelDataTag, packRepository);
++			WorldStem loaded;
++			try {
++				loaded = loadWorldStem(access, levelDataTag, packRepository, false);
++			} catch (Exception e) {
++				if (net.lax1dude.eaglercraft.v1_8.sp.server.EaglerVFSWorldStorage.worldDatapackFolder(worldName) == null) {
++					throw e;
++				}
++				// Eaglercraft Online: the page loads the same packs first and asked the player: this is "Safe Mode"
++				logger.warn("The data packs of '{}' don't load, using Safe Mode", worldName);
++				logger.warn(e);
++				loaded = loadWorldStem(access, levelDataTag, packRepository, true);
++			}
++			worldStem = loaded;
+ 			for (LevelStem levelStem : worldStem.registries().compositeAccess().lookupOrThrow(Registries.LEVEL_STEM)) {
+ 				levelStem.generator().validate();
+ 			}
+@@ -174,8 +186,8 @@ public class WorkerWorldLoader {
+ 	 * worker green thread standing in for the client main-thread executor.
+ 	 */
+ 	private static WorldStem loadWorldStem(final LevelStorageSource.LevelStorageAccess access,
+-			final Dynamic<?> levelDataTag, final PackRepository packRepository) throws Exception {
+-		WorldLoader.PackConfig packConfig = LevelStorageSource.getPackConfig(levelDataTag, packRepository, false);
++			final Dynamic<?> levelDataTag, final PackRepository packRepository, final boolean safeMode) throws Exception {
++		WorldLoader.PackConfig packConfig = LevelStorageSource.getPackConfig(levelDataTag, packRepository, safeMode);
+ 		WorldLoader.InitConfig config = new WorldLoader.InitConfig(packConfig, Commands.CommandSelection.INTEGRATED,
+ 				LevelBasedPermissionSet.GAMEMASTER);
+ 		WorkerLoadExecutor exec = new WorkerLoadExecutor();
+diff --git a/game/src/main/java/net/minecraft/client/gui/screens/LevelLoadingScreen.java b/game/src/main/java/net/minecraft/client/gui/screens/LevelLoadingScreen.java
+index 6f290d11..5165c732 100644
+--- a/game/src/main/java/net/minecraft/client/gui/screens/LevelLoadingScreen.java
++++ b/game/src/main/java/net/minecraft/client/gui/screens/LevelLoadingScreen.java
+@@ -81,6 +81,11 @@ public class LevelLoadingScreen extends Screen {
+       super.tick();
+       this.smoothedProgress = this.smoothedProgress + (this.loadTracker.serverProgress() - this.smoothedProgress) * 0.2F;
+       if (this.loadTracker.isLevelReady()) {
++         // Eaglercraft Online: lifts the start-up limit (2 chunks, few terrain workers). 26.4 had lost these calls, so own worlds
++         // stayed at 2 chunks whatever the video settings said.
++         net.lax1dude.eaglercraft.v1_8.sp.SingleplayerServerController26.terrainReady();
++         net.lax1dude.eaglercraft.v1_8.mesh.MeshWorkerRuntime.releaseRemainingWorkers();
++         net.lax1dude.eaglercraft.v1_8.internal.PlatformBootSignal.terrainReady();
+          this.onClose();
+       }
+    }
+diff --git a/game/src/main/java/net/minecraft/client/gui/screens/RecoverWorldDataScreen.java b/game/src/main/java/net/minecraft/client/gui/screens/RecoverWorldDataScreen.java
+index dcd89aa1..8082f57c 100644
+--- a/game/src/main/java/net/minecraft/client/gui/screens/RecoverWorldDataScreen.java
++++ b/game/src/main/java/net/minecraft/client/gui/screens/RecoverWorldDataScreen.java
+@@ -5,7 +5,6 @@ import it.unimi.dsi.fastutil.booleans.BooleanConsumer;
+ import java.io.FileNotFoundException;
+ import java.io.IOException;
+ import java.time.Instant;
+-import java.time.ZoneId;
+ import java.time.ZonedDateTime;
+ import net.minecraft.ChatFormatting;
+ import net.minecraft.client.Minecraft;
+@@ -108,7 +107,7 @@ public class RecoverWorldDataScreen extends Screen {
+       MutableComponent component = Component.empty();
+       Instant timeStamp = access.getFileModificationTime(fallback);
+       MutableComponent time = timeStamp != null
+-         ? Component.literal(WorldSelectionList.DATE_FORMAT.format(ZonedDateTime.ofInstant(timeStamp, ZoneId.systemDefault())))
++         ? Component.literal(WorldSelectionList.DATE_FORMAT.format(ZonedDateTime.ofInstant(timeStamp, eaglercraftonline.EaglercraftOnlineNet.zone(timeStamp.toEpochMilli()))))
+          : Component.translatable("recover_world.state_entry.unknown");
+       component.append(Component.translatable("recover_world.state_entry", time.withStyle(ChatFormatting.GRAY)));
+       if (exception == null) {
+diff --git a/game/src/main/java/net/minecraft/client/gui/screens/packs/PackSelectionScreen.java b/game/src/main/java/net/minecraft/client/gui/screens/packs/PackSelectionScreen.java
+index 590d9e3e..ed88cc5d 100644
+--- a/game/src/main/java/net/minecraft/client/gui/screens/packs/PackSelectionScreen.java
++++ b/game/src/main/java/net/minecraft/client/gui/screens/packs/PackSelectionScreen.java
+@@ -1,5 +1,24 @@
+ package net.minecraft.client.gui.screens.packs;
+ 
++import com.google.gson.JsonArray;
++import com.google.gson.JsonObject;
++import java.io.ByteArrayInputStream;
++import java.io.ByteArrayOutputStream;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.StandardOpenOption;
++import java.util.Comparator;
++import java.util.zip.ZipEntry;
++import java.util.zip.ZipInputStream;
++import net.lax1dude.eaglercraft.v1_8.EagRuntime;
++import net.lax1dude.eaglercraft.v1_8.Filesystem;
++import net.lax1dude.eaglercraft.v1_8.internal.FileChooserResult;
++import net.lax1dude.eaglercraft.v1_8.internal.IEaglerFilesystem;
++import net.lax1dude.eaglercraft.v1_8.internal.PlatformRuntime;
++import net.lax1dude.eaglercraft.v1_8.internal.buffer.ByteBuffer;
++import net.lax1dude.eaglercraft.v1_8.minecraft.EaglerClientPerf;
++import net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted;
++import net.minecraft.util.FileUtil;
++import net.minecraft.util.GsonHelper;
+ import com.google.common.hash.Hashing;
+ import com.mojang.blaze3d.Blaze3D;
+ import com.mojang.blaze3d.platform.NativeImage;
+@@ -67,6 +86,8 @@ public class PackSelectionScreen extends Screen {
+    private static final Component DRAG_AND_DROP = Component.translatable("pack.dropInfo").withStyle(ChatFormatting.GRAY);
+    private static final Component DIRECTORY_BUTTON_TOOLTIP = Component.translatable("pack.folderInfo");
+    private static final int RELOAD_COOLDOWN = 20;
++   private static final int BROWSER_IMPORT_BATCH_FILES = 64;
++   private static final long BROWSER_IMPORT_BATCH_BYTES = 8L * 1024L * 1024L;
+    private static final PackSelectionScreen.PackIcon DEFAULT_ICON = new PackSelectionScreen.PackIcon(
+       null, Identifier.withDefaultNamespace("textures/misc/unknown_pack.png")
+    );
+@@ -79,18 +100,37 @@ public class PackSelectionScreen extends Screen {
+    private @Nullable EditBox search;
+    private final Path packDir;
+    private @Nullable Button doneButton;
++   // Eaglercraft Online: import, progress and delete of packs in the browser, moved over from 26.2
++   private @Nullable Button importButton;
++   private @Nullable StringWidget browserStatus;
++   private boolean waitingForBrowserImport;
++   private volatile boolean browserImportInProgress;
++   private volatile boolean browserOperationFinished;
++   private volatile @Nullable Exception browserOperationFailure;
++   private volatile @Nullable String browserOperationPackId;
++   private volatile String browserOperationName = "";
++   private volatile String browserOperationVerb = "Importing";
++   private volatile int browserProgressFiles;
++   private volatile int browserProgressTotalFiles = -1;
++   private volatile long browserProgressBytes;
++   private volatile long browserProgressTotalBytes = -1L;
++   private boolean browserDiscoveryPending;
++   private int browserDiscoveryRetries;
++   private int browserDiscoveryCooldown;
++   private int browserStatusTicks;
+    private final Map<String, PackSelectionScreen.PackIcon> packIcons = new HashMap<>();
+ 
+    public PackSelectionScreen(final PackRepository repository, final Consumer<PackRepository> output, final Path packDir, final Component title) {
+       super(title);
+       this.model = new PackSelectionModel(this::populateLists, this::getPackIcon, repository, output);
+       this.packDir = packDir;
+-      this.watcher = PackSelectionScreen.Watcher.create(packDir);
++      this.watcher = EaglerHosted.isBrowserRuntime() ? null : PackSelectionScreen.Watcher.create(packDir); // no file watching in a browser
+    }
+ 
+    @Override
+    public void onClose() {
+       this.closePackIcons();
++      eaglercraftonline.EaglercraftOnlineNet.call("__eaglercraftOnlineDrop", "");
+       this.model.commit();
+       this.closeWatcher();
+    }
+@@ -107,20 +147,32 @@ public class PackSelectionScreen extends Screen {
+ 
+    @Override
+    protected void init() {
++      boolean browser = EaglerHosted.isBrowserRuntime();
+       this.layout.setHeaderHeight(4 + 9 + 4 + 9 + 4 + 15 + 4);
+       LinearLayout header = this.layout.addToHeader(LinearLayout.vertical().spacing(4));
+       header.defaultCellSetting().alignHorizontallyCenter();
+       header.addChild(new StringWidget(this.getTitle(), this.font));
+-      header.addChild(new StringWidget(DRAG_AND_DROP, this.font));
++      StringWidget dropInfo = header.addChild(new StringWidget(DRAG_AND_DROP, this.font)); // also says how an import is going
+       this.search = header.addChild(new EditBox(this.font, 0, 0, 200, 15, SEARCH));
+       this.search.setHint(SEARCH);
+       this.search.setResponder(this::updateFilteredEntries);
++      if (browser) {
++         this.browserStatus = dropInfo.setMaxWidth(Math.min(420, Math.max(120, this.width - 20)));
++      }
+       this.availablePackList = this.layout.addToContents(new TransferableSelectionList(this.minecraft, this, 200, this.height - 66, AVAILABLE_TITLE));
+       this.selectedPackList = this.layout.addToContents(new TransferableSelectionList(this.minecraft, this, 200, this.height - 66, SELECTED_TITLE));
+       LinearLayout footer = this.layout.addToFooter(LinearLayout.horizontal().spacing(8));
+-      footer.addChild(
+-         Button.builder(OPEN_PACK_FOLDER_TITLE, button -> Blaze3D.openPath(this.packDir)).tooltip(Tooltip.create(DIRECTORY_BUTTON_TOOLTIP)).build()
+-      );
++      if (browser) {
++         this.importButton = footer.addChild(Button.builder(OPEN_PACK_FOLDER_TITLE, button -> {
++            this.waitingForBrowserImport = true;
++            this.browserStatusTicks = 0;
++            EagRuntime.displayFileChooser(null, "zip");
++         }).tooltip(Tooltip.create(Component.literal("Choose a pack (.zip) on your computer"))).build());
++      } else {
++         footer.addChild(
++            Button.builder(OPEN_PACK_FOLDER_TITLE, button -> Blaze3D.openPath(this.packDir)).tooltip(Tooltip.create(DIRECTORY_BUTTON_TOOLTIP)).build()
++         );
++      }
+       this.doneButton = footer.addChild(Button.builder(CommonComponents.GUI_DONE, button -> this.onClose()).build());
+       this.layout.visitWidgets(x$0 -> this.addRenderableWidget(x$0));
+       this.repositionElements();
+@@ -188,11 +240,679 @@ public class PackSelectionScreen extends Screen {
+          }
+       }
+ 
++      if (EaglerHosted.isBrowserRuntime()) {
++      // files dragged into the window, one after the other
++      if (!this.browserImportInProgress && !this.browserDiscoveryPending && !EagRuntime.fileChooserIsReading()
++            && "1".equals(eaglercraftonline.EaglercraftOnlineNet.call("__eaglercraftOnlineDrop", "1"))) {
++         this.waitingForBrowserImport = true;
++         EagRuntime.displayFileChooser(null, "zip");
++      }
++      if (this.waitingForBrowserImport && EagRuntime.fileChooserIsReading()) {
++         this.setBrowserStatus(formatReadProgress());
++      }
++      if (this.waitingForBrowserImport && EagRuntime.fileChooserHasResult()) {
++         this.waitingForBrowserImport = false;
++         FileChooserResult result = EagRuntime.getFileChooserResult();
++         if (result != null) {
++            this.importBrowserPack(result);
++         } else {
++            this.clearBrowserStatus();
++         }
++      }
++      if (this.browserImportInProgress) {
++         this.setBrowserStatus(formatOperationProgress());
++      }
++      if (this.browserOperationFinished) {
++         this.finishBrowserOperation();
++      }
++      if (this.browserDiscoveryPending && this.browserDiscoveryCooldown > 0 && --this.browserDiscoveryCooldown == 0) {
++         this.tryFinishBrowserImportDiscovery();
++      }
++      if (this.browserStatusTicks > 0 && --this.browserStatusTicks == 0 && !this.browserImportInProgress && !this.waitingForBrowserImport) {
++         this.clearBrowserStatus();
++      }
++      this.updateBrowserButtons();
++      if (this.watcher != null) {
++         try {
++            if (this.watcher.pollForChanges()) {
++               this.ticksToReload = 20L;
++            }
++         } catch (IOException e) {
++            LOGGER.warn("Failed to poll for directory {} changes, stopping", this.packDir);
++            this.closeWatcher();
++         }
++      }
++      }
++
+       if (this.ticksToReload > 0L && --this.ticksToReload == 0L) {
+          this.reload();
+       }
+    }
+ 
++   private String formatReadProgress() {
++      long read = EagRuntime.fileChooserBytesRead();
++      long total = EagRuntime.fileChooserBytesTotal();
++      String name = EagRuntime.fileChooserReadingName();
++      if (name == null || name.isBlank()) {
++         name = "pack.zip";
++      }
++      return (total > 0L
++         ? Component.translatableWithFallback("resourcePack.browser.readingProgress", "Reading %s | %s/%s | %s%%",
++            shortenStatusName(name), formatBytes(read), formatBytes(total), Math.min(100L, read * 100L / total))
++         : Component.translatableWithFallback("resourcePack.browser.reading", "Reading %s | %s",
++            shortenStatusName(name), formatBytes(read))).getString();
++   }
++
++   private Component operationVerbText() {
++      return Component.translatableWithFallback(this.browserOperationVerb.equals("Deleting")
++         ? "resourcePack.browser.deleting" : "resourcePack.browser.importing",
++         this.browserOperationVerb.equals("Deleting") ? "Deleting" : "Importing");
++   }
++
++   private String formatOperationProgress() {
++      int files = this.browserProgressFiles;
++      int totalFiles = this.browserProgressTotalFiles;
++      long bytes = this.browserProgressBytes;
++      long totalBytes = this.browserProgressTotalBytes;
++      StringBuilder message = new StringBuilder(operationVerbText().getString()).append(' ')
++         .append(shortenStatusName(this.browserOperationName)).append(" | ");
++      if (totalFiles > 0) {
++         message.append(files).append('/').append(totalFiles);
++      } else if (this.browserOperationVerb.equals("Deleting")) {
++         message.append(Component.translatableWithFallback("resourcePack.browser.working", "working...").getString());
++      } else {
++         message.append(Component.translatableWithFallback("resourcePack.browser.files", "%s files", files).getString());
++      }
++      if (totalBytes > 0L) {
++         message.append(" | ").append(formatBytes(bytes)).append('/').append(formatBytes(totalBytes));
++         message.append(" | ").append(Math.min(100L, bytes * 100L / totalBytes)).append('%');
++      } else if (bytes > 0L) {
++         message.append(" | ").append(formatBytes(bytes));
++      }
++      return message.toString();
++   }
++
++   private static String shortenStatusName(final String name) {
++      if (name == null || name.isBlank()) {
++         return "pack.zip";
++      }
++      return name.length() <= 32 ? name : name.substring(0, 14) + "..." + name.substring(name.length() - 15);
++   }
++
++   private static String formatBytes(final long bytes) {
++      if (bytes < 1024L) {
++         return bytes + " B";
++      }
++      if (bytes < 1024L * 1024L) {
++         return String.format(Locale.ROOT, "%.1f KiB", bytes / 1024.0);
++      }
++      return String.format(Locale.ROOT, "%.1f MiB", bytes / (1024.0 * 1024.0));
++   }
++
++   private void setBrowserStatus(final String status) {
++      if (this.browserStatus != null) {
++         this.browserStatus.setMessage(Component.literal(status));
++         // StringWidget changes its width with the message, but the header layout is
++         // not rearranged on every progress tick. Recenter only this widget so a long
++         // filename cannot inherit the old short-message x coordinate and run offscreen.
++         this.browserStatus.setX((this.width - this.browserStatus.getWidth()) / 2);
++      }
++   }
++
++   private void clearBrowserStatus() {
++      if (this.browserStatus != null) {
++         this.browserStatus.setMessage(DRAG_AND_DROP);
++         this.browserStatus.setX((this.width - this.browserStatus.getWidth()) / 2);
++      }
++   }
++
++   private void refuseBrowserPack(final String name, final String why) {
++      this.setBrowserStatus(shortenStatusName(name) + ": " + why);
++      this.browserStatusTicks = 240;
++      SystemToast.add(this.minecraft.gui.toastManager(), new SystemToast.SystemToastId(), Component.literal("Pack not added"), Component.literal(Character.toUpperCase(why.charAt(0)) + why.substring(1) + "."));
++   }
++
++   private static boolean isResourcePackDir(final Path dir) {
++      return normalizeBrowserPath(dir.toString()).startsWith("resourcepacks");
++   }
++
++   /** Resource packs have a database of their own, everything else is in the worlds database. */
++   private static IEaglerFilesystem openPackFilesystem(final Path dir) {
++      return Filesystem.getHandleFor(isResourcePackDir(dir) ? EagRuntime.getConfiguration().getResourcePacksDB() : EagRuntime.getConfiguration().getWorldsDB());
++   }
++
++   private void updateBrowserButtons() {
++      boolean busy = this.browserImportInProgress || this.browserDiscoveryPending || EagRuntime.fileChooserIsReading();
++      if (this.importButton != null) {
++         this.importButton.active = !busy;
++      }
++      if (this.doneButton != null) {
++         this.doneButton.active = !busy && this.selectedPackList != null && !this.selectedPackList.children().isEmpty();
++      }
++   }
++
++   private void finishBrowserOperation() {
++      this.browserOperationFinished = false;
++      this.browserImportInProgress = false;
++      Exception failure = this.browserOperationFailure;
++      this.browserOperationFailure = null;
++      if (failure == null) {
++         if (this.browserOperationVerb.equals("Importing") && this.browserOperationPackId != null) {
++            // IndexedDB commits can become visible to a fresh directory query a tick
++            // after the write promise resolves. Verify discovery on this screen before
++            // announcing success; this removes the close/reopen workaround without
++            // triggering a heavyweight resource reload.
++            this.browserDiscoveryPending = true;
++            this.browserDiscoveryRetries = 8;
++            this.browserDiscoveryCooldown = 0;
++            this.tryFinishBrowserImportDiscovery();
++            return;
++         }
++         this.reload();
++         this.announceBrowserOperationSuccess();
++      } else {
++         this.failBrowserOperation(failure);
++      }
++      this.updateBrowserButtons();
++   }
++
++   private void tryFinishBrowserImportDiscovery() {
++      this.reload();
++      String packId = this.browserOperationPackId;
++      if (packId != null && this.model.isPackAvailable(packId)) {
++         this.browserDiscoveryPending = false;
++         this.browserOperationPackId = null;
++         this.announceBrowserOperationSuccess();
++      } else if (--this.browserDiscoveryRetries <= 0) {
++         this.browserDiscoveryPending = false;
++         this.browserOperationPackId = null;
++         this.failBrowserOperation(new IOException("Pack was stored but pack.mcmeta was not discovered"));
++      } else {
++         this.setBrowserStatus(Component.translatableWithFallback("resourcePack.browser.finishing",
++            "Finishing import | checking pack metadata...").getString());
++         this.browserDiscoveryCooldown = 5;
++      }
++      this.updateBrowserButtons();
++   }
++
++   private void announceBrowserOperationSuccess() {
++      boolean deleting = this.browserOperationVerb.equals("Deleting");
++      this.setBrowserStatus((deleting
++         ? Component.translatableWithFallback("resourcePack.browser.deleted", "Pack deleted")
++         : Component.translatableWithFallback("resourcePack.browser.imported", "Pack imported: %s",
++            shortenStatusName(this.browserOperationName))).getString());
++      this.browserStatusTicks = 120;
++      if (EaglerClientPerf.isEnabled()) {
++         LOGGER.info("[EagPerfClient] pack browser operation complete verb={} name={} packId={}",
++            this.browserOperationVerb, this.browserOperationName, this.browserOperationPackId);
++      }
++      SystemToast.add(this.minecraft.gui.toastManager(), new SystemToast.SystemToastId(),
++         deleting ? Component.translatableWithFallback("resourcePack.browser.deleted", "Pack deleted")
++            : Component.translatableWithFallback("resourcePack.browser.importedTitle", "Pack imported"),
++         Component.literal(this.browserOperationName));
++   }
++
++   private void failBrowserOperation(final Exception failure) {
++      LOGGER.error("Browser resource-pack operation failed: {} {}", this.browserOperationVerb, this.browserOperationName, failure);
++      String detail = plainReason(failure);
++      if (this.browserOperationVerb.equals("Importing")) {
++         this.refuseBrowserPack(this.browserOperationName, detail);
++         return;
++      }
++      this.setBrowserStatus(Component.translatableWithFallback("resourcePack.browser.operationFailed", "%s failed: %s",
++         operationVerbText(), detail).getString());
++      this.browserStatusTicks = 240;
++      SystemToast.add(this.minecraft.gui.toastManager(), new SystemToast.SystemToastId(),
++         Component.translatableWithFallback("resourcePack.browser.operationFailedTitle", "%s failed", operationVerbText()),
++         Component.literal(detail));
++   }
++
++   private static String plainReason(final Throwable failure) {
++      String message = rootCauseMessage(failure);
++      if (message.contains("pack.mcmeta")) {
++         return "this zip isn't a pack (no pack.mcmeta in it)";
++      }
++      if (message.contains("ZipException") || message.contains("EOFException") || message.contains("DataFormat")) {
++         return "this zip file is broken";
++      }
++      if (message.contains("indexeddb")) {
++         return "your browser has no room left for it";
++      }
++      return message;
++   }
++
++   private static String rootCauseMessage(final Throwable failure) {
++      Throwable cause = failure;
++      while (cause.getCause() != null && cause.getCause() != cause) {
++         cause = cause.getCause();
++      }
++      String message = cause.getMessage();
++      String result = cause.getClass().getSimpleName() + (message == null || message.isBlank() ? "" : ": " + message);
++      return result.length() > 180 ? result.substring(0, 177) + "..." : result;
++   }
++
++   private void importBrowserPack(final FileChooserResult result) {
++      byte[] data = result.fileData;
++      String originalName = result.fileName == null ? "pack.zip" : result.fileName;
++      if (data == null || data.length < 4 || data.length > 262144000
++            || data[0] != 'P' || data[1] != 'K') {
++         this.refuseBrowserPack(originalName, data != null && data.length > 262144000 ? "too big, 250 MB is the limit" : "this isn't a zip file");
++         return;
++      }
++
++      String safeName = originalName.replace('\\', '/');
++      int slash = safeName.lastIndexOf('/');
++      if (slash >= 0) {
++         safeName = safeName.substring(slash + 1);
++      }
++      safeName = safeName.replaceAll("[^A-Za-z0-9._ -]", "_");
++      if (safeName.isBlank()) {
++         safeName = "pack.zip";
++      } else if (!safeName.toLowerCase(Locale.ROOT).endsWith(".zip")) {
++         safeName += ".zip";
++      }
++
++      if (this.browserImportInProgress) {
++         return;
++      }
++
++      final String importedName = safeName;
++      final byte[] importedData = data;
++      this.browserOperationVerb = "Importing";
++      this.browserOperationName = importedName;
++      this.browserProgressFiles = 0;
++      this.browserProgressTotalFiles = -1;
++      this.browserProgressBytes = 0L;
++      this.browserProgressTotalBytes = -1L;
++      this.browserOperationFailure = null;
++      this.browserOperationPackId = null;
++      this.browserOperationFinished = false;
++      this.browserImportInProgress = true;
++      Thread importThread = new Thread(() -> {
++         Exception failure = null;
++         IEaglerFilesystem browserFilesystem = null;
++         try {
++            if (EaglerHosted.isBrowserRuntime()) {
++               browserFilesystem = openPackFilesystem(this.packDir);
++            }
++            FileUtil.createDirectoriesSafe(this.packDir);
++            this.browserOperationPackId = this.unpackBrowserPack(importedData, this.packDir, importedName, browserFilesystem);
++         } catch (Exception e) {
++            failure = e;
++         } finally {
++            if (browserFilesystem != null) {
++               browserFilesystem.closeHandle();
++            }
++         }
++         this.browserOperationFailure = failure;
++         this.browserOperationFinished = true;
++      }, "Eagler pack import");
++      importThread.setDaemon(true);
++      importThread.start();
++   }
++
++   private String unpackBrowserPack(final byte[] zipData, final Path packDir, final String importedName,
++         final @Nullable IEaglerFilesystem browserFilesystem) throws IOException {
++      boolean perfEnabled = EaglerClientPerf.isEnabled();
++      long started = perfEnabled ? EagRuntime.steadyTimeMillis() : 0L;
++      String root = findPackRoot(zipData);
++      ZipSummary summary = summarizeZip(zipData, root);
++      this.browserProgressTotalFiles = summary.files;
++      this.browserProgressTotalBytes = summary.bytes;
++      long afterRoot = perfEnabled ? EagRuntime.steadyTimeMillis() : 0L;
++      String folderName = importedName.substring(0, importedName.length() - 4).trim();
++      if (folderName.isEmpty()) {
++         folderName = "pack";
++      }
++      folderName += "-" + Integer.toHexString(java.util.Arrays.hashCode(zipData));
++      Path destination = packDir.resolve(folderName);
++      if (EaglerHosted.isBrowserRuntime()) {
++         deleteBrowserDirectory(browserFilesystem, destination);
++      } else if (Files.exists(destination)) {
++         deleteDirectory(destination);
++      }
++      Files.createDirectories(destination);
++
++      long unpackedBytes = 0L;
++      int unpackedFiles = 0;
++      boolean hasMetadata = false;
++      JsonArray propertyFiles = new JsonArray();
++      JsonArray potionFiles = new JsonArray();
++      List<String> batchPaths = new ArrayList<>(BROWSER_IMPORT_BATCH_FILES);
++      List<byte[]> batchData = new ArrayList<>(BROWSER_IMPORT_BATCH_FILES);
++      long batchBytes = 0L;
++      byte[] buffer = new byte[16384];
++      try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(zipData))) {
++         ZipEntry entry;
++         while ((entry = zip.getNextEntry()) != null) {
++            String name = safeZipPath(entry.getName());
++            if (name == null || entry.isDirectory() || !name.startsWith(root)) {
++               continue;
++            }
++            String relativeName = name.substring(root.length());
++            if (relativeName.isEmpty()) {
++               continue;
++            }
++            if (++unpackedFiles > 65536) {
++               throw new IOException("Pack contains too many files");
++            }
++
++            long declaredSize = entry.getSize();
++            int initialCapacity = declaredSize >= 0L && declaredSize <= 16777216L ? (int)declaredSize : 8192;
++            ByteArrayOutputStream output = new ByteArrayOutputStream(initialCapacity);
++            int read;
++            while ((read = zip.read(buffer)) != -1) {
++               unpackedBytes += read;
++               if (unpackedBytes > 536870912L) {
++                  throw new IOException("Unpacked pack is larger than 512 MiB");
++               }
++               output.write(buffer, 0, read);
++            }
++
++            Path outputPath = destination.resolve(relativeName);
++            byte[] outputBytes = output.toByteArray();
++            if (EaglerHosted.isBrowserRuntime()) {
++               batchPaths.add(outputPath.toString());
++               batchData.add(outputBytes);
++               batchBytes += outputBytes.length;
++               if (batchPaths.size() >= BROWSER_IMPORT_BATCH_FILES || batchBytes >= BROWSER_IMPORT_BATCH_BYTES) {
++                  flushBrowserBatch(browserFilesystem, batchPaths, batchData);
++                  batchBytes = 0L;
++               }
++            } else {
++               Path parent = outputPath.getParent();
++               if (parent != null) {
++                  Files.createDirectories(parent);
++               }
++               Files.write(outputPath, outputBytes, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
++            }
++            this.browserProgressFiles = unpackedFiles;
++            this.browserProgressBytes = unpackedBytes;
++            if ("pack.mcmeta".equals(relativeName)) {
++               hasMetadata = true;
++            }
++            String lowerName = relativeName.toLowerCase(Locale.ROOT);
++            if (lowerName.startsWith("assets/minecraft/") && lowerName.endsWith(".properties")) {
++               propertyFiles.add(relativeName.substring("assets/minecraft/".length()));
++            }
++            if ((lowerName.startsWith("assets/minecraft/mcpatcher/cit/potion/")
++                  || lowerName.startsWith("assets/minecraft/optifine/cit/potion/"))
++                  && lowerName.endsWith(".png")) {
++               potionFiles.add(relativeName.substring("assets/minecraft/".length()));
++            }
++         }
++         if (EaglerHosted.isBrowserRuntime()) {
++            flushBrowserBatch(browserFilesystem, batchPaths, batchData);
++         }
++      } catch (IOException | RuntimeException ex) {
++         cleanupDestination(browserFilesystem, destination);
++         throw ex;
++      }
++      if (!hasMetadata) {
++         cleanupDestination(browserFilesystem, destination);
++         throw new IOException("Pack is missing pack.mcmeta");
++      }
++      if (!propertyFiles.isEmpty()) {
++         JsonObject index = new JsonObject();
++         index.add("propertyFiles", propertyFiles);
++         writeCompatibilityIndex(destination.resolve("assets/minecraft/optifine/_property_files_index.json"), index,
++            browserFilesystem);
++      }
++      if (!potionFiles.isEmpty()) {
++         JsonObject index = new JsonObject();
++         index.add("potionsFiles", potionFiles);
++         writeCompatibilityIndex(destination.resolve("assets/minecraft/mcpatcher/cit/potion/_potions_files_index.json"), index,
++            browserFilesystem);
++      }
++      if (perfEnabled) {
++         long finished = EagRuntime.steadyTimeMillis();
++         LOGGER.info("[EagPerfClient] pack import name={} compressed={}B files={} unpacked={}B rootScan={}ms extractAndStore={}ms total={}ms",
++            importedName, zipData.length, unpackedFiles, unpackedBytes, afterRoot - started, finished - afterRoot, finished - started);
++      }
++      return "file/" + folderName;
++   }
++
++   private static void flushBrowserBatch(final @Nullable IEaglerFilesystem filesystem,
++         final List<String> paths, final List<byte[]> data) {
++      if (paths.isEmpty()) {
++         return;
++      }
++      if (filesystem == null) {
++         throw new IllegalStateException("Browser game filesystem is unavailable");
++      }
++      String[] normalizedPaths = new String[paths.size()];
++      ByteBuffer[] buffers = new ByteBuffer[data.size()];
++      try {
++         for (int i = 0; i < paths.size(); ++i) {
++            normalizedPaths[i] = normalizeBrowserPath(paths.get(i));
++            ByteBuffer buffer = PlatformRuntime.castPrimitiveByteArray(data.get(i));
++            if (buffer == null) {
++               byte[] fileData = data.get(i);
++               buffer = PlatformRuntime.allocateByteBuffer(fileData.length);
++               buffer.put(fileData);
++               buffer.flip();
++            }
++            buffers[i] = buffer;
++         }
++         filesystem.eaglerWriteBatch(normalizedPaths, buffers);
++      } finally {
++         for (ByteBuffer buffer : buffers) {
++            if (buffer != null && PlatformRuntime.castNativeByteBuffer(buffer) == null) {
++               PlatformRuntime.freeByteBuffer(buffer);
++            }
++         }
++         paths.clear();
++         data.clear();
++      }
++   }
++
++   private static void cleanupDestination(final @Nullable IEaglerFilesystem browserFilesystem, final Path destination) {
++      try {
++         if (EaglerHosted.isBrowserRuntime()) {
++            deleteBrowserDirectory(browserFilesystem, destination);
++         } else {
++            deleteDirectory(destination);
++         }
++      } catch (Exception ignored) {
++      }
++   }
++
++   private static void deleteDirectory(final Path destination) throws IOException {
++      if (!Files.exists(destination)) {
++         return;
++      }
++      try (Stream<Path> files = Files.walk(destination)) {
++         for (Path path : files.sorted(Comparator.reverseOrder()).collect(Collectors.toList())) {
++            Files.deleteIfExists(path);
++         }
++      }
++   }
++
++   private static void deleteBrowserDirectory(final @Nullable IEaglerFilesystem filesystem, final Path destination) {
++      if (filesystem == null) {
++         throw new IllegalStateException("Browser game filesystem is unavailable");
++      }
++      filesystem.eaglerDeleteRecursive(normalizeBrowserPath(destination.toString()));
++   }
++
++   private static String normalizeBrowserPath(final String path) {
++      String normalized = path.replace('\\', '/');
++      while (normalized.startsWith("/")) {
++         normalized = normalized.substring(1);
++      }
++      // TeaVM's relative Path implementation renders game-directory paths with a
++      // leading "./", while the mounted VFS and its directory markers use bare
++      // store keys. Keeping the dot segment creates a second, invisible tree in
++      // IndexedDB ("./resourcepacks/..."), so extraction succeeds but the pack
++      // repository cannot discover pack.mcmeta. Canonicalize the direct batch
++      // path exactly like EaglerVirtualFilesystem.normalize().
++      while (normalized.startsWith("./")) {
++         normalized = normalized.substring(2);
++      }
++      while (normalized.endsWith("/") && !normalized.isEmpty()) {
++         normalized = normalized.substring(0, normalized.length() - 1);
++      }
++      return normalized;
++   }
++
++   private static ZipSummary summarizeZip(final byte[] zipData, final String root) {
++      try {
++         int eocd = -1;
++         int lower = Math.max(0, zipData.length - 65557);
++         for (int i = zipData.length - 22; i >= lower; --i) {
++            if (readIntLE(zipData, i) == 0x06054B50) {
++               eocd = i;
++               break;
++            }
++         }
++         if (eocd < 0) {
++            return ZipSummary.UNKNOWN;
++         }
++         int entries = readUnsignedShortLE(zipData, eocd + 10);
++         long offsetLong = readUnsignedIntLE(zipData, eocd + 16);
++         if (entries == 0xFFFF || offsetLong > Integer.MAX_VALUE) {
++            return ZipSummary.UNKNOWN;
++         }
++         int offset = (int)offsetLong;
++         int files = 0;
++         long bytes = 0L;
++         for (int i = 0; i < entries; ++i) {
++            if (offset < 0 || offset + 46 > zipData.length || readIntLE(zipData, offset) != 0x02014B50) {
++               return ZipSummary.UNKNOWN;
++            }
++            int nameLength = readUnsignedShortLE(zipData, offset + 28);
++            int extraLength = readUnsignedShortLE(zipData, offset + 30);
++            int commentLength = readUnsignedShortLE(zipData, offset + 32);
++            int next = offset + 46 + nameLength + extraLength + commentLength;
++            if (nameLength < 0 || offset + 46 + nameLength > zipData.length || next > zipData.length) {
++               return ZipSummary.UNKNOWN;
++            }
++            String name = safeZipPath(new String(zipData, offset + 46, nameLength, StandardCharsets.UTF_8));
++            if (name != null && !name.endsWith("/") && name.startsWith(root) && name.length() > root.length()) {
++               ++files;
++               long size = readUnsignedIntLE(zipData, offset + 24);
++               if (size == 0xFFFFFFFFL) {
++                  return new ZipSummary(files, -1L);
++               }
++               bytes += size;
++            }
++            offset = next;
++         }
++         return new ZipSummary(files, bytes);
++      } catch (RuntimeException ignored) {
++         return ZipSummary.UNKNOWN;
++      }
++   }
++
++   private static int readUnsignedShortLE(final byte[] data, final int offset) {
++      return (data[offset] & 255) | (data[offset + 1] & 255) << 8;
++   }
++
++   private static int readIntLE(final byte[] data, final int offset) {
++      return (data[offset] & 255) | (data[offset + 1] & 255) << 8 | (data[offset + 2] & 255) << 16 | data[offset + 3] << 24;
++   }
++
++   private static long readUnsignedIntLE(final byte[] data, final int offset) {
++      return readIntLE(data, offset) & 0xFFFFFFFFL;
++   }
++
++   private static final class ZipSummary {
++      static final ZipSummary UNKNOWN = new ZipSummary(-1, -1L);
++      final int files;
++      final long bytes;
++
++      ZipSummary(final int files, final long bytes) {
++         this.files = files;
++         this.bytes = bytes;
++      }
++   }
++
++   private static void writeCompatibilityIndex(final Path path, final JsonObject index,
++         final @Nullable IEaglerFilesystem browserFilesystem) throws IOException {
++      byte[] encoded = GsonHelper.toStableString(index).getBytes(StandardCharsets.UTF_8);
++      if (EaglerHosted.isBrowserRuntime()) {
++         if (browserFilesystem == null) {
++            throw new IOException("Browser game filesystem is unavailable");
++         }
++         ByteBuffer buffer = PlatformRuntime.castPrimitiveByteArray(encoded);
++         if (buffer == null) {
++            buffer = PlatformRuntime.allocateByteBuffer(encoded.length);
++            buffer.put(encoded);
++            buffer.flip();
++         }
++         try {
++            // The imported tree is already implicit in IndexedDB. Going back through
++            // Files.createDirectories() here asks the mounted TeaVM VFS to discover
++            // the entire freshly-written pack before the import thread can finish.
++            // Write the small generated index through the same handle as the ZIP
++            // batches instead; repository discovery then performs one cached scan.
++            browserFilesystem.eaglerWrite(normalizeBrowserPath(path.toString()), buffer);
++         } finally {
++            if (PlatformRuntime.castNativeByteBuffer(buffer) == null) {
++               PlatformRuntime.freeByteBuffer(buffer);
++            }
++         }
++         return;
++      }
++      Files.createDirectories(path.getParent());
++      Files.write(
++         path,
++         encoded,
++         StandardOpenOption.CREATE,
++         StandardOpenOption.TRUNCATE_EXISTING
++      );
++   }
++
++   private static String findPackRoot(final byte[] zipData) throws IOException {
++      String root = null;
++      try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(zipData))) {
++         ZipEntry entry;
++         while ((entry = zip.getNextEntry()) != null) {
++            String name = safeZipPath(entry.getName());
++            if (name != null && (name.equals("pack.mcmeta") || name.endsWith("/pack.mcmeta"))) {
++               String candidate = name.substring(0, name.length() - "pack.mcmeta".length());
++               // No later entry can have a shorter root than the archive root.
++               // Returning here avoids inflating the rest of a normal resource
++               // pack once for discovery and then a second time for extraction.
++               if (candidate.isEmpty()) {
++                  return "";
++               }
++               if (root == null || candidate.length() < root.length()) {
++                  root = candidate;
++               }
++            }
++         }
++      }
++      if (root == null) {
++         throw new IOException("Pack is missing pack.mcmeta");
++      }
++      return root;
++   }
++
++   private static @Nullable String safeZipPath(final String input) {
++      if (input == null || input.indexOf(0) >= 0) {
++         return null;
++      }
++      String name = input.replace('\\', '/');
++      while (name.startsWith("/")) {
++         name = name.substring(1);
++      }
++      StringBuilder output = new StringBuilder(name.length());
++      for (String part : name.split("/")) {
++         if (part.isEmpty() || ".".equals(part)) {
++            continue;
++         }
++         if ("..".equals(part) || part.indexOf(':') >= 0) {
++            return null;
++         }
++         if (!output.isEmpty()) {
++            output.append('/');
++         }
++         output.append(part);
++      }
++      return output.toString();
++   }
++
+    private void populateLists(final PackSelectionModel.@Nullable EntryBase transferredEntry) {
+       if (this.selectedPackList != null) {
+          this.selectedPackList.updateList(this.model.getSelected(), transferredEntry);
+@@ -207,10 +927,68 @@ public class PackSelectionScreen extends Screen {
+       }
+ 
+       if (this.doneButton != null) {
+-         this.doneButton.active = !this.selectedPackList.children().isEmpty();
++         this.doneButton.active = !this.browserImportInProgress && !this.browserDiscoveryPending && !this.selectedPackList.children().isEmpty();
+       }
+    }
+ 
++   boolean canDeleteBrowserPack(final String packId) {
++      if (!EaglerHosted.isBrowserRuntime() || this.browserImportInProgress || this.browserDiscoveryPending || packId == null || !packId.startsWith("file/")) {
++         return false;
++      }
++      String folder = packId.substring(5);
++      return !folder.isBlank() && folder.indexOf('/') < 0 && folder.indexOf('\\') < 0 && !folder.equals(".") && !folder.equals("..");
++   }
++
++   void requestDeleteBrowserPack(final String packId, final Component title) {
++      if (!this.canDeleteBrowserPack(packId)) {
++         return;
++      }
++      String folder = packId.substring(5);
++      this.minecraft.gui.setScreen(new ConfirmScreen(confirmed -> {
++         this.minecraft.gui.setScreen(this);
++         if (confirmed) {
++            this.startDeleteBrowserPack(folder, title.getString());
++         }
++      }, Component.translatableWithFallback("resourcePack.browser.deleteTitle", "Delete resource pack?"),
++         Component.translatableWithFallback("resourcePack.browser.deleteMessage", "Delete %s from browser storage?", title),
++         Component.translatableWithFallback("resourcePack.browser.delete", "Delete"), CommonComponents.GUI_CANCEL));
++   }
++
++	private void startDeleteBrowserPack(final String folder, final String displayName) {
++      if (this.browserImportInProgress) {
++         return;
++      }
++      this.browserOperationVerb = "Deleting";
++      this.browserOperationName = displayName;
++      this.browserProgressFiles = 0;
++      this.browserProgressTotalFiles = -1;
++      this.browserProgressBytes = 0L;
++      this.browserProgressTotalBytes = -1L;
++      this.browserOperationFailure = null;
++      this.browserOperationPackId = null;
++      this.browserOperationFinished = false;
++      this.browserImportInProgress = true;
++      Thread deleteThread = new Thread(() -> {
++         Exception failure = null;
++         IEaglerFilesystem browserFilesystem = null;
++         try {
++            browserFilesystem = openPackFilesystem(this.packDir);
++            Path destination = this.packDir.resolve(folder);
++            browserFilesystem.eaglerDeleteRecursive(normalizeBrowserPath(destination.toString()));
++         } catch (Exception ex) {
++            failure = ex;
++         } finally {
++            if (browserFilesystem != null) {
++               browserFilesystem.closeHandle();
++            }
++         }
++         this.browserOperationFailure = failure;
++         this.browserOperationFinished = true;
++      }, "Eagler pack delete");
++      deleteThread.setDaemon(true);
++      deleteThread.start();
++   }
++
+    private void reload() {
+       this.model.findNewPacks();
+       this.populateLists(null);
+diff --git a/game/src/main/java/net/minecraft/client/gui/screens/packs/TransferableSelectionList.java b/game/src/main/java/net/minecraft/client/gui/screens/packs/TransferableSelectionList.java
+index 99ac7a67..5b052d70 100644
+--- a/game/src/main/java/net/minecraft/client/gui/screens/packs/TransferableSelectionList.java
++++ b/game/src/main/java/net/minecraft/client/gui/screens/packs/TransferableSelectionList.java
+@@ -21,6 +21,9 @@ import net.minecraft.server.packs.repository.PackCompatibility;
+ import org.jspecify.annotations.Nullable;
+ 
+ public class TransferableSelectionList extends ObjectSelectionList<TransferableSelectionList.Entry> {
++   private static final Identifier DELETE_SPRITE = Identifier.withDefaultNamespace("widget/cross_button");
++   private static final Identifier BUTTON_SPRITE = Identifier.withDefaultNamespace("widget/button");
++   private static final Identifier BUTTON_HIGHLIGHTED_SPRITE = Identifier.withDefaultNamespace("widget/button_highlighted");
+    private static final Identifier SELECT_HIGHLIGHTED_SPRITE = Identifier.withDefaultNamespace("transferable_list/select_highlighted");
+    private static final Identifier SELECT_SPRITE = Identifier.withDefaultNamespace("transferable_list/select");
+    private static final Identifier UNSELECT_HIGHLIGHTED_SPRITE = Identifier.withDefaultNamespace("transferable_list/unselect_highlighted");
+@@ -204,17 +207,42 @@ public class TransferableSelectionList extends ObjectSelectionList<TransferableS
+             }
+          }
+ 
+-         this.nameWidget.setMaxWidth(157 - (TransferableSelectionList.this.scrollable() ? 6 : 0));
++         // Eaglercraft Online: imported packs can be deleted from the browser's storage
++         boolean canDelete = this.parent.screen.canDeleteBrowserPack(this.pack.getId()) && this.pack.canSelect();
++         if (canDelete) {
++            int deleteX = this.getContentRight() - 20;
++            int deleteY = this.getContentY() + 6;
++            boolean overDelete = this.overDelete(graphics.mouseX(), graphics.mouseY());
++            graphics.blitSprite(GuiPipeline.TEXTURED, overDelete ? TransferableSelectionList.BUTTON_HIGHLIGHTED_SPRITE : TransferableSelectionList.BUTTON_SPRITE, deleteX, deleteY, 20, 20);
++            graphics.blitSprite(GuiPipeline.TEXTURED, TransferableSelectionList.DELETE_SPRITE, deleteX + 3, deleteY + 3, 14, 14);
++            if (overDelete) {
++               TransferableSelectionList.this.handleCursor(graphics);
++            }
++         }
++
++         int textWidth = 157 - (TransferableSelectionList.this.scrollable() ? 6 : 0) - (canDelete ? 22 : 0);
++         this.nameWidget.setMaxWidth(textWidth);
+          this.nameWidget.setPosition(this.getContentX() + 32 + 2, this.getContentY() + 1);
+          this.nameWidget.extractRenderState(graphics);
+-         this.descriptionWidget.setMaxWidth(157 - (TransferableSelectionList.this.scrollable() ? 6 : 0));
++         this.descriptionWidget.setMaxWidth(textWidth);
+          this.descriptionWidget.setPosition(this.getContentX() + 32 + 2, this.getContentY() + 12);
+          this.descriptionWidget.extractRenderState(graphics);
+       }
+ 
++      private boolean overDelete(final double x, final double y) {
++         int deleteX = this.getContentRight() - 20;
++         int deleteY = this.getContentY() + 6;
++         return x >= deleteX && x < deleteX + 20 && y >= deleteY && y < deleteY + 20;
++      }
++
+       @Override
+       public boolean mouseClicked(final MouseButtonEvent event, final boolean doubleClick) {
+          if (event.isLeftMouse()) {
++            if (this.parent.screen.canDeleteBrowserPack(this.pack.getId()) && this.pack.canSelect() && this.overDelete(event.x(), event.y())) {
++               this.parent.screen.requestDeleteBrowserPack(this.pack.getId(), this.pack.getTitle());
++               return true;
++            }
++
+             if (this.showHoverOverlay()) {
+                int relX = (int)event.x() - this.getContentX();
+                int relY = (int)event.y() - this.getContentY();
+diff --git a/game/src/main/java/net/minecraft/client/gui/screens/worldselection/CreateWorldScreen.java b/game/src/main/java/net/minecraft/client/gui/screens/worldselection/CreateWorldScreen.java
+index 65a70508..5698e020 100644
+--- a/game/src/main/java/net/minecraft/client/gui/screens/worldselection/CreateWorldScreen.java
++++ b/game/src/main/java/net/minecraft/client/gui/screens/worldselection/CreateWorldScreen.java
+@@ -613,13 +613,22 @@ public class CreateWorldScreen extends Screen {
+       return Optional.empty();
+    }
+ 
+-   public static Path createTempDataPackDirFromExistingWorld(final Path sourcePackDir, final Minecraft minecraft) {
++   public static Path createTempDataPackDirFromExistingWorld(final Path worldPackDir, final Minecraft minecraft) {
++      Path sourcePackDir = worldPackDir;
+       if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
+-         // Eagler: the real-FS datapacks dir doesn't exist for VFS worlds and world
+-         // datapacks aren't supported in hosted mode yet — recreate without them
+-         return null;
++         // Eaglercraft Online: browser worlds keep their data packs in worlds/<name>/datapacks
++         sourcePackDir = net.lax1dude.eaglercraft.v1_8.sp.server.EaglerVFSWorldStorage.worldDatapackFolder(
++            worldPackDir.toAbsolutePath().normalize().getParent().getFileName().toString()
++         );
++         if (sourcePackDir == null) {
++            return null;
++         }
+       }
+ 
++      return copyToTempDataPackDir(sourcePackDir, minecraft);
++   }
++
++   private static Path copyToTempDataPackDir(final Path sourcePackDir, final Minecraft minecraft) {
+       MutableObject<Path> tempDataPackDir = new MutableObject();
+ 
+       try (Stream<Path> dataPackContents = Files.walk(sourcePackDir)) {
+diff --git a/game/src/main/java/net/minecraft/client/gui/screens/worldselection/EditWorldScreen.java b/game/src/main/java/net/minecraft/client/gui/screens/worldselection/EditWorldScreen.java
+index 6b7b2fea..eaea387c 100644
+--- a/game/src/main/java/net/minecraft/client/gui/screens/worldselection/EditWorldScreen.java
++++ b/game/src/main/java/net/minecraft/client/gui/screens/worldselection/EditWorldScreen.java
+@@ -87,7 +87,8 @@ public class EditWorldScreen extends Screen {
+          levelAccess.getIconFile().ifPresent(p -> FileUtils.deleteQuietly(p.toFile()));
+          button.active = false;
+       }).width(200).build()).active = levelAccess.getIconFile().filter(x$0 -> Files.isRegularFile(x$0)).isPresent();
+-      this.layout.addChild(Button.builder(FOLDER_BUTTON, button -> Blaze3D.openPath(levelAccess.getLevelPath(LevelResource.ROOT))).width(200).build());
++      this.layout.addChild(Button.builder(FOLDER_BUTTON, button -> Blaze3D.openPath(levelAccess.getLevelPath(LevelResource.ROOT))).width(200).build())
++         .active = !net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive(); // Eaglercraft Online: a browser has no folder to open
+       this.layout
+          .addChild(
+             Button.builder(BACKUP_BUTTON, button -> makeBackupAndShowToast(levelAccess).thenAcceptAsync(success -> this.callback.accept(!success), minecraft))
+diff --git a/game/src/main/java/net/minecraft/client/gui/screens/worldselection/WorldOpenFlows.java b/game/src/main/java/net/minecraft/client/gui/screens/worldselection/WorldOpenFlows.java
+index df9fe400..99e91d52 100644
+--- a/game/src/main/java/net/minecraft/client/gui/screens/worldselection/WorldOpenFlows.java
++++ b/game/src/main/java/net/minecraft/client/gui/screens/worldselection/WorldOpenFlows.java
+@@ -305,6 +305,11 @@ public class WorldOpenFlows {
+    }
+ 
+    public void openWorld(final String levelId, final Runnable onCancel) {
++      if (eaglercraftonline.EaglercraftOnline.openInOtherTab(levelId)) { // two tabs writing one world would ruin it
++         this.minecraft.setScreenAndShow(new AlertScreen(onCancel, Component.translatable("selectWorld.locked"), Component.literal("This world is open in another tab. Close it there first.")));
++         return;
++      }
++
+       this.minecraft.setScreenAndShow(new GenericMessageScreen(Component.translatable("selectWorld.data_read")));
+       LevelStorageSource.LevelStorageAccess worldAccess = this.createWorldAccess(levelId);
+       if (worldAccess != null) {
+diff --git a/game/src/main/java/net/minecraft/client/gui/screens/worldselection/WorldSelectionList.java b/game/src/main/java/net/minecraft/client/gui/screens/worldselection/WorldSelectionList.java
+index 9fa3e249..b30aa3c8 100644
+--- a/game/src/main/java/net/minecraft/client/gui/screens/worldselection/WorldSelectionList.java
++++ b/game/src/main/java/net/minecraft/client/gui/screens/worldselection/WorldSelectionList.java
+@@ -12,7 +12,6 @@ import java.nio.file.NoSuchFileException;
+ import java.nio.file.Path;
+ import java.nio.file.attribute.BasicFileAttributes;
+ import java.time.Instant;
+-import java.time.ZoneId;
+ import java.time.ZonedDateTime;
+ import java.time.format.DateTimeFormatter;
+ import java.time.format.FormatStyle;
+@@ -435,7 +434,7 @@ public class WorldSelectionList extends ObjectSelectionList<WorldSelectionList.E
+          String levelIdAndDate = summary.getLevelId();
+          long lastPlayed = summary.getLastPlayed();
+          if (lastPlayed != -1L) {
+-            ZonedDateTime lastPlayedTime = ZonedDateTime.ofInstant(Instant.ofEpochMilli(lastPlayed), ZoneId.systemDefault());
++            ZonedDateTime lastPlayedTime = ZonedDateTime.ofInstant(Instant.ofEpochMilli(lastPlayed), eaglercraftonline.EaglercraftOnlineNet.zone(lastPlayed));
+             levelIdAndDate = levelIdAndDate + " (" + WorldSelectionList.DATE_FORMAT.format(lastPlayedTime) + ")";
+          }
+ 
+diff --git a/game/src/main/java/net/minecraft/client/multiplayer/chat/LoggedChatMessage.java b/game/src/main/java/net/minecraft/client/multiplayer/chat/LoggedChatMessage.java
+index 761e540f..077fd597 100644
+--- a/game/src/main/java/net/minecraft/client/multiplayer/chat/LoggedChatMessage.java
++++ b/game/src/main/java/net/minecraft/client/multiplayer/chat/LoggedChatMessage.java
+@@ -4,7 +4,6 @@ import com.mojang.authlib.GameProfile;
+ import com.mojang.serialization.MapCodec;
+ import com.mojang.serialization.codecs.RecordCodecBuilder;
+ import java.time.Instant;
+-import java.time.ZoneId;
+ import java.time.ZonedDateTime;
+ import java.time.format.DateTimeFormatter;
+ import java.time.format.FormatStyle;
+@@ -67,7 +66,7 @@ public interface LoggedChatMessage extends LoggedChatEvent {
+       }
+ 
+       private Component getTimeComponent() {
+-         ZonedDateTime dateTime = ZonedDateTime.ofInstant(this.message.timeStamp(), ZoneId.systemDefault());
++         ZonedDateTime dateTime = ZonedDateTime.ofInstant(this.message.timeStamp(), eaglercraftonline.EaglercraftOnlineNet.zone(this.message.timeStamp().toEpochMilli()));
+          return Component.literal(dateTime.format(TIME_FORMATTER)).withStyle(ChatFormatting.ITALIC, ChatFormatting.GRAY);
+       }
+ 
+diff --git a/game/src/main/java/net/minecraft/commands/PlaceholderRegistries.java b/game/src/main/java/net/minecraft/commands/PlaceholderRegistries.java
+index ab48ee13..c2a04fb6 100644
+--- a/game/src/main/java/net/minecraft/commands/PlaceholderRegistries.java
++++ b/game/src/main/java/net/minecraft/commands/PlaceholderRegistries.java
+@@ -1,9 +1,9 @@
+ package net.minecraft.commands;
+ 
+-import com.google.common.collect.MapMaker;
+ import java.util.List;
+ import java.util.Map;
+ import java.util.Optional;
++import java.util.concurrent.ConcurrentHashMap;
+ import java.util.stream.Collectors;
+ import java.util.stream.Stream;
+ import net.minecraft.core.Holder;
+@@ -66,8 +66,10 @@ public class PlaceholderRegistries implements HolderGetter.Provider {
+    }
+ 
+    private static class PlaceholderRegistry<T> implements HolderGetter<T> {
+-      private final Map<ResourceKey<T>, Holder.Reference<T>> holders = new MapMaker().weakValues().makeMap();
+-      private final Map<TagKey<T>, HolderSet.Named<T>> holderSets = new MapMaker().weakValues().makeMap();
++      // Eaglercraft Online: in the browser, Guava's clean-up of weak values calls a method that isn't in the build and the
++      // game crashes while a command is typed (see ResourceKey.createInterner). Normal maps: only typed names end up here.
++      private final Map<ResourceKey<T>, Holder.Reference<T>> holders = new ConcurrentHashMap<>();
++      private final Map<TagKey<T>, HolderSet.Named<T>> holderSets = new ConcurrentHashMap<>();
+ 
+       @Override
+       public Holder.Reference<T> getOrThrow(final ResourceKey<T> id) {
+diff --git a/game/src/main/java/net/minecraft/resources/RegistryDataLoader.java b/game/src/main/java/net/minecraft/resources/RegistryDataLoader.java
+index eaad4349..25db319b 100644
+--- a/game/src/main/java/net/minecraft/resources/RegistryDataLoader.java
++++ b/game/src/main/java/net/minecraft/resources/RegistryDataLoader.java
+@@ -309,9 +309,9 @@ public class RegistryDataLoader {
+          .stream()
+          .collect(Collectors.groupingBy(e -> e.getKey().registry(), Collectors.toMap(e -> e.getKey().identifier(), Entry::getValue)));
+       errorsByRegistry.entrySet().stream().sorted(Entry.comparingByKey()).forEach(registryEntry -> {
+-         errorPrinter.printf(Locale.ROOT, "> Errors in registry %s:%n", registryEntry.getKey());
++         errorPrinter.printf(Locale.ROOT, "> Errors in registry %s:\n", registryEntry.getKey());
+          registryEntry.getValue().entrySet().stream().sorted(Entry.comparingByKey()).forEach(elementError -> {
+-            errorPrinter.printf(Locale.ROOT, ">> Errors in element %s:%n", elementError.getKey());
++            errorPrinter.printf(Locale.ROOT, ">> Errors in element %s:\n", elementError.getKey());
+             elementError.getValue().printStackTrace(errorPrinter);
+          });
+       });
+diff --git a/game/src/main/java/net/minecraft/server/MinecraftServer.java b/game/src/main/java/net/minecraft/server/MinecraftServer.java
+index f2ecc24f..aa24ea38 100644
+--- a/game/src/main/java/net/minecraft/server/MinecraftServer.java
++++ b/game/src/main/java/net/minecraft/server/MinecraftServer.java
+@@ -240,7 +240,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+    private volatile boolean running = true;
+    private boolean stopped;
+    private int tickCount;
+-   private int ticksUntilAutosave = 6000;
++   private int ticksUntilAutosave = net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive() ? 600 : 6000;
+    protected final Proxy proxy;
+    private boolean onlineMode;
+    private boolean preventProxyConnections;
+@@ -1215,8 +1215,10 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+          ticksPerSecond = this.tickRateManager.tickrate();
+       }
+ 
+-      int intendedIntervalInSeconds = 300;
+-      return Math.max(100, (int)(ticksPerSecond * 300.0F));
++      // In a browser the tab can be closed at any moment. Changed chunks are saved within seconds, but the inventory, the
++      // position and the time only here: every 30 seconds instead of 5 minutes.
++      int intendedIntervalInSeconds = net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive() ? 30 : 300;
++      return Math.max(100, (int)(ticksPerSecond * intendedIntervalInSeconds));
+    }
+ 
+    public void onTickRateChanged() {
+diff --git a/game/src/main/java/net/minecraft/server/packs/repository/BuiltInPackSource.java b/game/src/main/java/net/minecraft/server/packs/repository/BuiltInPackSource.java
+index d714e834..b7aeeaf8 100644
+--- a/game/src/main/java/net/minecraft/server/packs/repository/BuiltInPackSource.java
++++ b/game/src/main/java/net/minecraft/server/packs/repository/BuiltInPackSource.java
+@@ -65,6 +65,17 @@ public abstract class BuiltInPackSource implements RepositorySource {
+    }
+ 
+    protected void populatePackList(final BiConsumer<String, Function<String, Pack>> discoveredPacks) {
++      if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()
++         && net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webAssetMapSupplier != null) {
++         // Eaglercraft Online: the game's files are in memory here, there is no folder to look in
++         net.lax1dude.eaglercraft.v1_8.minecraft.EaglerEPKPackResources.discoverBundled(
++            this.packType.getDirectory() + "/" + this.packDir.getNamespace() + "/" + this.packDir.getPath() + "/",
++            net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.webAssetMapSupplier.get(),
++            (packId, resources) -> discoveredPacks.accept(packId, id -> this.createBuiltinPack(id, resources, this.getPackTitle(id)))
++         );
++         return;
++      }
++
+       this.vanillaPack.listRawPaths(this.packType, this.packDir, path -> this.discoverPacksInPath(path, discoveredPacks));
+    }
+ 
+diff --git a/game/src/main/java/net/minecraft/server/packs/repository/FolderRepositorySource.java b/game/src/main/java/net/minecraft/server/packs/repository/FolderRepositorySource.java
+index 3b939083..352acdf7 100644
+--- a/game/src/main/java/net/minecraft/server/packs/repository/FolderRepositorySource.java
++++ b/game/src/main/java/net/minecraft/server/packs/repository/FolderRepositorySource.java
+@@ -60,7 +60,12 @@ public class FolderRepositorySource implements RepositorySource {
+ 
+    private PackLocationInfo createDiscoveredFilePackInfo(final Path content) {
+       String name = nameFromPath(content);
+-      return new PackLocationInfo("file/" + name, Component.literal(name), this.packSource, Optional.empty());
++      String title = name;
++      if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
++         title = name.replaceFirst("-[0-9a-f]{1,8}$", ""); // Eaglercraft Online: imported packs get a number in the folder name, don't show it
++      }
++
++      return new PackLocationInfo("file/" + name, Component.literal(title), this.packSource, Optional.empty());
+    }
+ 
+    public static void discoverPacks(final Path folder, final DirectoryValidator validator, final BiConsumer<Path, Pack.ResourcesSupplier> result) throws IOException {
+diff --git a/game/src/main/java/net/minecraft/server/packs/repository/ServerPacksSource.java b/game/src/main/java/net/minecraft/server/packs/repository/ServerPacksSource.java
+index 430e9161..3f2ce086 100644
+--- a/game/src/main/java/net/minecraft/server/packs/repository/ServerPacksSource.java
++++ b/game/src/main/java/net/minecraft/server/packs/repository/ServerPacksSource.java
+@@ -92,9 +92,12 @@ public class ServerPacksSource extends BuiltInPackSource {
+ 
+    public static PackRepository createPackRepository(final LevelStorageSource.LevelStorageAccess levelSourceAccess) {
+       if (net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()) {
+-         // Eagler: world datapacks are not loadable from the VFS yet — built-in
+-         // packs only (a warning is logged when the world has stored datapacks)
+-         net.lax1dude.eaglercraft.v1_8.sp.server.EaglerVFSWorldStorage.warnIfWorldDatapacksPresent(levelSourceAccess.getLevelId());
++         // Eaglercraft Online: the world's own data packs, when it has any
++         java.nio.file.Path datapacks = net.lax1dude.eaglercraft.v1_8.sp.server.EaglerVFSWorldStorage.worldDatapackFolder(levelSourceAccess.getLevelId());
++         if (datapacks != null) {
++            return createPackRepository(datapacks, levelSourceAccess.parent().getWorldDirValidator());
++         }
++
+          return new PackRepository(new ServerPacksSource(levelSourceAccess.parent().getWorldDirValidator()));
+       }
+ 
+diff --git a/game/src/main/java/net/minecraft/util/EncoderCache.java b/game/src/main/java/net/minecraft/util/EncoderCache.java
+index c9cfba8c..e694faec 100644
+--- a/game/src/main/java/net/minecraft/util/EncoderCache.java
++++ b/game/src/main/java/net/minecraft/util/EncoderCache.java
+@@ -16,7 +16,7 @@ public class EncoderCache {
+       this.cache = CacheBuilder.newBuilder()
+          .maximumSize(maximumSize)
+          .concurrencyLevel(1)
+-         .softValues()
++         // Eaglercraft Online: no softValues(), its clean-up crashes in the browser (see PlaceholderRegistries). The size limit stays.
+          .build(new CacheLoader<EncoderCache.Key<?, ?>, DataResult<?>>() {
+             public DataResult<?> load(final EncoderCache.Key<?, ?> key) {
+                return key.resolve();
+diff --git a/game/src/main/java/net/minecraft/util/SpecialDates.java b/game/src/main/java/net/minecraft/util/SpecialDates.java
+index 9f42deee..05acdb58 100644
+--- a/game/src/main/java/net/minecraft/util/SpecialDates.java
++++ b/game/src/main/java/net/minecraft/util/SpecialDates.java
+@@ -14,7 +14,7 @@ public class SpecialDates {
+    public static final MonthDay NEW_YEAR = MonthDay.of(Month.JANUARY, 1);
+ 
+    public static MonthDay dayNow() {
+-      return MonthDay.from(ZonedDateTime.now());
++      return MonthDay.from(ZonedDateTime.now(eaglercraftonline.EaglercraftOnlineNet.zone(System.currentTimeMillis())));
+    }
+ 
+    public static boolean isHalloween() {
+diff --git a/game/src/main/java/net/minecraft/util/Util.java b/game/src/main/java/net/minecraft/util/Util.java
+index c8d05b3b..b6d683d3 100644
+--- a/game/src/main/java/net/minecraft/util/Util.java
++++ b/game/src/main/java/net/minecraft/util/Util.java
+@@ -191,7 +191,7 @@ public class Util {
+    }
+ 
+    public static String getFilenameFormattedDateTime() {
+-      return FILENAME_DATE_TIME_FORMATTER.format(ZonedDateTime.now());
++      return FILENAME_DATE_TIME_FORMATTER.format(ZonedDateTime.now(eaglercraftonline.EaglercraftOnlineNet.zone(System.currentTimeMillis())));
+    }
+ 
+    private static TracingExecutor makeExecutor(final String name) {
+diff --git a/game/src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java b/game/src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java
+index 362a01ad..25c7c15a 100644
+--- a/game/src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java
++++ b/game/src/main/java/net/minecraft/world/level/storage/LevelStorageSource.java
+@@ -277,6 +277,7 @@ public class LevelStorageSource {
+                // Eagler: session locks are the in-process guard in hosted mode
+                locked = net.lax1dude.eaglercraft.v1_8.minecraft.EaglerHosted.isActive()
+                   ? net.lax1dude.eaglercraft.v1_8.sp.server.EaglerVFSWorldStorage.isLevelLocked(level.directoryName())
++                     || eaglercraftonline.EaglercraftOnline.openInOtherTab(level.directoryName())
+                   : DirectoryLock.isLocked(level.path());
+             } catch (Exception e) {
+                LOGGER.warn("Failed to read {} lock", level.path(), e);
+diff --git a/game/src/main/java/net/minecraft/world/level/storage/LevelSummary.java b/game/src/main/java/net/minecraft/world/level/storage/LevelSummary.java
+index 71531710..08da86a1 100644
+--- a/game/src/main/java/net/minecraft/world/level/storage/LevelSummary.java
++++ b/game/src/main/java/net/minecraft/world/level/storage/LevelSummary.java
+@@ -207,7 +207,7 @@ public class LevelSummary implements Comparable<LevelSummary> {
+    }
+ 
+    public boolean canDelete() {
+-      return true;
++      return !this.isLocked(); // Eaglercraft Online: not while another tab plays it
+    }
+ 
+    public enum BackupStatus {
+diff --git a/platform-teavm/src/main/java/net/lax1dude/eaglercraft/v1_8/internal/PlatformApplication.java b/platform-teavm/src/main/java/net/lax1dude/eaglercraft/v1_8/internal/PlatformApplication.java
+index 0de53ec2..3bd94e3d 100644
+--- a/platform-teavm/src/main/java/net/lax1dude/eaglercraft/v1_8/internal/PlatformApplication.java
++++ b/platform-teavm/src/main/java/net/lax1dude/eaglercraft/v1_8/internal/PlatformApplication.java
+@@ -467,6 +467,11 @@ public class PlatformApplication {
+ 					}
+ 				}
+ 			});
++			if(takeDroppedFile(inputElement)) { // Eaglercraft Online: a file dragged into the window
++				fileChooserElement = null;
++				getFileChooserResult(inputElement, FileChooserCallbackImpl.instance);
++				return;
++			}
+ 			parentEl().appendChild(inputElement);
+ 			// Keep this inside the button event's user-activation window. Delaying the
+ 			// click causes current Chromium builds to silently block the file picker.
+@@ -474,6 +479,11 @@ public class PlatformApplication {
+ 		}
+ 	}
+ 
++	@JSBody(params = { "inputElement" }, script =
++			"try { var f = window.__eaglercraftOnlineDroppedFiles; if(!f || !f.length) return false;"
++			+ "var d = new DataTransfer(); d.items.add(f.shift()); inputElement.files = d.files; return true; } catch(e) { return false; }")
++	private static native boolean takeDroppedFile(HTMLInputElement inputElement);
++
+ 	public static boolean fileChooserHasResult() {
+ 		return fileChooserHasResult;
+ 	}
+diff --git a/platform-teavm/src/main/java/net/lax1dude/eaglercraft/v1_8/internal/PlatformRuntime.java b/platform-teavm/src/main/java/net/lax1dude/eaglercraft/v1_8/internal/PlatformRuntime.java
+index 63236b85..6c65c19d 100644
+--- a/platform-teavm/src/main/java/net/lax1dude/eaglercraft/v1_8/internal/PlatformRuntime.java
++++ b/platform-teavm/src/main/java/net/lax1dude/eaglercraft/v1_8/internal/PlatformRuntime.java
+@@ -286,8 +286,14 @@ public class PlatformRuntime {
+ 		try {
+ 			IEaglerFilesystem gameFilesystem = Filesystem.getHandleFor(getClientConfigAdapter().getWorldsDB());
+ 			gameDirectoryFilesystem = gameFilesystem;
++			// Eaglercraft Online: Files.createTempDirectory needs /tmp (Create New World > More), empty at every start
++			gameFilesystem.eaglerDeleteRecursive("tmp");
++			ByteBuffer marker = allocateByteBuffer(0);
++			gameFilesystem.eaglerWrite("tmp/.eaglerfsdir", marker);
++			freeByteBuffer(marker);
+ 			org.teavm.runtime.fs.VirtualFileSystemProvider.setInstance(
+-					new net.lax1dude.eaglercraft.v1_8.internal.teavm.EaglerVirtualFilesystem(gameFilesystem));
++					new net.lax1dude.eaglercraft.v1_8.internal.teavm.EaglerVirtualFilesystem(
++							new net.lax1dude.eaglercraft.v1_8.internal.teavm.RoutedFilesystem(gameFilesystem, resourcePackFilesystem)));
+ 			logger.info("Game directory filesystem mounted: {}", gameFilesystem.getInternalDBName());
+ 		}catch(Throwable t) {
+ 			logger.error("Failed to mount the persistent filesystem — worlds/options will NOT survive reloads!");
+diff --git a/platform-teavm/src/main/java/net/lax1dude/eaglercraft/v1_8/internal/teavm/RoutedFilesystem.java b/platform-teavm/src/main/java/net/lax1dude/eaglercraft/v1_8/internal/teavm/RoutedFilesystem.java
+new file mode 100644
+index 00000000..8999ae79
+--- /dev/null
++++ b/platform-teavm/src/main/java/net/lax1dude/eaglercraft/v1_8/internal/teavm/RoutedFilesystem.java
+@@ -0,0 +1,171 @@
++package net.lax1dude.eaglercraft.v1_8.internal.teavm;
++
++import java.util.ArrayList;
++import java.util.List;
++
++import net.lax1dude.eaglercraft.v1_8.internal.IEaglerFilesystem;
++import net.lax1dude.eaglercraft.v1_8.internal.PlatformRuntime;
++import net.lax1dude.eaglercraft.v1_8.internal.VFSFilenameIterator;
++import net.lax1dude.eaglercraft.v1_8.internal.buffer.ByteBuffer;
++
++/**
++ * Eaglercraft Online: the game folder as one tree, but everything under resourcepacks/ lives in the resource pack
++ * database and the rest in the worlds database.
++ */
++public class RoutedFilesystem implements IEaglerFilesystem {
++
++	private static final String PACKS = "resourcepacks";
++
++	private final IEaglerFilesystem game;
++	private final IEaglerFilesystem packs;
++
++	public RoutedFilesystem(IEaglerFilesystem game, IEaglerFilesystem packs) {
++		this.game = game;
++		this.packs = packs;
++	}
++
++	private static boolean isPack(String path) {
++		int start = path.startsWith("/") ? 1 : 0;
++		return path.startsWith(PACKS, start)
++				&& (path.length() == start + PACKS.length() || path.charAt(start + PACKS.length()) == '/');
++	}
++
++	private IEaglerFilesystem of(String path) {
++		return isPack(path) ? packs : game;
++	}
++
++	private static boolean isRoot(String path) {
++		return path.isEmpty() || "/".equals(path);
++	}
++
++	@Override
++	public String getFilesystemName() {
++		return game.getFilesystemName();
++	}
++
++	@Override
++	public String getInternalDBName() {
++		return game.getInternalDBName();
++	}
++
++	@Override
++	public boolean isRamdisk() {
++		return game.isRamdisk();
++	}
++
++	@Override
++	public boolean eaglerDelete(String pathName) {
++		return of(pathName).eaglerDelete(pathName);
++	}
++
++	@Override
++	public ByteBuffer eaglerRead(String pathName) {
++		return of(pathName).eaglerRead(pathName);
++	}
++
++	@Override
++	public void eaglerWrite(String pathName, ByteBuffer data) {
++		of(pathName).eaglerWrite(pathName, data);
++	}
++
++	@Override
++	public void eaglerWriteBatch(String[] pathNames, ByteBuffer[] data) {
++		for (int side = 0; side < 2; ++side) {
++			List<String> paths = new ArrayList<>();
++			List<ByteBuffer> buffers = new ArrayList<>();
++			for (int i = 0; i < pathNames.length; ++i) {
++				if (isPack(pathNames[i]) == (side == 0)) {
++					paths.add(pathNames[i]);
++					buffers.add(data[i]);
++				}
++			}
++			if (!paths.isEmpty()) {
++				(side == 0 ? packs : game).eaglerWriteBatch(paths.toArray(new String[0]), buffers.toArray(new ByteBuffer[0]));
++			}
++		}
++	}
++
++	@Override
++	public void eaglerDeleteBatch(String[] pathNames) {
++		for (int side = 0; side < 2; ++side) {
++			List<String> paths = new ArrayList<>();
++			for (String path : pathNames) {
++				if (isPack(path) == (side == 0)) {
++					paths.add(path);
++				}
++			}
++			if (!paths.isEmpty()) {
++				(side == 0 ? packs : game).eaglerDeleteBatch(paths.toArray(new String[0]));
++			}
++		}
++	}
++
++	@Override
++	public void eaglerDeleteRecursive(String pathName) {
++		of(pathName).eaglerDeleteRecursive(pathName);
++	}
++
++	@Override
++	public boolean eaglerExists(String pathName) {
++		return of(pathName).eaglerExists(pathName);
++	}
++
++	@Override
++	public boolean eaglerMove(String pathNameOld, String pathNameNew) {
++		if (isPack(pathNameOld) == isPack(pathNameNew)) {
++			return of(pathNameOld).eaglerMove(pathNameOld, pathNameNew);
++		}
++		return eaglerCopy(pathNameOld, pathNameNew) >= 0 && eaglerDelete(pathNameOld);
++	}
++
++	@Override
++	public int eaglerCopy(String pathNameOld, String pathNameNew) {
++		if (isPack(pathNameOld) == isPack(pathNameNew)) {
++			return of(pathNameOld).eaglerCopy(pathNameOld, pathNameNew);
++		}
++		ByteBuffer data = eaglerExists(pathNameOld) ? eaglerRead(pathNameOld) : null;
++		if (data == null) {
++			return -1;
++		}
++		try {
++			int size = data.remaining();
++			eaglerWrite(pathNameNew, data);
++			return size;
++		} finally {
++			PlatformRuntime.freeByteBuffer(data);
++		}
++	}
++
++	@Override
++	public int eaglerSize(String pathName) {
++		return of(pathName).eaglerSize(pathName);
++	}
++
++	@Override
++	public void eaglerIterate(String pathName, VFSFilenameIterator itr, boolean recursive) {
++		of(pathName).eaglerIterate(pathName, itr, recursive);
++		if (isRoot(pathName)) {
++			packs.eaglerIterate(pathName, itr, recursive);
++		}
++	}
++
++	@Override
++	public void eaglerIterateChildren(String pathName, VFSFilenameIterator itr) {
++		of(pathName).eaglerIterateChildren(pathName, itr);
++		if (isRoot(pathName)) {
++			packs.eaglerIterateChildren(pathName, itr);
++		}
++	}
++
++	@Override
++	public long eaglerGetRevision(String pathName) {
++		return of(pathName).eaglerGetRevision(pathName);
++	}
++
++	@Override
++	public void closeHandle() {
++		game.closeHandle();
++		packs.closeHandle();
++	}
++
++}
+diff --git a/teavm-compat/src/main/java/net/lax1dude/eaglercraft/v1_8/teavmcompat/java/util/concurrent/TCompletableFuture.java b/teavm-compat/src/main/java/net/lax1dude/eaglercraft/v1_8/teavmcompat/java/util/concurrent/TCompletableFuture.java
+index d3a1cff8..eb9fe484 100644
+--- a/teavm-compat/src/main/java/net/lax1dude/eaglercraft/v1_8/teavmcompat/java/util/concurrent/TCompletableFuture.java
++++ b/teavm-compat/src/main/java/net/lax1dude/eaglercraft/v1_8/teavmcompat/java/util/concurrent/TCompletableFuture.java
+@@ -301,6 +301,11 @@ public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
+ 	}
+ 
+ 	private void checkDone() {
++		// Eaglercraft Online: called from inside another future's callback, the step that completes this one may only be
++		// waiting in the queue. Data pack functions load like that.
++		while (!done && !completionQueue.isEmpty()) {
++			completionQueue.removeFirst().run();
++		}
+ 		if (!done) {
+ 			// no other thread exists that could complete this future later
+ 			throw new IllegalStateException(

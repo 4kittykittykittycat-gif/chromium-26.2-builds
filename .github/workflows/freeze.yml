@@ -20,8 +20,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: [lunar, dawn]
-        mode: [1, 2, 3, 4]
+        version: [premade, dawn, lunar, oneclient]
+        mode: [1, 2]
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: ci }

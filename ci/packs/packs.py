@@ -78,4 +78,4 @@ try: # a data pack in a new world
     until_world(120); wait(4); lockin(); n = len(logs); ran = any("DATAPACK-WORKS" in l for l in logs[n0:]); g = docmd("/function test:hello", "DATAPACK-WORKS", 3); res("a data pack in a new world", ran and g, (ran, g)); shot("dp4")
 except Exception: res("data pack script", False, traceback.format_exc()[-500:]); shot("dp_fail")
 print("page errors:", errs(), [l for l in logs if l.startswith("PAGEERR")][:5], flush=True); sys.stdout.flush(); os._exit(0)
-# U12
+# U14

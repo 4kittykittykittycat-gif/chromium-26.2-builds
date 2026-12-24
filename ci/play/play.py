@@ -73,4 +73,4 @@ else:
     docmd("/clear", "e"); docmd("/give @s emerald 3", "merald"); docmd("/tp @s 0.5 150 0.5", "eleported"); docmd("/setblock %s diamond_block" % MARK, "e"); again("after the long play")
 print("page errors:", errs(), [l for l in logs if l.startswith("PAGEERR")][:5], flush=True)
 print("\n".join(l for l in logs if "/ERROR" in l or "/FATAL" in l)[-3000:]); sys.stdout.flush(); os._exit(0)
-# U12
+# U14

@@ -1,0 +1,34 @@
+name: Does the world server stop
+
+# Plays the newest HTML of 26.4 in Chrome: starts, saving, mouse, settings, and 45 minutes in one world. No accounts and no outside servers.
+on:
+  push:
+    branches: ["26.4"]
+    paths: ["ci/freeze/**", ".github/workflows/freeze.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: freeze-264
+  cancel-in-progress: true
+
+jobs:
+  freeze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["26.4"]
+        mode: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: ci }
+      - name: Get the page
+        run: |
+          v=${{ matrix.version }}; case $v in premade) br=builds;; *) br=builds-$v;; esac
+          git clone -q --depth 1 -b $br "https://github.com/$GITHUB_REPOSITORY" b; mkdir page; f=$(cat b/$v/latest.txt); cat b/$v/"$f"* > "page/$f"; (cd page && grep "$f" ../b/$v/SHA256SUMS | sha256sum -c)
+          pip install -q playwright==1.63.0 pillow; python3 -m playwright install --with-deps chromium | tail -2; nproc
+      - name: Play
+        run: pip install -q websockets; python3 -u ci/freeze/freeze.py ${{ matrix.version }} page 60

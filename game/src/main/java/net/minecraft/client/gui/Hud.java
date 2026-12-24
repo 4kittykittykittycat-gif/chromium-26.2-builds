@@ -433,7 +433,7 @@ public class Hud {
       Scoreboard scoreboard = this.minecraft.level.getScoreboard();
       Objective displayObjective = scoreboard.getDisplayObjective(DisplaySlot.LIST);
       if (!this.minecraft.options.keyPlayerList.isDown()
-         || this.minecraft.isLocalServer() && this.minecraft.player.connection.getListedOnlinePlayers().size() <= 1 && displayObjective == null) {
+         || this.minecraft.isLocalServer() && this.minecraft.player.connection.getListedOnlinePlayers().isEmpty() && displayObjective == null) {
          this.tabList.setVisible(false);
       } else {
          this.tabList.setVisible(true);

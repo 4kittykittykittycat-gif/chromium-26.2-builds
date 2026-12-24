@@ -270,6 +270,8 @@ public final class ChromiumTag {
 
 	/** Lines the game itself makes ("maz_35 joined the game", answers to commands) aren't from anyone. */
 	private static boolean isChat(Component c) {
+		// red error messages are wrapped in an empty text
+		while (c.getSiblings().size() == 1 && !(c.getContents() instanceof TranslatableContents) && c.plainCopy().getString().isEmpty()) c = c.getSiblings().get(0);
 		if (!(c.getContents() instanceof TranslatableContents t)) return true;
 		String k = t.getKey();
 		return k.startsWith("chat.type.text") || k.startsWith("chat.type.team") || k.equals("chat.type.emote") || k.equals("chat.type.announcement")

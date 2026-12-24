@@ -14,8 +14,8 @@ while time.time() - T < MIN * 60:
     if not first: click(950, 592, 8)
     click(640, 281, 6); click(640, 258, 1); click(640, 258, 1.5); n0 = len(logs); t = time.time(); click(402, 671, 2); until_world(240); lockin(); first = False
     if not docmd("/say in-the-world", "in-the-world", 4): dead("on arrival")
-    for x, w in (("/gamemode creative", .6), ("/tp @s 0.5 160 0.5", 6), ("/fill -8 149 -8 8 149 20 stone", 1), ("/execute in minecraft:overworld run tp @s 0.5 150 0.5 0 30", 3), ("/gamemode survival", .6), ("/effect give @s instant_health 1 5 true", .4), ("/clear", .4), ("/give @s diamond_pickaxe", .4), ("/setblock ~ ~ ~2 stone", .5)): say(x, w)
-    say("/tp @s ~ ~ ~ 0 30", .7); key("1", .3); pg.mouse.down(); wait(4); pg.mouse.up(); say("/gamemode creative", .4); say("/spreadplayers ~ ~ 0 400 false @s", 7)
+    for x, w in (("/gamemode creative", .6), ("/tp @s 0.5 160 0.5", 6), ("/fill -8 149 -8 8 149 20 stone", 1), ("/execute in minecraft:overworld run tp @s 0.5 150 0.5 0 30", 3), ("/gamemode creative", .6), ("/effect give @s instant_health 1 5 true", .4), ("/clear", .4), ("/give @s diamond_pickaxe", .4), ("/setblock ~ ~ ~2 stone", .5)): say(x, w)
+    say("/tp @s ~ ~ ~ 0 30", .7); key("1", .3); pg.mouse.down(); wait(4); pg.mouse.up(); say("/gamemode creative", .4); say("/tp @s %d 150 %d" % (300 + 37 * (k % 9), -300 - 41 * (k % 7)), 7) # somewhere not loaded yet
     e = time.time() + 300; ok = False # making new land can take minutes on a slow machine; a stopped world never answers
     while not ok and time.time() < e: ok = docmd("/say still-alive", "still-alive", 4); wait(3)
     if not ok: dead("while playing")

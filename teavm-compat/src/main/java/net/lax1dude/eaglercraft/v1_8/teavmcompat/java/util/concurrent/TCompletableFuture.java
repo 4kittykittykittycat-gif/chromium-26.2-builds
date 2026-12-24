@@ -28,8 +28,26 @@ import java.util.function.Supplier;
  */
 public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 
-	private static final ArrayDeque<Runnable> completionQueue = new ArrayDeque<>();
-	private static boolean drainingCompletions;
+	/** What one thread still has to run. Threads that wait or give way must not hold up the others' completions. */
+	private static final class Drain {
+		final Thread thread = Thread.currentThread();
+		final ArrayDeque<Runnable> queue = new ArrayDeque<>();
+	}
+
+	/** Threads that are running completions right now: rarely more than two. */
+	private static final ArrayList<Drain> drains = new ArrayList<>();
+
+	private static Drain currentDrain() {
+		if (!drains.isEmpty()) {
+			Thread me = Thread.currentThread();
+			for (int i = drains.size() - 1; i >= 0; --i) {
+				if (drains.get(i).thread == me) {
+					return drains.get(i);
+				}
+			}
+		}
+		return null;
+	}
 
 	private boolean done;
 	private boolean cancelled;
@@ -303,8 +321,11 @@ public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 	private void checkDone() {
 		// Eaglercraft Online: called from inside another future's callback, the step that completes this one may only be
 		// waiting in the queue. Data pack functions load like that.
-		while (!done && !completionQueue.isEmpty()) {
-			completionQueue.removeFirst().run();
+		for (int i = drains.size() - 1; !done && i >= 0; i = Math.min(i, drains.size()) - 1) {
+			ArrayDeque<Runnable> waiting = drains.get(i).queue;
+			while (!done && !waiting.isEmpty()) {
+				waiting.removeFirst().run();
+			}
 		}
 		if (!done) {
 			// no other thread exists that could complete this future later
@@ -344,21 +365,21 @@ public class TCompletableFuture<T> implements TFuture<T>, TCompletionStage<T> {
 	 * dependent before returning.
 	 */
 	private static void enqueueCompletion(Runnable action) {
-		completionQueue.addLast(action);
-		if (drainingCompletions) {
+		Drain mine = currentDrain();
+		if (mine != null) {
+			mine.queue.addLast(action);
 			return;
 		}
 
-		drainingCompletions = true;
+		mine = new Drain();
+		drains.add(mine);
 		try {
-			while (!completionQueue.isEmpty()) {
-				completionQueue.removeFirst().run();
+			action.run();
+			while (!mine.queue.isEmpty()) {
+				mine.queue.removeFirst().run();
 			}
-		} catch (Throwable t) {
-			completionQueue.clear();
-			throw t;
 		} finally {
-			drainingCompletions = false;
+			drains.remove(mine);
 		}
 	}
 

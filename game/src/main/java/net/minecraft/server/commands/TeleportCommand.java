@@ -268,7 +268,9 @@ public class TeleportCommand {
             player.sendOverlayMessage(Component.literal("Preparing destination terrain..."));
             level.getChunkSource()
                .addTicketAndLoadWithRadius(TicketType.EAGLER_TELEPORT, destinationChunk, 0)
-               .whenCompleteAsync((ignored, failure) -> {
+               // As a task of its own: the move can wait for more chunks. Inside the signal that this chunk is
+               // done it would hold up the signals it waits for, and the world would stand still for ever.
+               .whenComplete((ignored, failure) -> level.getServer().schedule(level.getServer().wrapRunnable(() -> {
                   if (!Integer.valueOf(sequence).equals(EAGLER_PENDING_TELEPORTS.get(player))) {
                      return;
                   }
@@ -281,7 +283,7 @@ public class TeleportCommand {
                      performLoadedTeleport(source, victim, level, x, y, z, relatives, yRot, xRot, lookAt);
                      player.sendOverlayMessage(Component.literal("Destination ready"));
                   }
-               }, level.getServer());
+               })));
             return;
          }
          EAGLER_PENDING_TELEPORTS.remove(player);

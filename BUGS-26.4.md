@@ -97,15 +97,15 @@ Each one: what happens, how to make it happen, the cause, the fix, and the build
 **Fix:** the browser's time zone.
 **Checked again in:** U5, build 795837d7
 
-## 264-17 | fixed, not checked yet | menu
+## 264-17 | fixed | menu
 **What:** Edit World > "Open World Folder" does nothing.
 **Fix:** greyed out, like "Open Backups Folder". "Make Backup" downloads the world.
-**Checked again in:** -
+**Checked again in:** U9: greyed out, seen
 
 ## 264-18 | open, speed only | graphics
 **What:** terrain is built on the main thread. 26.2 has extra workers for it.
 **Cause:** the 26.4 kit's renderer isn't connected to the workers; most of their code isn't in the kit.
-**Checked again in:** -
+**Checked again in:** open: only speed, right after a world has loaded
 
 ## 264-19 | fixed | worlds
 **What:** Create New World > More > Experiments and Data Packs throw you back to the title: "Failed to copy packs". And data packs were stored with the world but never loaded. 26.2 has the same code.
@@ -155,12 +155,12 @@ Each one: what happens, how to make it happen, the cause, the fix, and the build
 **Fix:** it is thrown away once you're back in the menu, and the next world gets a new one. Cancel works after 6 seconds.
 **Checked again in:** U5, build e2806c72
 
-## 264-27 | fixed, not checked yet | worlds
+## 264-27 | fixed | worlds
 **What:** Safe Mode for a world with a broken data pack crashes the world: only the page knew about it, not the world server. The report window also covered the text and half the button, and the reason was hidden by "Unknown format conversion: n".
 **Fix:** the world server falls back to Safe Mode too. The window sits between the text and the button. The reason shows.
-**Checked again in:** -
+**Checked again in:** U9: the question comes, Safe Mode opens the world
 
-## 264-28 | fixed, not checked yet | account
+## 264-28 | fixed | account
 **What:** after signing in with Microsoft, Edit Profile says "Uses your account's skin" but shows and wears a default skin until the page is reloaded.
 **Cause:** the screen kept the skin that was chosen when it was opened, and Done wrote that one back over the account's skin.
 **Fix:** the screen follows the account's skin. "Add Skin" and "Clear List" are hidden while an account's skin is worn. After a failed sign-in there is "Try again".
@@ -184,47 +184,54 @@ Each one: what happens, how to make it happen, the cause, the fix, and the build
 **How:** Tab completion, then keep typing commands; more text on the screen makes it faster. The timing depends on when Chrome cleans up. All 26.2 versions have the same code.
 **Cause:** the build allows 32 MB of direct memory. Every frame took new buffers for the graphics card, and they only came back when Chrome cleaned up.
 **Fix:** the buffers are used again right away (`ShadowPool`), and up to 128 MB are allowed.
-**Checked again in:** -
+**Checked again in:** U8 to U14: the steps that stopped it 4 of 4 times run on
 
 ## 264-32 | fixed | crash
 **What:** after a crash the page stands still for 30 seconds before the crash screen shows. All 26.2 versions too.
 **Cause:** the emergency save waits for the world in a loop that never gave the browser a turn once drawing had stopped, so the world's "saved" never arrived.
 **Fix:** the loop pauses for a moment each round.
-**Checked again in:** -
+**Checked again in:** U8
 
 ## 264-33 | fixed | small
 **What:** two errors in the browser console when switching fullscreen on and off ("superseded by a subsequent lock()", "Permissions check failed").
 **Fix:** a refused keyboard lock is ignored, as it only means that Escape works the browser's way.
-**Checked again in:** -
+**Checked again in:** U8 to U14: no page errors
 
 ## 264-34 | fixed | crash
 **What:** opening Advancements crashes the game ("/ by zero") as soon as you have one advancement with a tab. In a fresh world it opens fine, that's why it wasn't seen before.
 **How:** `/advancement grant @s everything` or just play a bit, then press L.
 **Cause:** TeaVM's library: `get` on an empty `Map.copyOf(...)` calculates `% 0` (`containsKey` has the check, `get` doesn't). 26.2 has the same library, but asks it in another way there.
 **Fix:** corrected `TTemplateCollections` in `runtime-fixes.jar`, source in `wasm-toolchain/chromium-compiler/fixes`. It also fixes keys with the smallest possible hash code (wrong place in the table, crash). **For the other versions built with TeaVM 0.13.1 too.**
-**Checked again in:** -
+**Checked again in:** U9 to U14: opens, scrolls, all tabs
 
 ## 264-35 | fixed | graphics
 **What:** a freshly placed floor is pitch black in daylight in one chunk, and stays so. All 26.2 versions share the code (seen on OneClient U9).
 **How:** change many blocks in an area that has only just loaded (command, explosion, another player). More likely on slow computers.
 **Cause:** two things. (1) The game takes only about 10 light packets per frame; a block that changed while its chunk still waited for its light started that section at zero light. (2) The browser version sends a chunk as soon as it is complete, even if the light of blocks that have just changed isn't worked out yet, and light changes only go to players at the edge of their view. Seen: the same ground is bright once it is sent again.
 **Fix:** (1) the waiting light of a chunk and its neighbors is applied before a block changes (`ClientLevel.applyQueuedLight`, U10). (2) For 30 seconds after such a chunk was sent, its light and that of its neighbors goes to everyone (`ChunkMap.lightFollowsChunk`, U12).
-**Checked again in:** -
+**Checked again in:** U12: 12 of 12 floors bright on a slowed down computer (U9 and U11: 1 in 2 had black parts)
 
 ## 264-36 | fixed | crash
 **What:** U10 throws you out of the world ("Internal Exception: NullPointerException") as soon as a block changes in an area that is still loading.
 **Cause:** the light fix (264-35) removes entries while going through an `ArrayDeque`. TeaVM's version of that moves the wrong way afterwards and reads empty places (B-015 of chromium-1.20). The game itself uses such lists in many places too.
 **Fix:** all the corrected collections and buffers of chromium-1.20 are in `runtime-fixes.jar` now (B-014, B-015, B-017, B-029): `ArrayDeque`, `BitSet` (lost bits when written out, light and saves use it), `PriorityQueue`, `TreeMap`, `LinkedList`, `AbstractList`, `Deflater`, `InflaterInputStream.skip`, and direct memory starts at zero. **For the other versions built with TeaVM 0.13.1 too.** U10 was never given to anyone.
-**Checked again in:** -
+**Checked again in:** U11, U12: worlds, inventories and commands work, nobody is thrown out
 
-## 264-37 | fixed, not checked yet | tag
+## 264-37 | fixed | tag
 **What:** the logo is missing in chat as soon as a server formats lines (ranks, colors, arrows), in singleplayer, and without the launcher or an account. My own name never shows over my head in F5.
 **Fix:** the sender comes from the game if it knows it, else from the line's click, hover or insertion, else from the first word that is a player in the tab list, without color codes. Only the sender counts; lines the game makes itself have no sender. My own name always has the logo, in the color the account server gave last (kept on the device, gray before that). Typed logo characters are taken out. In Premade, Chromium Social's own tab and head logos are off, ours does all three places.
-**Checked again in:** -
+**Checked again in:** U13, U14: all lines, tab list and heads, in singleplayer, in a realm, without an account
 
-## 264-38 | fixed, not checked yet | worlds, freeze
+## 264-38 | fixed | worlds, freeze
 **What:** the world stops for ever: commands don't answer, blocks don't break, you fall through the ground. No message. In all five versions, also in U9 and before.
 **How:** teleport (`/tp`) to a place that isn't loaded yet, best soon after joining. Happens about once in 5 to 10 tries.
 **Cause:** the teleport waits for its destination and then moved the player inside the "done" signal of that chunk. All "done" signals stood in one line for the whole world. If the move needed one more chunk, it waited for a signal that stood behind it.
 **Fix:** the move is a task of its own (`TeleportCommand`), and every thread has its own line of signals (`TCompletableFuture`).
+**Checked again in:** U14: 24 and 21 new worlds in a row, none stopped (before: 1 in 5 to 10)
+
+## 264-39 | fixed in the code, not in U14 | tag, small
+**What:** a red error message of a command that names you ("No items were found on player maz_35") gets your logo, although nobody sent it.
+**Fix:** such messages are unwrapped before the check for lines the game makes itself. Comes with the next build.
 **Checked again in:** -
+
+Not a bug: `/spreadplayers` in an ocean can take minutes, because it tries up to 10,000 places for dry land and every one makes new land. Normal Minecraft does the same, only faster.

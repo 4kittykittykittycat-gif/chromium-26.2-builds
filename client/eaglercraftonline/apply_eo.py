@@ -179,6 +179,8 @@ edit(MC + "client/gui/components/ChatComponent.java",
     (re.compile(r"(\n   public void addPlayerMessage\([^\n]*\{\n      this\.addMessage\()message"), r"\1eaglercraftonline.ChromiumTag.chat(message)"))
 edit(MC + "client/multiplayer/chat/ChatListener.java", # the game knows who sent player chat
     ("            if (filterMask.isEmpty()) {\n", "            eaglercraftonline.ChromiumTag.sentBy(sender.name());\n            if (filterMask.isEmpty()) {\n"))
+edit(MC + "client/gui/Hud.java", # the tab list also when I am alone in my world
+    ("this.minecraft.isLocalServer() && this.minecraft.player.connection.getListedOnlinePlayers().size() <= 1", "this.minecraft.isLocalServer() && this.minecraft.player.connection.getListedOnlinePlayers().isEmpty()"))
 edit(MC + "client/renderer/entity/LivingEntityRenderer.java", # my own name over my head in F5
     ("entity != minecraft.getCameraEntity()", "(entity != minecraft.getCameraEntity() || eaglercraftonline.ChromiumTag.ownHead(entity))"))
 edit(MC + "client/gui/components/PlayerTabOverlay.java",

@@ -103,7 +103,7 @@ public class PlayerTabOverlay implements Renderable {
       Scoreboard scoreboard = this.minecraft.level.getScoreboard();
       Objective displayObjective = scoreboard.getDisplayObjective(DisplaySlot.LIST);
       if (!this.minecraft.options.keyPlayerList.isDown()
-         || this.minecraft.isLocalServer() && this.minecraft.player.connection.getListedOnlinePlayers().size() <= 1 && displayObjective == null) {
+         || this.minecraft.isLocalServer() && this.minecraft.player.connection.getListedOnlinePlayers().isEmpty() && displayObjective == null) {
          this.setVisible(false);
       } else {
          this.setVisible(true);

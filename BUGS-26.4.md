@@ -221,3 +221,10 @@ Each one: what happens, how to make it happen, the cause, the fix, and the build
 **What:** the logo is missing in chat as soon as a server formats lines (ranks, colors, arrows), in singleplayer, and without the launcher or an account. My own name never shows over my head in F5.
 **Fix:** the sender comes from the game if it knows it, else from the line's click, hover or insertion, else from the first word that is a player in the tab list, without color codes. Only the sender counts; lines the game makes itself have no sender. My own name always has the logo, in the color the account server gave last (kept on the device, gray before that). Typed logo characters are taken out. In Premade, Chromium Social's own tab and head logos are off, ours does all three places.
 **Checked again in:** -
+
+## 264-38 | fixed, not checked yet | worlds, freeze
+**What:** the world stops for ever: commands don't answer, blocks don't break, you fall through the ground. No message. In all five versions, also in U9 and before.
+**How:** teleport (`/tp`) to a place that isn't loaded yet, best soon after joining. Happens about once in 5 to 10 tries.
+**Cause:** the teleport waits for its destination and then moved the player inside the "done" signal of that chunk. All "done" signals stood in one line for the whole world. If the move needed one more chunk, it waited for a signal that stood behind it.
+**Fix:** the move is a task of its own (`TeleportCommand`), and every thread has its own line of signals (`TCompletableFuture`).
+**Checked again in:** -

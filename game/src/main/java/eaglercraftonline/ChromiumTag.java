@@ -256,7 +256,7 @@ public final class ChromiumTag {
 					return null;
 				}
 				if (start > 0 && s.charAt(start - 1) == '<' && i < s.length() && s.charAt(i) == '>') return w; // someone who isn't in the list
-				talking |= before;
+				talking |= before && brackets == 0;
 				start = -1;
 			}
 			if (i >= s.length()) break;
